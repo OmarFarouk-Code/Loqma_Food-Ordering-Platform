@@ -9,20 +9,26 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    loadMenuItems(); //requires restaurant id as parameter
-    loadReviews(); //requires restaurant id as parameter
+    loadRestaurantData();
+    loadMenuItems(); 
+    loadReviews();
 })
 
 const restaurantURL = `http://127.0.0.1:8080/api/customer/restaurants`;
 const menuURL = `http://127.0.0.1:8080/api/restaurants`;
+const restaurantId = new URLSearchParams(window.location.search).get("id");
 
 
-async function loadMenuItems(/*restaurantId*/) {
+async function loadRestaurantData() {
+    // TODO: Once restaurant controller has been implemented
+}
+
+async function loadMenuItems() {
     const categoryTabs = document.getElementById("category-tabs");
     const menuSections = document.getElementById("menu-sections");
     menuSections.innerHTML = ""; // TODO: include failed to load menu message if GET fails
 
-    const response = await fetch(menuURL/*+`/${restaurantId}/menu`*/, {
+    const response = await fetch(menuURL+`/${restaurantId}/menu`, {
         method: "GET",
         headers: { "Content-Type": "application/json"}
     });
@@ -67,8 +73,8 @@ async function loadMenuItems(/*restaurantId*/) {
 }
 
 
-async function loadReviews(/*resaurantId*/) {
-    const response = await fetch(restaurantURL+/*`/restaurantId*/`/reviews`, {
+async function loadReviews() {
+    const response = await fetch(restaurantURL+`/${restaurantId}/reviews`, {
         method: "GET",
         headers: { "Content-Type": "application/json"}
     });

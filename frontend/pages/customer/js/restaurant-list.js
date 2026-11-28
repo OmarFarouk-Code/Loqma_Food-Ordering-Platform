@@ -339,3 +339,7 @@ function setFavouritesCount(count) {
   const el = document.getElementById("favourites-count");
   if (el) el.textContent = `(${count})`;
 }
+
+function goToRestaurant(restaurantId) {
+  window.location.href = `restaurant.html?id=${restaurantId}`;
+}
