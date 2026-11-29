@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.error(error);
     }
 
+    loadCartItems();
     loadMinOrder();
     loadReceipt();
 
@@ -40,6 +41,41 @@ function formatMoney(value) {
     return `EGP ${currencyFormatter.format(Number(value) || 0)}`;
 }
 
+function loadCartItems() {
+    let item;
+    for (i in cart.items) {
+        item = cart.items[i];
+
+        let extras = [];
+        for (i in item.selectedExtras){
+            extras[i] = item.selectedExtras[i].name;           
+        }
+        extras.join(",");
+        
+
+        document.getElementById("cart-items").innerHTML += `
+        <article class="cart-item">
+        <div class="cart-item__image-box"><img class="cart-item__image" alt="" hidden></div>
+        <div class="cart-item__body">
+            <h3 class="cart-item__name">${item.menuItemName}</h3>
+            <p class="cart-item__options">${extras || ""}</p>
+            <p class="cart-item__note">${item.customerNote || ""}</p>
+            <div class="quantity">
+            <button type="button" class="quantity__button" id="item-${i}-decrease" aria-label="Decrease quantity"><span class="material-symbols-outlined icon-18">remove</span></button>
+            <span class="quantity__value" id="item-${i}-quantity">${item.quantity}</span>
+            <button type="button" class="quantity__button" id="item-${i}-increase" aria-label="Increase quantity"><span class="material-symbols-outlined icon-18">add</span></button>
+            </div>
+        </div>
+        <button type="button" class="cart-item__remove" id="item-${i}-remove" aria-label="Remove item"><span class="material-symbols-outlined icon-20">close</span></button>
+        <span class="cart-item__price" id="item-${i}-price">EGP ${item.linePrice}</span>
+        </article>
+        `;
+    }
+}
+
+async function increment() {
+
+} 
 
 function loadMinOrder() {
     const minOrderBox = document.getElementById("min-order-box");
