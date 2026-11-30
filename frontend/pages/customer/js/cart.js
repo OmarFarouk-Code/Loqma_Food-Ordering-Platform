@@ -90,7 +90,7 @@ function watchButtons() {
         const itemId = item.dataset.itemId;
         const action = r.target.closest('[data-action]')?.dataset.action;
 
-        if (r.target.closest('.cart-atem__remove')) deleteItem(itemId);
+        if (r.target.closest('.cart-item__remove')) deleteItem(itemId);
         else if (action === 'increment') changeQuantity(itemId, +1);
         else if (action === 'decrement') changeQuantity(itemId, -1);
     })
@@ -108,6 +108,15 @@ async function changeQuantity(itemId, delta) {
     if (!res.ok) {
         throw new Error(`${res.status} ${res.statusText}`);
     }
+
+    reloadCart();
+}
+
+async function deleteItem(itemId) {
+    const res = await fetch(`${BASE}/${itemId}`, {
+        method: "DELETE",
+        headers: {"Content-Type": "application/json"}
+    })
 
     reloadCart();
 }
