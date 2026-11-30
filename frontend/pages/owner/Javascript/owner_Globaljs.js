@@ -1,17 +1,66 @@
 const GLOBAL_HOURS_API = "http://localhost:8080/api/owner/operating-hours";
+const GLOBAL_RESTAURANT_API = "http://localhost:8080/api/owner/restaurant";
 const STORE_STATUS_STORAGE_KEY = "loqma_store_open";
+const OWNER_NAME_STORAGE_KEY = "loqma_owner_name";
+const BRANCH_NAME_STORAGE_KEY = "loqma_branch_name";
 
-function getGlobalHeaders() {
+function getGlobalHeaders(isJson = true) {
   const headers = {
-    "Content-Type": "application/json",
     Accept: "application/json",
   };
+  if (isJson) {
+    headers["Content-Type"] = "application/json";
+  }
   const token = localStorage.getItem("token");
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
   return headers;
 }
+
+function applyGlobalNavbarProfile(ownerName, branchName) {
+  if (ownerName) {
+    localStorage.setItem(OWNER_NAME_STORAGE_KEY, ownerName);
+    document
+      .querySelectorAll("#navbarOwnerName, .username .fs-6")
+      .forEach((el) => {
+        el.textContent = ownerName;
+      });
+  }
+  if (branchName) {
+    localStorage.setItem(BRANCH_NAME_STORAGE_KEY, branchName);
+    document.querySelectorAll(".branch-name").forEach((el) => {
+      el.textContent = branchName;
+    });
+  }
+}
+
+async function loadGlobalOwnerProfile() {
+  const cachedOwner = localStorage.getItem(OWNER_NAME_STORAGE_KEY);
+  const cachedBranch = localStorage.getItem(BRANCH_NAME_STORAGE_KEY);
+  if (cachedOwner || cachedBranch) {
+    applyGlobalNavbarProfile(cachedOwner, cachedBranch);
+  }
+
+  try {
+    const response = await fetch(GLOBAL_RESTAURANT_API, {
+      method: "GET",
+      headers: getGlobalHeaders(),
+      cache: "no-store",
+    });
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const displayBranch =
+      data.name && data.branch
+        ? `${data.name} - ${data.branch}`
+        : data.branch || data.name || "";
+    applyGlobalNavbarProfile(data.ownerName || "Owner", displayBranch);
+  } catch (err) {
+    console.warn("Global profile fetch skipped:", err.message);
+  }
+}
+
 function applyGlobalStoreStatus(isOpen) {
   const openState = Boolean(isOpen);
   localStorage.setItem(STORE_STATUS_STORAGE_KEY, String(openState));
@@ -54,7 +103,9 @@ async function loadGlobalStoreStatus() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  loadGlobalOwnerProfile();
   loadGlobalStoreStatus();
+
   document.querySelectorAll("#openStatusToggle").forEach((toggle) => {
     toggle.addEventListener("change", async function () {
       const nextOpen = this.checked;
