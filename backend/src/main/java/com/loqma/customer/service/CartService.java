@@ -98,7 +98,6 @@ public class CartService {
         }
         linePrice *= quantity;
 
-        // cart.set
 
         CartItem cartItem = CartItem.builder()
             .cart(cart)
@@ -111,6 +110,9 @@ public class CartService {
             .build();
         CartItem savedCartItem = cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cart);
+
+        cart.setItemCountDelta(+1);
+
         return toResponse(savedCartItem);
     }
 
@@ -121,6 +123,8 @@ public class CartService {
         }
 
         CartItem cartItem = cartItemRepository.findById(cartItemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+
+        int delta = newQuantity - cartItem.getQuantity();
 
         cartItem.setQuantity(newQuantity);
         Double linePrice = cartItem.getMenuItem().getBasePrice();
@@ -139,6 +143,9 @@ public class CartService {
         cartItem.setLinePrice(linePrice);
         cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cartItem.getCart());
+
+        Cart cart = cartRepository.findById(cartItem.getCart().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        cart.setItemCountDelta(delta);
     }
 
     @Transactional
@@ -147,6 +154,8 @@ public class CartService {
         Cart cart = cartItem.getCart();
         cartItemRepository.delete(cartItem);
         calculateTotals(cart);
+
+        cart.setItemCountDelta(cartItem.getQuantity() * -1);
     }
 
     @Transactional
@@ -210,6 +219,7 @@ public class CartService {
             .discount(cart.getDiscount())
             .totalPrice(cart.getTotalPrice())
             .minimumOrderAmount(cart.getMinimumOrderAmount())
+            .itemCount(cart.getItemCount())
             .build();
     }
 

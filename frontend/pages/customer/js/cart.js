@@ -80,6 +80,7 @@ function loadCartItems() {
         </article>
         `;
     }
+    updateCartBadge(cart.items.length);
 }
 
 function watchButtons() {
@@ -109,6 +110,7 @@ async function changeQuantity(itemId, delta) {
         throw new Error(`${res.status} ${res.statusText}`);
     }
 
+    updateCartBadge()
     reloadCart();
 }
 
@@ -118,6 +120,7 @@ async function deleteItem(itemId) {
         headers: {"Content-Type": "application/json"}
     })
 
+    updateCartBadge();
     reloadCart();
 }
 
@@ -182,16 +185,22 @@ function loadMinOrder() {
 }
 
 function loadReceipt() {
-    let itemsCount = 0;
-    for (item of cart.items) {
-        itemsCount += item.quantity;
-    }
-
-    document.getElementById("items-count").innerText = itemsCount;
+    document.getElementById("items-count").innerText = cart.itemCount;
     document.getElementById("subtotal").innerText = formatMoney(cart.subtotal);
     document.getElementById("delivery-fee").innerText = formatMoney(cart.deliveryFee);
     document.getElementById("service-fee").innerText = formatMoney(cart.serviceFee);
     document.getElementById("tax").innerText = formatMoney(cart.tax);
     document.getElementById("total").innerText = formatMoney(cart.totalPrice);
     document.getElementById("checkout-total").innerText = formatMoney(cart.totalPrice);
+}
+
+function updateCartBadge() {
+    const cartBadge = document.getElementById("cart-badge");
+    if (cart.itemCount) {
+        cartBadge.innerText = cart.itemCount;
+        cartBadge.className = 'icon-button__badge';
+    } else {
+        cartBadge.innerText = "";
+        cartBadge.className = "";
+    }
 }

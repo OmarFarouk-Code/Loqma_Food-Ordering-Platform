@@ -17,4 +17,5 @@ public class CartReceiptResponse {
     private Double discount;
     private Double totalPrice;
     private Double minimumOrderAmount;
+    private Integer itemCount;
 }
