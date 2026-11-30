@@ -173,7 +173,12 @@ function loadMinOrder() {
 }
 
 function loadReceipt() {
-    document.getElementById("items-count").innerText = cart.items?.length ?? 0;
+    let itemsCount = 0;
+    for (item of cart.items) {
+        itemsCount += item.quantity;
+    }
+
+    document.getElementById("items-count").innerText = itemsCount;
     document.getElementById("subtotal").innerText = formatMoney(cart.subtotal);
     document.getElementById("delivery-fee").innerText = formatMoney(cart.deliveryFee);
     document.getElementById("service-fee").innerText = formatMoney(cart.serviceFee);

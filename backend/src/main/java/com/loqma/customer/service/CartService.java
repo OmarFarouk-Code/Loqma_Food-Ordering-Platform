@@ -98,6 +98,8 @@ public class CartService {
         }
         linePrice *= quantity;
 
+        // cart.set
+
         CartItem cartItem = CartItem.builder()
             .cart(cart)
             .menuItem(persistedMenuItem)
