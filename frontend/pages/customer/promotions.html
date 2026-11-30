@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promotions – Loqma</title>
+
+  <!-- Fonts and icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap (local copy shared by all customer pages) -->
+  <link href="css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Loqma styles -->
+  <link href="css/promotions.css" rel="stylesheet">
+</head>
+<body class="loqma-body">
+
+  <!-- ===================== HEADER (desktop + mobile) ===================== -->
+  <nav class="navbar navbar-expand-md fixed-top site-navbar">
+    <div class="container-xl px-3 px-md-4 gap-3">
+      <a class="navbar-brand brand-logo me-md-2" href="home.html">Loqma</a>
+
+      <ul class="navbar-nav d-none d-md-flex flex-row gap-4 h-100">
+        <li class="nav-item"><a class="nav-link site-navlink" href="home.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link site-navlink" href="/orders">Orders</a></li>
+        <li class="nav-item"><a class="nav-link site-navlink active" aria-current="page" href="promotions.html">Promotions</a></li>
+      </ul>
+
+      <form class="d-none d-md-block flex-grow-1 header-search" role="search" action="restaurant-list.html" method="get">
+        <div class="position-relative">
+          <span class="material-symbols-outlined header-search__icon">search</span>
+          <input type="search" name="search" class="form-control rounded-pill header-search__input"
+                 placeholder="Search restaurants or dishes" aria-label="Search restaurants or dishes">
+        </div>
+      </form>
+
+      <div class="d-flex align-items-center gap-2 ms-auto ms-md-0">
+        <a href="cart.html" class="btn btn-icon position-relative" aria-label="Cart">
+          <span class="material-symbols-outlined">shopping_bag</span>
+          <span class="badge rounded-pill icon-badge d-none" id="cart-badge">0</span>
+        </a>
+        <a href="/notifications" class="btn btn-icon position-relative" aria-label="Notifications">
+          <span class="material-symbols-outlined">notifications</span>
+          <span class="badge rounded-pill icon-badge d-none" id="notification-badge">0</span>
+        </a>
+        <!-- Dynamic user area -->
+        <div id="header-user-area" class="d-flex align-items-center gap-2 ms-auto ms-md-0" style="position:relative;"></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="page-content">
+    <div class="promo-container container px-3 px-md-4 py-4 py-md-5">
+
+      <h1 class="page-title mb-4">Promotions</h1>
+
+      <!-- Underline tabs (Bootstrap nav-tabs, no custom switch code needed) -->
+      <ul class="nav nav-tabs promo-tabs mb-4" id="promo-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="tab-points" data-bs-toggle="tab" data-bs-target="#panel-points"
+                  type="button" role="tab" aria-controls="panel-points" aria-selected="true">
+            <span class="material-symbols-outlined">monetization_on</span>Points
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-coupons" data-bs-toggle="tab" data-bs-target="#panel-coupons"
+                  type="button" role="tab" aria-controls="panel-coupons" aria-selected="false">
+            <span class="material-symbols-outlined">local_activity</span>Coupons
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tab-deals" data-bs-toggle="tab" data-bs-target="#panel-deals"
+                  type="button" role="tab" aria-controls="panel-deals" aria-selected="false">
+            <span class="material-symbols-outlined">percent</span>Today's Deals
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+
+        <!-- ================= TAB 1: POINTS ================= -->
+        <section class="tab-pane fade show active" id="panel-points" role="tabpanel" aria-labelledby="tab-points" tabindex="0">
+
+          <!-- Balance -->
+          <div class="card promo-card mb-3">
+            <div class="card-body p-4 d-flex align-items-center justify-content-between">
+              <div>
+                <div class="text-muted-loqma small fw-medium mb-1">Current balance</div>
+                <div class="d-flex align-items-baseline gap-2">
+                  <span class="balance-number" id="points-balance">—</span>
+                  <span class="balance-unit">points</span>
+                </div>
+                <p class="mb-0 mt-1 fw-medium text-muted-loqma" id="points-egp-value">&nbsp;</p>
+              </div>
+              <span class="icon-circle icon-circle--lg"><span class="material-symbols-outlined icon-fill text-primary-loqma">toll</span></span>
+            </div>
+          </div>
+
+          <!-- Redemption options (rendered from JS config or API) -->
+          <div class="row g-3 mb-3" id="redeem-options"></div>
+
+          <!-- Rules -->
+          <div class="card promo-card mb-4">
+            <div class="card-body p-3 d-flex flex-column gap-2">
+              <div class="d-flex align-items-start gap-2">
+                <span class="material-symbols-outlined info-icon">info</span>
+                <p class="mb-0 small text-muted-loqma" id="points-earn-rule">Earn 1 point for every EGP 10 you spend. Redeem at checkout.</p>
+              </div>
+              <div class="d-flex align-items-start gap-2">
+                <span class="material-symbols-outlined info-icon">lock_clock</span>
+                <p class="mb-0 small text-muted-loqma">Points don't expire. They are removed if an order is cancelled or refunded.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- History -->
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="section-title mb-0">Points history</h2>
+            <span class="small text-muted-loqma">Recent activity</span>
+          </div>
+
+          <div class="card promo-card overflow-hidden">
+            <ul class="list-group list-group-flush" id="points-history" aria-live="polite"></ul>
+          </div>
+          <div class="text-center mt-3">
+            <button type="button" class="btn btn-soft rounded-pill px-4 d-none" id="history-load-more">Load more</button>
+          </div>
+        </section>
+
+        <!-- ================= TAB 2: COUPONS ================= -->
+        <section class="tab-pane fade" id="panel-coupons" role="tabpanel" aria-labelledby="tab-coupons" tabindex="0">
+
+          <div class="card promo-card mb-3">
+            <div class="card-body p-3 d-flex align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined info-icon">confirmation_number</span>
+                <span class="small text-gray-subtle">Copy any coupon code below to apply at checkout.</span>
+              </div>
+              <span class="small text-muted-loqma text-nowrap" id="coupons-count">—</span>
+            </div>
+          </div>
+
+          <div class="d-flex flex-column gap-3" id="coupons-list" aria-live="polite"></div>
+        </section>
+
+        <!-- ================= TAB 3: TODAY'S DEALS ================= -->
+        <section class="tab-pane fade" id="panel-deals" role="tabpanel" aria-labelledby="tab-deals" tabindex="0">
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-3">
+            <span class="small text-muted-loqma">Handpicked discounts from top Cairo spots</span>
+            <span class="small text-muted-loqma">Updated daily at 11:00 AM</span>
+          </div>
+
+          <div class="d-flex flex-column gap-3" id="deals-list" aria-live="polite"></div>
+          <div class="text-center mt-3">
+            <button type="button" class="btn btn-soft rounded-pill px-4 d-none" id="deals-load-more">Load more</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <div class="container-xl px-3 px-md-4 py-4 d-flex flex-wrap justify-content-center gap-2 small text-muted-loqma">
+      <a href="/help">Help</a><span class="text-placeholder">·</span>
+      <a href="/about">About Loqma</a><span class="text-placeholder">·</span>
+      <a href="/terms">Terms</a><span class="text-placeholder">·</span>
+      <a href="/privacy">Privacy</a><span class="text-placeholder">·</span>
+      <span>© <span id="footer-year">2026</span> Loqma</span>
+    </div>
+  </footer>
+
+  <!-- Mobile bottom navigation -->
+  <nav class="bottom-nav d-md-none" aria-label="Primary">
+    <a href="home.html" class="bottom-nav__item"><span class="material-symbols-outlined">home</span>Home</a>
+    <a href="/orders" class="bottom-nav__item"><span class="material-symbols-outlined">shopping_bag</span>Orders</a>
+    <a href="promotions.html" class="bottom-nav__item active"><span class="material-symbols-outlined">confirmation_number</span>Promotions</a>
+    <a href="/account" class="bottom-nav__item"><span class="material-symbols-outlined">person</span>Account</a>
+  </nav>
+
+  <!-- Copy-confirmation toast -->
+  <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3 promo-toast-wrap">
+    <div id="copy-toast" class="toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="copy-toast-text">Copied</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/js/config.js"></script>
+  <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/auth.js"></script>
+  <script src="js/bootstrap.bundle.min.js"></script>
+  <script src="js/promotions.js"></script>
+</body>
+</html>

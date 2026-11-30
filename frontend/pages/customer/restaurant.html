@@ -37,19 +37,16 @@
         </label>
       </form>
       <div class="header-actions">
-        <a href="/notifications" class="icon-button" aria-label="Notifications">
+        <a href="notifications.html" class="icon-button" aria-label="Notifications">
           <span class="material-symbols-outlined icon-24">notifications</span>
           <span class="icon-button__badge" id="notification-badge">3</span>
         </a>
-        <a href="/cart" class="icon-button" aria-label="Cart">
+        <a href="cart.html" class="icon-button" aria-label="Cart">
           <span class="material-symbols-outlined icon-24">shopping_bag</span>
           <span class="icon-button__badge" id="cart-badge">2</span>
         </a>
-        <div class="user-menu">
-          <span class="user-menu__avatar" id="user-avatar"><span class="material-symbols-outlined icon-20">person</span></span>
-          <span class="user-menu__name" id="user-name">Omar Aly</span>
-          <span class="material-symbols-outlined user-menu__arrow">keyboard_arrow_down</span>
-        </div>
+        <!-- Dynamic user area -->
+        <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
       </div>
     </div>
   </header>
@@ -173,6 +170,52 @@
 
   <script src="../../assets/js/config.js"></script>
   <script src="../../assets/js/api.js"></script>
+  <script src="../../assets/js/auth.js"></script>
+  <script src="js/bootstrap.bundle.min.js"></script>
   <script src="js/restaurant.js"></script>
+
+  <!-- Auth-required modal (shown when guest clicks + on a menu item) -->
+  <div class="modal fade" id="auth-required-modal" tabindex="-1" aria-labelledby="auth-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;border:none;">
+        <div class="modal-body text-center p-5">
+          <span class="material-symbols-outlined" style="font-size:48px;color:#dc2626;margin-bottom:16px;display:block;">lock</span>
+          <h5 class="fw-bold mb-2" id="auth-modal-label">Log in to add items</h5>
+          <p class="text-muted mb-4">Create a free account or log in to start ordering from Loqma.</p>
+          <div class="d-flex flex-column gap-2">
+            <a href="../../pages/auth/login.html" class="btn w-100 fw-semibold"
+               style="background:#dc2626;color:#fff;border-radius:10px;padding:12px;">
+              Log in
+            </a>
+            <a href="../../pages/auth/register.html" class="btn w-100 fw-semibold"
+               style="background:#fff;color:#dc2626;border:2px solid #dc2626;border-radius:10px;padding:12px;">
+              Create account
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      Auth.renderHeaderUserArea({
+        loginUrl:    "../../pages/auth/login.html",
+        registerUrl: "../../pages/auth/register.html",
+      });
+
+      // Intercept ALL add-to-cart (+) button clicks on this page
+      document.getElementById("menu-sections").addEventListener("click", (e) => {
+        const addBtn = e.target.closest(".menu-card__add");
+        if (!addBtn) return;
+        if (!Auth.isLoggedIn()) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          new bootstrap.Modal(document.getElementById("auth-required-modal")).show();
+        }
+        // If logged in, do nothing here — the existing cart logic in restaurant.js handles it
+      }, true); // capture phase so we run first
+    });
+  </script>
 </body>
 </html>

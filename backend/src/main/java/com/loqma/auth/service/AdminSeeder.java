@@ -40,7 +40,7 @@ public class AdminSeeder implements ApplicationRunner {
             return;
         }
         String normalized = email.trim().toLowerCase(Locale.ROOT);
-        if (userRepository.findByEmail(normalized).isPresent()) {
+        if (userRepository.findByEmail(normalized).isPresent() || userRepository.existsByPhone(phone)) {
             return;
         }
         Admin admin = new Admin();
