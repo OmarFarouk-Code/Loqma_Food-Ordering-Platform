@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Restaurant – Loqma</title>
+  <title>Loqma</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
   
@@ -23,11 +23,11 @@
   <header class="site-header">
     <div class="site-header__inner page-container">
       <div class="site-header__left">
-        <a href="/" class="brand-logo">Loqma</a>
+        <a href="home.html" class="brand-logo">Loqma</a>
         <nav class="main-nav">
-          <a href="/" class="main-nav__link">Home</a>
-          <a href="/orders" class="main-nav__link">Orders</a>
-          <a href="/promotions" class="main-nav__link">Promotions</a>
+          <a href="home.html" class="main-nav__link">Home</a>
+          <a href="orders.html" class="main-nav__link">Orders</a>
+          <a href="promotions.html" class="main-nav__link">Promotions</a>
         </nav>
       </div>
       <form class="header-search" role="search" onsubmit="return false">
@@ -53,9 +53,9 @@
 
   <!-- Mobile header + sub bar -->
   <header class="mobile-header">
-    <a href="/" class="brand-logo">Loqma</a>
+    <a href="home.html" class="brand-logo">Loqma</a>
     <div class="header-actions">
-      <a href="/cart" class="icon-button" aria-label="Cart"><span class="material-symbols-outlined icon-24">shopping_bag</span><span class="icon-button__badge" id="mobile-cart-badge">2</span></a>
+      <a href="cart.html" class="icon-button" aria-label="Cart"><span class="material-symbols-outlined icon-24">shopping_bag</span><span class="icon-button__badge" id="mobile-cart-badge">2</span></a>
       <a href="/notifications" class="icon-button" aria-label="Notifications"><span class="material-symbols-outlined icon-24">notifications</span><span class="icon-button__badge" id="mobile-notification-badge">3</span></a>
       <span class="user-menu__avatar" id="mobile-user-avatar"><span class="material-symbols-outlined icon-20">person</span></span>
     </div>
@@ -65,7 +65,7 @@
     <span class="mobile-subbar__title" id="mobile-restaurant-name">Zahra Grill</span>
     <div class="mobile-subbar__actions">
       <button type="button" class="round-button" id="favorite-btn" aria-label="Favorite"><span class="material-symbols-outlined icon-20">favorite</span></button>
-      <a href="/cart" class="round-button" aria-label="Cart"><span class="material-symbols-outlined icon-20">shopping_bag</span><span class="icon-button__badge" id="subbar-cart-badge">2</span></a>
+      <a href="cart.html" class="round-button" aria-label="Cart"><span class="material-symbols-outlined icon-20">shopping_bag</span><span class="icon-button__badge" id="subbar-cart-badge">2</span></a>
     </div>
   </div>
 
@@ -81,19 +81,19 @@
         <div class="restaurant-info__top">
           <div>
             <div class="restaurant-info__name-row">
-              <h1 class="restaurant-info__name" id="restaurant-name">Zahra Grill</h1>
-              <span class="status-badge" id="restaurant-status">Open now · Closes 11:00 PM</span>
+              <h1 class="restaurant-info__name" id="restaurant-name"></h1>
+              <span class="status-badge" id="restaurant-status"></span>
             </div>
             <div class="restaurant-info__line">
-              <span class="restaurant-info__rating"><span class="material-symbols-outlined icon-18">star</span><span id="restaurant-rating">4.6</span></span>
-              <span class="restaurant-info__reviews">(<span id="restaurant-reviews-count">320</span> reviews)</span>
-              <span class="dot">•</span><span id="restaurant-address">Street 90, New Cairo</span><span class="dot">•</span>
+              <span class="restaurant-info__rating"><span class="material-symbols-outlined icon-18"></span><span id="restaurant-rating"></span></span>
+              <span class="restaurant-info__reviews">(<span id="restaurant-reviews-count">NA</span> reviews)</span>
+              <span class="dot">•</span><span id="restaurant-address">NA</span></span>
             </div>
-            <div class="restaurant-info__line"><span id="restaurant-phone">0100 123 4567</span></div>
+            <div class="restaurant-info__line"><span id="restaurant-phone"></span></div>
             <div class="restaurant-info__stats">
-              <span class="restaurant-info__stat"><span class="material-symbols-outlined icon-14">schedule</span><span id="restaurant-delivery-time">25-35 min</span></span>
-              <span class="restaurant-info__stat"><span class="material-symbols-outlined icon-14">pedal_bike</span><span id="restaurant-delivery-fee">EGP 25 delivery</span></span>
-              <span class="restaurant-info__stat"><span class="material-symbols-outlined icon-14">shopping_bag</span><span id="restaurant-min-order">Min EGP 100</span></span>
+              <span class="restaurant-info__stat"><span class="material-symbols-outlined icon-14">schedule</span><span id="restaurant-delivery-time">NA</span></span>
+              <span class="restaurant-info__stat"><span class="material-symbols-outlined icon-14">pedal_bike</span><span id="restaurant-delivery-fee">NA</span></span>
+              <span class="restaurant-info__stat"><span class="material-symbols-outlined icon-14">shopping_bag</span><span id="restaurant-min-order">NA</span></span>
             </div>
           </div>
           <div class="promo" id="promo-box"><span class="material-symbols-outlined icon-18">sell</span><span id="promo-text">EGP 30 off orders over EGP 250</span></div>
@@ -109,8 +109,7 @@
       </section>
 
       <!-- Menu: repeat sections / cards, ids indexed -->
-      <div id="menu-sections">
-      </div>
+      <div id="menu-sections"></div>
 
       <!-- Reviews -->
       <section class="reviews" id="reviews">

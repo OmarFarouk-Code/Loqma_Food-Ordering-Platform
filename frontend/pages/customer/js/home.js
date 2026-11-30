@@ -35,3 +35,7 @@ function setupSearchTabs() {
 function setupFavoriteButtons() {
   attachFavoriteListeners(document);
 }
+
+function goToRestaurant(restaurantId) {
+  window.location.href = `restaurant.html?id=${restaurantId}`;
+}
