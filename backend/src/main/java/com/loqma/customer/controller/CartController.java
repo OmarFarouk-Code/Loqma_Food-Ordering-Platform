@@ -51,8 +51,8 @@ public class CartController {
     }
 
     @PatchMapping("/{cartItemId}")
-    public CartItemResponse updateQuantity(@PathVariable String cartItemId, @RequestBody Integer quantity) {
-        return cartService.updateQuantity(cartItemId, quantity);
+    public void updateQuantity(@PathVariable String cartItemId, @RequestBody Integer quantity) {
+        cartService.updateQuantity(cartItemId, quantity);
     }
 
     @DeleteMapping("/{cartItemId}")

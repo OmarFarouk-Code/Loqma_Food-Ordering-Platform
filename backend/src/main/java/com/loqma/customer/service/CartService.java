@@ -113,7 +113,7 @@ public class CartService {
     }
 
     @Transactional
-    public CartItemResponse updateQuantity(String cartItemId, Integer newQuantity) {
+    public void updateQuantity(String cartItemId, Integer newQuantity) {
         if (newQuantity == null || newQuantity <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
@@ -137,7 +137,6 @@ public class CartService {
         cartItem.setLinePrice(linePrice);
         cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cartItem.getCart());
-        return toResponse(cartItem);
     }
 
     @Transactional

@@ -6,12 +6,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     loadCartItems();
+    watchButtons();
     loadMinOrder();
     loadReceipt();
 
 });
 
-
+const BASE = `http://localhost:8080/api/carts`;
 let cart;
 
 async function fetchCart() {
@@ -22,7 +23,7 @@ async function fetchCart() {
     }
 
     const res = await fetch(
-        `http://localhost:8080/api/carts/${encodeURIComponent(cartId)}/receipt`
+        `${BASE}/${encodeURIComponent(cartId)}/receipt`
     );
 
     if (!res.ok) {
@@ -42,6 +43,8 @@ function formatMoney(value) {
 }
 
 function loadCartItems() {
+    document.getElementById("cart-items").innerHTML = "";
+
     let item;
     for (i in cart.items) {
         item = cart.items[i];
@@ -54,7 +57,7 @@ function loadCartItems() {
         
 
         document.getElementById("cart-items").innerHTML += `
-        <article class="cart-item">
+        <article class="cart-item" data-item-id="${item.id}">
         <div class="cart-item__image-box">
             <img
                 class="cart-item__image"
@@ -67,9 +70,9 @@ function loadCartItems() {
             <p class="cart-item__options">${extras || ""}</p>
             <p class="cart-item__note">${item.customerNote || ""}</p>
             <div class="quantity">
-            <button type="button" class="quantity__button" id="item-${i}-decrease" aria-label="Decrease quantity"><span class="material-symbols-outlined icon-18">remove</span></button>
+            <button type="button" class="quantity__button" data-action="decrement" aria-label="Decrease quantity"><span class="material-symbols-outlined icon-18">remove</span></button>
             <span class="quantity__value" id="item-${i}-quantity">${item.quantity}</span>
-            <button type="button" class="quantity__button" id="item-${i}-increase" aria-label="Increase quantity"><span class="material-symbols-outlined icon-18">add</span></button>
+            <button type="button" class="quantity__button" data-action="increment" aria-label="Increase quantity"><span class="material-symbols-outlined icon-18">add</span></button>
             </div>
         </div>
         <button type="button" class="cart-item__remove" id="item-${i}-remove" aria-label="Remove item"><span class="material-symbols-outlined icon-20">close</span></button>
@@ -79,9 +82,42 @@ function loadCartItems() {
     }
 }
 
-async function increment() {
+function watchButtons() {
+    document.getElementById("cart-items").addEventListener("click", (r) => {
+        const item = r.target.closest('.cart-item');
+        if (!item) return;
 
-} 
+        const itemId = item.dataset.itemId;
+        const action = r.target.closest('[data-action]')?.dataset.action;
+
+        if (r.target.closest('.cart-atem__remove')) deleteItem(itemId);
+        else if (action === 'increment') changeQuantity(itemId, +1);
+        else if (action === 'decrement') changeQuantity(itemId, -1);
+    })
+}
+
+async function changeQuantity(itemId, delta) {
+    const newQuantity = cart.items.find((i) => i.id === itemId).quantity + delta;
+
+    const res = await fetch(`${BASE}/${encodeURIComponent(itemId)}`, {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(newQuantity)
+    });
+
+    if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}`);
+    }
+
+    reloadCart();
+}
+
+async function reloadCart() {
+    await fetchCart();
+    loadCartItems();
+    loadMinOrder();
+    loadReceipt();
+}
 
 function loadMinOrder() {
     const minOrderBox = document.getElementById("min-order-box");
