@@ -316,6 +316,31 @@ input {
   color: var(--color-icon-gray);
 }
  
+/* Header parity with home.css / restaurant.css.
+   Those pages load Bootstrap, cart does not. These rules reproduce the
+   Bootstrap behaviour the header relies on, scoped to the header only so
+   the rest of the cart page is unaffected. */
+.site-header,
+.site-header *,
+.site-header *::before,
+.site-header *::after {
+  box-sizing: border-box;
+}
+
+.header-search__input {
+  -webkit-appearance: textfield;
+  appearance: textfield;
+}
+
+.header-search__input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/* Bootstrap's d-lg-inline-block: user name hidden below 992px */
+@media (max-width: 991.98px) {
+  .user-menu__name { display: none; }
+}
+
 /* 9. SITE FOOTER */
 .site-footer {
   width: 100%;

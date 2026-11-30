@@ -55,7 +55,13 @@ function loadCartItems() {
 
         document.getElementById("cart-items").innerHTML += `
         <article class="cart-item">
-        <div class="cart-item__image-box"><img class="cart-item__image" alt="" hidden></div>
+        <div class="cart-item__image-box">
+            <img
+                class="cart-item__image"
+                src="${item.menuItemPhoto || ""}"
+                alt="${item.menuItemName}"
+            >
+        </div>
         <div class="cart-item__body">
             <h3 class="cart-item__name">${item.menuItemName}</h3>
             <p class="cart-item__options">${extras || ""}</p>

@@ -4,48 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Your cart – Loqma</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0">
+  <!-- Fonts and icons (same as home and restaurant) -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/cart.css">
 </head>
 <body>
 
-  <!-- Desktop header (same markup as home page) -->
+  <!-- Desktop header (shared across home, restaurant and cart) -->
   <header class="site-header">
-    <div class="site-header__inner page-container">
-      <div class="site-header__left">
-        <a href="/" class="brand-logo">Loqma</a>
-        <nav class="main-nav">
-          <a href="/" class="main-nav__link">Home</a>
-          <a href="/orders" class="main-nav__link">Orders</a>
-          <a href="/promotions" class="main-nav__link">Promotions</a>
+    <div class="page-container site-header__inner d-flex align-items-center justify-content-between">
+      <!-- Logo + main navigation -->
+      <div class="site-header__left d-flex align-items-center flex-shrink-0">
+        <a class="brand-logo" href="home.html">Loqma</a>
+        <nav class="main-nav d-none d-md-flex align-items-center">
+          <a class="main-nav__link" href="home.html">Home</a>
+          <a class="main-nav__link" href="orders.html">Orders</a>
+          <a class="main-nav__link" href="promotions.html">Promotions</a>
         </nav>
       </div>
 
-      <form class="header-search" role="search" onsubmit="return false">
-        <label class="header-search__box">
+      <!-- Search -->
+      <form class="header-search d-none d-md-flex align-items-center" role="search" onsubmit="return false">
+        <label class="header-search__box d-flex align-items-center">
           <span class="material-symbols-outlined header-search__icon">search</span>
-          <input type="search" id="search-input" class="header-search__input" placeholder="Search">
+          <input class="header-search__input" type="search" id="search-input" placeholder="Search restaurants or dishes">
         </label>
       </form>
 
-      <div class="header-actions">
-        <a href="/cart" class="icon-button" aria-label="Cart">
-          <span class="material-symbols-outlined icon-24">shopping_bag</span>
-          <span class="icon-button__badge" id="cart-badge">2</span>
-        </a>
-        <a href="/notifications" class="icon-button" aria-label="Notifications">
+      <!-- Notifications, cart and user menu -->
+      <div class="header-actions d-flex align-items-center flex-shrink-0">
+        <a href="notifications.html" class="icon-button" aria-label="Notifications">
           <span class="material-symbols-outlined icon-24">notifications</span>
           <span class="icon-button__badge" id="notification-badge">3</span>
         </a>
-        <div class="user-menu">
+        <a href="cart.html" class="icon-button" aria-label="Cart">
+          <span class="material-symbols-outlined icon-24">shopping_bag</span>
+          <span class="icon-button__badge" id="cart-badge">2</span>
+        </a>
+        <div class="user-menu d-flex align-items-center">
           <span class="user-menu__avatar" id="user-avatar">
             <span class="material-symbols-outlined icon-20">person</span>
           </span>
-          <span class="user-menu__name" id="user-name">Omar Aly</span>
-          <span class="material-symbols-outlined user-menu__arrow">keyboard_arrow_down</span>
+          <span class="user-menu__name d-none d-lg-inline-block" id="user-name">Omar Aly</span>
+          <span class="material-symbols-outlined user-menu__arrow">expand_more</span>
         </div>
       </div>
     </div>
@@ -106,14 +108,14 @@
         <!-- Points -->
         <p class="points-note" id="points-box">
           <span class="material-symbols-outlined icon-18 points-note__icon">auto_awesome</span>
-          <span>You’ll earn <strong id="points-earned">19</strong> points with this order</span>
+          <span>You’ll earn <strong id="points-earned">NA</strong> points with this order</span>
         </p>
 
         <!-- Checkout bar -->
         <div class="checkout-bar">
           <div>
             <span class="checkout-bar__label"><span class="desktop-only">Total amount</span><span class="mobile-only">Total to pay</span></span>
-            <strong class="checkout-bar__total" id="checkout-total">EGP 251.10</strong>
+            <strong class="checkout-bar__total" id="checkout-total">NA</strong>
           </div>
           <a href="/checkout" class="button-primary" id="checkout-btn">Go to checkout</a>
         </div>

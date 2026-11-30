@@ -69,6 +69,8 @@ public class CartService {
         MenuItem persistedMenuItem = menuItemRepository.findById(menuItemId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
 
+        
+
         ItemSize persistedSize = null;
         if (sizeId != null && !sizeId.isBlank()) {
             persistedSize = persistedMenuItem.getSizes().stream()
@@ -223,6 +225,7 @@ public class CartService {
             .id(item.getId())
             .menuItemId(item.getMenuItem().getId())
             .menuItemName(item.getMenuItem().getName())
+            .menuItemPhoto(item.getMenuItem().getPhoto())
             .selectedSizeId(item.getSelectedSize() == null ? null : item.getSelectedSize().getId())
             .selectedSizeName(item.getSelectedSize() == null ? null : item.getSelectedSize().getSizeName())
             .selectedExtras(extras)
