@@ -25,6 +25,31 @@ public class DeliveryTimeCalculator {
         return (int) Math.ceil(prepMinutes + travelMinutes);
     }
 
+  
+    public boolean isValidGps(String gps) {
+        double[] p = parse(gps);
+        return p != null && p[0] >= -90 && p[0] <= 90 && p[1] >= -180 && p[1] <= 180;
+    }
+
+
+    public Double roadDistanceKm(String gpsA, String gpsB) {
+        double[] a = parse(gpsA);
+        double[] b = parse(gpsB);
+        if (a == null || b == null) {
+            return null;
+        }
+        return distanceKm(a[0], a[1], b[0], b[1]) * ROAD_FACTOR;
+    }
+
+  
+    public Integer estimateMinutes(String restaurantGps, Double prepTime, String customerGps) {
+        double[] c = parse(customerGps);
+        if (c == null) {
+            return null;
+        }
+        return estimateMinutes(restaurantGps, prepTime, c[0], c[1]);
+    }
+
 
     private double[] parse(String gps) {
         if (gps == null) {
