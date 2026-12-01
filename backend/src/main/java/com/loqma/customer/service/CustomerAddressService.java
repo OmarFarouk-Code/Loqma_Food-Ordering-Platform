@@ -69,7 +69,13 @@ public class CustomerAddressService {
             address.setLabel(parseLabel(req.getLabel()));
         }
         copyEditableFields(req, address);
-        // gpsLocation is saved once at creation and is not changed here
+        if (req.getGpsLocation() != null && !req.getGpsLocation().isBlank()) {
+            if (!calculator.isValidGps(req.getGpsLocation())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "gpsLocation must be \"lat,lng\", e.g. \"30.0444,31.2357\"");
+            }
+            address.setGpsLocation(req.getGpsLocation().replace(" ", ""));
+        }
 
         if (Boolean.TRUE.equals(req.getIsDefault()) && !address.getIsDefault()) {
             addressRepository.clearDefault(customerId);

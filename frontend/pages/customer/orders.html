@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orders – Loqma</title>
+
+    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap -->
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+
+    <!-- Loqma styles -->
+    <link href="css/home.css" rel="stylesheet" />
+    <link href="css/orders.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <!-- HEADER (same as home.html & restaurant-list.html) -->
+    <header class="site-header">
+      <div
+        class="page-container site-header__inner d-flex align-items-center justify-content-between"
+      >
+        <!-- Logo + main navigation -->
+        <div class="site-header__left d-flex align-items-center flex-shrink-0">
+          <a class="brand-logo" href="home.html">Loqma</a>
+
+          <nav class="main-nav d-none d-md-flex align-items-center">
+            <a class="main-nav__link" href="home.html">Home</a>
+            <a
+              class="main-nav__link main-nav__link--active"
+              aria-current="page"
+              href="orders.html"
+              >Orders</a
+            >
+            <a class="main-nav__link" href="promotions.html">Promotions</a>
+          </nav>
+        </div>
+
+        <!-- Search -->
+        <form
+          class="header-search d-none d-md-flex align-items-center"
+          role="search"
+          action="restaurant-list.html"
+          method="get"
+        >
+          <div class="header-search__box d-flex align-items-center">
+            <span class="material-symbols-outlined header-search__icon"
+              >search</span
+            >
+            <input
+              class="header-search__input"
+              type="search"
+              name="search"
+              placeholder="Search restaurants or dishes"
+              aria-label="Search restaurants or dishes"
+            />
+          </div>
+        </form>
+
+        <!-- Cart and user menu -->
+        <div class="header-actions d-flex align-items-center flex-shrink-0">
+          <a href="cart.html" class="icon-button" aria-label="Shopping Cart">
+            <span class="material-symbols-outlined icon-24">shopping_bag</span>
+          </a>
+
+          <!-- Dynamic: logged-in user menu OR log in / register links -->
+          <div
+            id="header-user-area"
+            class="d-flex align-items-center"
+            style="position: relative"
+          ></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="page-content orders-page">
+      <div class="page-container orders-container">
+        <div
+          class="orders-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+        >
+          <div>
+            <h1 class="orders-title">Your Orders</h1>
+            <p class="orders-subtitle mb-0">
+              Track active deliveries and review your past order history.
+            </p>
+          </div>
+
+          <div class="orders-tabs d-flex align-items-center gap-2" role="tablist">
+            <button
+              type="button"
+              class="orders-tab orders-tab--active"
+              data-filter="all"
+            >
+              All
+            </button>
+            <button type="button" class="orders-tab" data-filter="active">
+              Active
+            </button>
+            <button type="button" class="orders-tab" data-filter="past">
+              Past
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading / Empty / Auth states -->
+        <div id="orders-state" class="orders-state d-none"></div>
+
+        <!-- Orders list -->
+        <div id="orders-list" class="orders-list d-flex flex-column gap-3"></div>
+      </div>
+    </main>
+
+    <!-- SITE FOOTER (same as home.html & restaurant-list.html) -->
+    <footer class="site-footer">
+      <div
+        class="page-container site-footer__inner d-flex flex-wrap align-items-center justify-content-center"
+      >
+        <a class="site-footer__link" href="#">Help</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">About Loqma</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Terms</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Privacy</a>
+        <span>•</span>
+        <span>© 2026 Loqma</span>
+      </div>
+    </footer>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="bottom-nav d-md-none" aria-label="Primary">
+      <a href="home.html" class="bottom-nav__item"
+        ><span class="material-symbols-outlined">home</span>Home</a
+      >
+      <a href="orders.html" class="bottom-nav__item active"
+        ><span class="material-symbols-outlined">shopping_bag</span>Orders</a
+      >
+      <a href="promotions.html" class="bottom-nav__item"
+        ><span class="material-symbols-outlined">confirmation_number</span
+        >Promotions</a
+      >
+      <a href="/account" class="bottom-nav__item"
+        ><span class="material-symbols-outlined">person</span>Account</a
+      >
+    </nav>
+
+    <!-- Order Details Modal -->
+    <div
+      class="modal fade"
+      id="orderDetailsModal"
+      tabindex="-1"
+      aria-labelledby="orderDetailsModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content orders-modal">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold" id="orderDetailsModalLabel">
+              Order Details
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body" id="order-details-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="js/orders.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        Auth.renderHeaderUserArea({
+          loginUrl: "../../pages/auth/login.html",
+          registerUrl: "../../pages/auth/register.html",
+        });
+      });
+    </script>
+  </body>
+</html>
