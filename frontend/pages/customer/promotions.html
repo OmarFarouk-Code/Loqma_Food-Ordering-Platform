@@ -15,43 +15,39 @@
   <link href="css/bootstrap.min.css" rel="stylesheet">
 
   <!-- Loqma styles -->
+  <link href="css/home.css" rel="stylesheet">
   <link href="css/promotions.css" rel="stylesheet">
 </head>
 <body class="loqma-body">
 
-  <!-- ===================== HEADER (desktop + mobile) ===================== -->
-  <nav class="navbar navbar-expand-md fixed-top site-navbar">
-    <div class="container-xl px-3 px-md-4 gap-3">
-      <a class="navbar-brand brand-logo me-md-2" href="home.html">Loqma</a>
+  <!-- ===================== HEADER (same as home.html & restaurant-list.html) ===================== -->
+  <header class="site-header">
+    <div class="page-container site-header__inner d-flex align-items-center justify-content-between">
+      <div class="site-header__left d-flex align-items-center flex-shrink-0">
+        <a class="brand-logo" href="home.html">Loqma</a>
 
-      <ul class="navbar-nav d-none d-md-flex flex-row gap-4 h-100">
-        <li class="nav-item"><a class="nav-link site-navlink" href="home.html">Home</a></li>
-        <li class="nav-item"><a class="nav-link site-navlink" href="/orders">Orders</a></li>
-        <li class="nav-item"><a class="nav-link site-navlink active" aria-current="page" href="promotions.html">Promotions</a></li>
-      </ul>
+        <nav class="main-nav d-none d-md-flex align-items-center">
+          <a class="main-nav__link" href="home.html">Home</a>
+          <a class="main-nav__link" href="orders.html">Orders</a>
+          <a class="main-nav__link main-nav__link--active" aria-current="page" href="promotions.html">Promotions</a>
+        </nav>
+      </div>
 
-      <form class="d-none d-md-block flex-grow-1 header-search" role="search" action="restaurant-list.html" method="get">
-        <div class="position-relative">
+      <form class="header-search d-none d-md-flex align-items-center" role="search" action="restaurant-list.html" method="get">
+        <div class="header-search__box d-flex align-items-center">
           <span class="material-symbols-outlined header-search__icon">search</span>
-          <input type="search" name="search" class="form-control rounded-pill header-search__input"
-                 placeholder="Search restaurants or dishes" aria-label="Search restaurants or dishes">
+          <input class="header-search__input" type="search" name="search" placeholder="Search restaurants or dishes" aria-label="Search restaurants or dishes">
         </div>
       </form>
 
-      <div class="d-flex align-items-center gap-2 ms-auto ms-md-0">
-        <a href="cart.html" class="btn btn-icon position-relative" aria-label="Cart">
-          <span class="material-symbols-outlined">shopping_bag</span>
-          <span class="badge rounded-pill icon-badge d-none" id="cart-badge">0</span>
+      <div class="header-actions d-flex align-items-center flex-shrink-0">
+        <a href="cart.html" class="icon-button" aria-label="Shopping Cart">
+          <span class="material-symbols-outlined icon-24">shopping_bag</span>
         </a>
-        <a href="/notifications" class="btn btn-icon position-relative" aria-label="Notifications">
-          <span class="material-symbols-outlined">notifications</span>
-          <span class="badge rounded-pill icon-badge d-none" id="notification-badge">0</span>
-        </a>
-        <!-- Dynamic user area -->
-        <div id="header-user-area" class="d-flex align-items-center gap-2 ms-auto ms-md-0" style="position:relative;"></div>
+        <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
       </div>
     </div>
-  </nav>
+  </header>
 
   <!-- ===================== MAIN ===================== -->
   <main class="page-content">
@@ -165,13 +161,17 @@
     </div>
   </main>
 
-  <!-- ===================== FOOTER ===================== -->
+  <!-- ===================== FOOTER (same as home.html & restaurant-list.html) ===================== -->
   <footer class="site-footer">
-    <div class="container-xl px-3 px-md-4 py-4 d-flex flex-wrap justify-content-center gap-2 small text-muted-loqma">
-      <a href="/help">Help</a><span class="text-placeholder">·</span>
-      <a href="/about">About Loqma</a><span class="text-placeholder">·</span>
-      <a href="/terms">Terms</a><span class="text-placeholder">·</span>
-      <a href="/privacy">Privacy</a><span class="text-placeholder">·</span>
+    <div class="page-container site-footer__inner d-flex flex-wrap align-items-center justify-content-center">
+      <a class="site-footer__link" href="#">Help</a>
+      <span>•</span>
+      <a class="site-footer__link" href="#">About Loqma</a>
+      <span>•</span>
+      <a class="site-footer__link" href="#">Terms</a>
+      <span>•</span>
+      <a class="site-footer__link" href="#">Privacy</a>
+      <span>•</span>
       <span>© <span id="footer-year">2026</span> Loqma</span>
     </div>
   </footer>
@@ -179,7 +179,7 @@
   <!-- Mobile bottom navigation -->
   <nav class="bottom-nav d-md-none" aria-label="Primary">
     <a href="home.html" class="bottom-nav__item"><span class="material-symbols-outlined">home</span>Home</a>
-    <a href="/orders" class="bottom-nav__item"><span class="material-symbols-outlined">shopping_bag</span>Orders</a>
+    <a href="orders.html" class="bottom-nav__item"><span class="material-symbols-outlined">shopping_bag</span>Orders</a>
     <a href="promotions.html" class="bottom-nav__item active"><span class="material-symbols-outlined">confirmation_number</span>Promotions</a>
     <a href="/account" class="bottom-nav__item"><span class="material-symbols-outlined">person</span>Account</a>
   </nav>
