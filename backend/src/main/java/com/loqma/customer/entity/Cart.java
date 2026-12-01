@@ -65,4 +65,12 @@ public class Cart {
     @Column(name = "minimum_order_amount", nullable = false)
     @Builder.Default
     private Double minimumOrderAmount = 0.0;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer itemCount = 0;
+
+    public void setItemCountDelta(int delta) {
+        itemCount += delta;
+    }
 }

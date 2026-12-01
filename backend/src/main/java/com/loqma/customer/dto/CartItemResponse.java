@@ -10,6 +10,7 @@ import lombok.Getter;
 public class CartItemResponse {
     private String id;
     private String menuItemId;
+    private String menuItemPhoto;
     private String menuItemName;
     private String selectedSizeId;
     private String selectedSizeName;
