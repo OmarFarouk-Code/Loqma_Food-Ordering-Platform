@@ -250,4 +250,12 @@ public class CartService {
     public CartReceiptResponse getCartFromUserId(String userId) {
         return getCart(cartRepository.findByCustomerId(userId).getId());
     }
+
+    @Transactional(readOnly = true)
+    public boolean itemsBelongToSameRestaurant(String item1Id, String item2Id) {
+        MenuItem item1 = menuItemRepository.findById(item1Id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        MenuItem item2 = menuItemRepository.findById(item2Id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+
+        return item1.getRestaurant().getId().equals(item2.getRestaurant().getId());
+    }
 }

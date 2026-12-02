@@ -19,6 +19,8 @@ import lombok.AllArgsConstructor;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 
 
@@ -42,6 +44,12 @@ public class CartController {
     public CartReceiptResponse getReceipt(@PathVariable String cartId) {
         return cartService.getCart(cartId);
     }
+
+    @GetMapping("/items/compare/restaurant")
+    public boolean itemsBelongToSameRestaurant(@RequestParam String item1Id, @RequestParam String item2Id) {
+        return cartService.itemsBelongToSameRestaurant(item1Id, item2Id);
+    }
+    
 
     @PostMapping("/{cartId}")
     public CartItemResponse addItem(@PathVariable String cartId, @RequestBody AddCartItemRequest cartItem) {

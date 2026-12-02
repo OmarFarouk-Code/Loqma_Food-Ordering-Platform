@@ -336,8 +336,13 @@ function watchButtons() {
                 case "increment":
                     if (baseItem) {
                         await changeQuantity(baseItem.id, baseItem.quantity + 1);
-                    } else {
+                    } else if (
+                        !cart.items.length
+                        || await fromSameRestaurant(menuItemId, cart.items[0].menuItemId)
+                    ) {
                         await addItem(menuItemId);
+                    } else {
+                        throw new Error("Cart items must come from the same restaurant");
                     }
                     break;
                 case "decrement": {
@@ -434,4 +439,14 @@ async function changeQuantity(cartItemId, quantity) {
     }
 
     await updateDataFromCart();
+}
+
+async function fromSameRestaurant(item1Id, item2Id) {
+    const params = new URLSearchParams({ item1Id, item2Id });
+    const res = await fetch(`${baseUrl}/api/carts/items/compare/restaurant?${params}`);
+
+    if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}`);
+    }
+    return res.json();
 }
