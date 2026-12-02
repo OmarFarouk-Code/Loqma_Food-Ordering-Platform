@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {    
+    displayUsername();
+
     try {
         await fetchCart();
     } catch (error) {
@@ -8,6 +10,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
     }
 
+    displayRetaurantDetails();
     loadCartItems();
     watchButtons();
     loadMinOrder();
@@ -16,7 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 const cartUrl = `${API_BASE_URL}/api/carts`;
-let cart;
+let cart, restaurantId;
 
 async function fetchCart() {
     const cartId = new URLSearchParams(window.location.search).get("id");
@@ -206,4 +209,60 @@ function updateCartBadge() {
         cartBadge.innerText = "";
         cartBadge.className = "";
     }
+}
+
+function displayUsername() {
+    const userName = document.getElementById("user-name");
+    if (!userName) return;
+
+    userName.textContent = localStorage.getItem("loqma_name") || "Guest";
+
+    const token = localStorage.getItem("loqma_token");
+    if (!token) return;
+
+    fetch(`${API_BASE_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+    })
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error(`${response.status} ${response.statusText}`);
+            }
+            return response.json();
+        })
+        .then((user) => {
+            if (typeof user.name === "string" && user.name.trim()) {
+                userName.textContent = user.name;
+                localStorage.setItem("loqma_name", user.name);
+            }
+        })
+        .catch((error) => console.error("Could not load username:", error));
+}
+
+
+async function displayRetaurantDetails() {
+    const restaurantSection = document.getElementById("cart-restaurant");
+
+    let res = await fetch(`${cartUrl}/items/restaurant?itemId=${cart.items[0].id}`, {
+        method: "GET"
+    });
+    const restaurant = await res.json();    
+
+    restaurantSection.innerHTML = `
+        <span class="cart-restaurant__logo" id="restaurant-logo">
+            <img
+                src="${restaurant.logo || "../../assets/images/placeholder-food.png"}"
+                alt="${restaurant.name || "Restaurant"} logo"
+            >
+        </span>
+        <div class="cart-restaurant__info">
+        <h2 class="cart-restaurant__name" id="restaurant-name">${restaurant.name}</h2>
+        <p class="cart-restaurant__meta">
+            Delivery in <span id="delivery-time">25-35 min</span><span class="desktop-only"> · <span id="delivery-address">${restaurant.branch}</span></span>
+        </p>
+        </div>
+        <a href="restaurant.html?id=${restaurant.id}" class="pill-link" id="add-items-link">
+        <span class="desktop-only">+ Add more items</span>
+        <span class="mobile-only">+ Add items</span>
+        </a>
+    `;
 }

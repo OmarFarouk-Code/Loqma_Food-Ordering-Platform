@@ -16,12 +16,14 @@ import com.loqma.customer.dto.CartExtraResponse;
 import com.loqma.customer.dto.CartItemResponse;
 import com.loqma.customer.dto.CartReceiptResponse;
 import com.loqma.customer.dto.CartResponse;
+import com.loqma.customer.dto.RestaurantDetailsDto;
 import com.loqma.customer.entity.CartItem;
 import com.loqma.customer.repository.CartItemRepository;
 import com.loqma.customer.repository.CartRepository;
 import com.loqma.customer.repository.MenuItemRepository;
 import com.loqma.owner.entity.ItemExtra;
 import com.loqma.owner.entity.MenuItem;
+import com.loqma.owner.entity.Restaurant;
 import com.loqma.customer.entity.Cart;
 import com.loqma.owner.entity.ItemSize;
 
@@ -257,5 +259,31 @@ public class CartService {
         MenuItem item2 = menuItemRepository.findById(item2Id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
 
         return item1.getRestaurant().getId().equals(item2.getRestaurant().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public RestaurantDetailsDto getRestaurantFromCartItemId(String itemId) {
+        CartItem cartItem = cartItemRepository.findById(itemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        MenuItem menuItem = menuItemRepository.findById(cartItem.getMenuItem().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+
+        Restaurant restaurant = menuItem.getRestaurant();
+        
+        return RestaurantDetailsDto.builder()
+        .id(restaurant.getId())
+        .address(restaurant.getAddress())
+        .averageRating(restaurant.getAverageRating())
+        .branch(restaurant.getBranch())
+        .coverImage(restaurant.getCoverImage())
+        .cuisine(restaurant.getCuisine())
+        .deliveryFee(restaurant.getDeliveryFee())
+        .gpsLocation(restaurant.getGpsLocation())
+        .isOpen(restaurant.getIsOpen())
+        .logo(restaurant.getLogo())
+        .maxDeliveryDistance(restaurant.getMaxDeliveryDistance())
+        .minimumOrderAmount(restaurant.getMinimumOrderAmount())
+        .name(restaurant.getName())
+        .phone(restaurant.getPhone())
+        .prepTime(restaurant.getPrepTime())
+        .build();
     }
 }

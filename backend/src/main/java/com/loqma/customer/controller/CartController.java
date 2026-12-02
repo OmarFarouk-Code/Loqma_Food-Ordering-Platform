@@ -13,6 +13,7 @@ import com.loqma.customer.dto.AddCartItemRequest;
 import com.loqma.customer.dto.CartItemResponse;
 import com.loqma.customer.dto.CartReceiptResponse;
 import com.loqma.customer.dto.CartResponse;
+import com.loqma.customer.dto.RestaurantDetailsDto;
 import com.loqma.customer.service.CartService;
 
 import lombok.AllArgsConstructor;
@@ -48,6 +49,11 @@ public class CartController {
     @GetMapping("/items/compare/restaurant")
     public boolean itemsBelongToSameRestaurant(@RequestParam String item1Id, @RequestParam String item2Id) {
         return cartService.itemsBelongToSameRestaurant(item1Id, item2Id);
+    }
+    
+    @GetMapping("/items/restaurant")
+    public RestaurantDetailsDto restaurantIdFromItemId(@RequestParam String itemId) {
+        return cartService.getRestaurantFromCartItemId(itemId);
     }
     
 

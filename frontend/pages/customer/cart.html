@@ -46,7 +46,7 @@
           <span class="user-menu__avatar" id="user-avatar">
             <span class="material-symbols-outlined icon-20">person</span>
           </span>
-          <span class="user-menu__name d-none d-lg-inline-block" id="user-name">Omar Aly</span>
+          <span class="user-menu__name d-none d-lg-inline-block" id="user-name">Guest</span>
           <span class="material-symbols-outlined user-menu__arrow">expand_more</span>
         </div>
       </div>
@@ -73,19 +73,7 @@
         </div>
 
         <!-- Restaurant -->
-        <section class="cart-restaurant">
-          <span class="cart-restaurant__logo" id="restaurant-logo">Z</span>
-          <div class="cart-restaurant__info">
-            <h2 class="cart-restaurant__name" id="restaurant-name">Zahra Grill</h2>
-            <p class="cart-restaurant__meta">
-              Delivery in <span id="delivery-time">25-35 min</span><span class="desktop-only"> · <span id="delivery-address">Street 90, New Cairo</span></span>
-            </p>
-          </div>
-          <a href="/restaurant" class="pill-link" id="add-items-link">
-            <span class="desktop-only">+ Add more items</span>
-            <span class="mobile-only">+ Add items</span>
-          </a>
-        </section>
+        <section class="cart-restaurant" id="cart-restaurant"></section>
 
         <!-- Items: repeat <article class="cart-item"> per item, ids indexed 1, 2, … -->
         <section id="cart-items" aria-label="Cart items"></section>
