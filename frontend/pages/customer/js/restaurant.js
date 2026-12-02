@@ -22,12 +22,15 @@ document.addEventListener("DOMContentLoaded", () => {
     loadRestaurantDetails(restaurantId);
     loadMenuItems(restaurantId);
     loadReviews(restaurantId);
+    updateDataFromCart();
+    watchButtons();
 });
 
-const baseUrl =
-    typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
+let cart;
+const baseUrl = "http://localhost:8080";
 const restaurantURL = `${baseUrl}/api/customer/restaurants`;
 const menuURL = `${baseUrl}/api/restaurants`;
+const userId = localStorage.getItem('userId');
 
 function escapeHtml(str) {
     if (str == null) return "";
@@ -181,12 +184,15 @@ async function loadMenuItems(restaurantId) {
                 </div>
                 <div class="menu-card__image-box">
                     <img class="menu-card__image" id="menu-item-${count}-image"${photoAttr} alt="${escapeHtml(menuItem.name)}">
-                    <button type="button" class="menu-card__add" id="menu-item-${count}-add"><span class="material-symbols-outlined icon-20">add</span></button>
+                        <div class="menu-card__controls" id="menu-item-${count}-controls">
+                            <button type="button" class="menu-card__add" data-cart-action="add" aria-label="Add ${escapeHtml(menuItem.name)} to cart"><span class="material-symbols-outlined icon-20">add</span></button>
+                        </div>
                 </div>
                 </article>
                 `;
             });
         });
+        updateMenuItemControls();
     } catch (err) {
         console.error("[Loqma] Could not load menu:", err);
         menuSections.innerHTML = `<p class="text-danger py-4">Could not load menu. Please try again later.</p>`;
@@ -254,4 +260,178 @@ async function loadReviews(restaurantId) {
     } catch (err) {
         console.error("[Loqma] Could not load reviews:", err);
     }
+}
+
+async function getCart() {
+    const res = await fetch(`${baseUrl}/api/carts/user/${userId}/receipt`, {
+        method: "GET"
+    });
+
+    cart = await res.json();
+    
+    updateCartRedirect();
+}
+
+function updateCartItemCount() {
+    const cartBadge = document.getElementById("cart-badge");
+    const cartBarCount = document.getElementById("cart-bar-count");
+    if (cart.itemCount) {
+        cartBadge.innerText = cart.itemCount;
+        cartBadge.className = 'icon-button__badge';
+        cartBarCount.innerText = cart.itemCount;
+    } else {
+        cartBadge.innerText = "";
+        cartBadge.className = "";
+        cartBarCount.innerText = "0";
+    }
+}
+
+function updateCartPrice(){
+    document.getElementById("cart-bar-total").innerText = `EGP ${currencyFormatter.format(cart.subtotal)}`;
+}
+
+async function updateDataFromCart(){
+    await getCart();
+    updateCartItemCount();
+    updateCartPrice();
+    updateMenuItemControls();
+}
+
+function updateCartRedirect() {
+    document.getElementById("cart-bar").href = `cart.html?id=${cart.id}`;
+    document.getElementById("cart-icon").href = `cart.html?id=${cart.id}`;
+}
+
+const currencyFormatter = new Intl.NumberFormat("en-EG", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+});
+
+function watchButtons() {
+    const menuSections = document.getElementById("menu-sections");
+    menuSections.addEventListener("click", async (event) => {
+        const actionButton = event.target.closest("[data-cart-action]");
+        if (!actionButton || !menuSections.contains(actionButton)) return;
+
+        const menuCard = actionButton.closest(".menu-card");
+        const menuItemId = menuCard?.dataset.itemId;
+        if (!menuItemId) return;
+
+        try {
+            if (!Array.isArray(cart?.items)) {
+                await updateDataFromCart();
+            }
+
+            const matchingItems = (cart?.items ?? []).filter((item) =>
+                item.menuItemId === menuItemId
+            );
+            const baseItem = matchingItems.find((item) =>
+                item.menuItemId === menuItemId
+                && !item.selectedSizeId
+                && (item.selectedExtras?.length ?? 0) === 0
+            );
+
+            switch (actionButton.dataset.cartAction) {
+                case "add":
+                case "increment":
+                    if (baseItem) {
+                        await changeQuantity(baseItem.id, baseItem.quantity + 1);
+                    } else {
+                        await addItem(menuItemId);
+                    }
+                    break;
+                case "decrement": {
+                    const itemToReduce = baseItem ?? matchingItems[0];
+                    if (!itemToReduce) return;
+                    if (itemToReduce.quantity > 1) {
+                        await changeQuantity(itemToReduce.id, itemToReduce.quantity - 1);
+                    } else {
+                        await removeItem(itemToReduce.id);
+                    }
+                    break;
+                }
+            }
+        } catch (error) {
+            console.error("[Loqma] Could not update cart:", error);
+        }
+    });
+}
+
+function updateMenuItemControls() {
+    const items = Array.isArray(cart?.items) ? cart.items : [];
+    document.querySelectorAll(".menu-card").forEach((menuCard) => {
+        const menuItemId = menuCard.dataset.itemId;
+        const controls = menuCard.querySelector(".menu-card__controls");
+        if (!menuItemId || !controls) return;
+
+        const quantity = items
+            .filter((item) => item.menuItemId === menuItemId)
+            .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+        const itemName = menuCard.querySelector(".menu-card__name")?.textContent ?? "item";
+
+        if (quantity === 0) {
+            controls.innerHTML = `
+                <button type="button" class="menu-card__add" data-cart-action="add" aria-label="Add ${escapeHtml(itemName)} to cart">
+                    <span class="material-symbols-outlined icon-20">add</span>
+                </button>
+            `;
+            return;
+        }
+
+        controls.innerHTML = `
+            <div class="menu-card__quantity" role="group" aria-label="${quantity} ${escapeHtml(itemName)} in cart">
+                <button type="button" class="menu-card__quantity-button" data-cart-action="decrement" aria-label="Remove one ${escapeHtml(itemName)}">
+                    <span class="material-symbols-outlined icon-18">remove</span>
+                </button>
+                <span class="menu-card__quantity-value" aria-live="polite">${quantity}</span>
+                <button type="button" class="menu-card__quantity-button" data-cart-action="increment" aria-label="Add one ${escapeHtml(itemName)}">
+                    <span class="material-symbols-outlined icon-18">add</span>
+                </button>
+            </div>
+        `;
+    });
+}
+
+async function addItem(menuItemId) {
+    if (!cart?.id) {
+        throw new Error("Cart is not available");
+    }
+
+    const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cart.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ menuItemId, quantity: 1 })
+    });
+
+    if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}`);
+    }
+
+    await updateDataFromCart();
+}
+
+async function removeItem(cartItemId) {
+    const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cartItemId)}`, {
+        method: "DELETE"
+    });
+
+    if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}`);
+    }
+
+    await updateDataFromCart();
+}
+
+async function changeQuantity(cartItemId, quantity) {
+    const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cartItemId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(quantity)
+    });
+
+    if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}`);
+    }
+
+    await updateDataFromCart();
 }

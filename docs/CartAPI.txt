@@ -3,6 +3,7 @@
 GET:
 - Get all items in the cart @ /{cartId}
 - Get reciept for the cart @ /{cartId}/receipt
+- Get reciept for the cart using userId @ /user/{userId}/receipt
 
 POST:
 - Add item to the cart @ /{cartId}

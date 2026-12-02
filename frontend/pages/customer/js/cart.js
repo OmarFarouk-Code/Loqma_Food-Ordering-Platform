@@ -3,6 +3,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         await fetchCart();
     } catch (error) {
         console.error(error);
+        document.getElementById("cart-items").textContent =
+            "Could not load your cart. Please refresh the page.";
+        return;
     }
 
     loadCartItems();
@@ -12,7 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 });
 
-const BASE = `http://localhost:8080/api/carts`;
+const cartUrl = `${API_BASE_URL}/api/carts`;
 let cart;
 
 async function fetchCart() {
@@ -23,7 +26,7 @@ async function fetchCart() {
     }
 
     const res = await fetch(
-        `${BASE}/${encodeURIComponent(cartId)}/receipt`
+        `${cartUrl}/${encodeURIComponent(cartId)}/receipt`
     );
 
     if (!res.ok) {
@@ -100,7 +103,7 @@ function watchButtons() {
 async function changeQuantity(itemId, delta) {
     const newQuantity = cart.items.find((i) => i.id === itemId).quantity + delta;
 
-    const res = await fetch(`${BASE}/${encodeURIComponent(itemId)}`, {
+    const res = await fetch(`${cartUrl}/${encodeURIComponent(itemId)}`, {
         method: "PATCH",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(newQuantity)
@@ -115,7 +118,7 @@ async function changeQuantity(itemId, delta) {
 }
 
 async function deleteItem(itemId) {
-    const res = await fetch(`${BASE}/${itemId}`, {
+    const res = await fetch(`${cartUrl}/${itemId}`, {
         method: "DELETE",
         headers: {"Content-Type": "application/json"}
     })

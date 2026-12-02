@@ -245,4 +245,9 @@ public class CartService {
             .linePrice(item.getLinePrice())
             .build();
     }
+
+    @Transactional(readOnly = true)
+    public CartReceiptResponse getCartFromUserId(String userId) {
+        return getCart(cartRepository.findByCustomerId(userId).getId());
+    }
 }

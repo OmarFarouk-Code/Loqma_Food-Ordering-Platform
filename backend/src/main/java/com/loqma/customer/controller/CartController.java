@@ -33,6 +33,11 @@ public class CartController {
         return cartService.getCartItems(cartId);
     }
 
+    @GetMapping("/user/{userId}/receipt")
+    public CartReceiptResponse getCartId(@PathVariable String userId) {
+        return cartService.getCartFromUserId(userId);
+    }
+
     @GetMapping("/{cartId}/receipt")
     public CartReceiptResponse getReceipt(@PathVariable String cartId) {
         return cartService.getCart(cartId);
