@@ -14,13 +14,15 @@
   let map = null;
   let marker = null;
   let geo = null;
-  let listModalInstance = null;
-  let addressModalInstance = null;
-  let previewTimer = null;
+  let listModal;
+  let addressModal;
+  let returnToAddressList = false;
+  let previewTimer;
   let previewVersion = 0;
 
   const formatMoney = (value) => `EGP ${currencyFormatter.format(Number(value) || 0)}`;
-  const token = () => (typeof Auth !== "undefined" ? Auth.getToken() : null);
+  const getToken = () =>
+    typeof Auth !== "undefined" ? Auth.getToken() : localStorage.getItem("loqma_token");
   const escapeHtml = (value) =>
     String(value ?? "")
       .replace(/&/g, "&amp;")
@@ -30,9 +32,16 @@
       .replace(/'/g, "&#39;");
 
   async function request(path, options = {}) {
-    const headers = { Authorization: `Bearer ${token()}`, ...options.headers };
-    if (options.body) headers["Content-Type"] = "application/json";
-    const response = await fetch(`${BASE}${path}`, { ...options, headers });
+    const headers = { ...options.headers };
+    const authToken = getToken();
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+
+    const response = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
     const text = await response.text();
     let data = null;
     if (text) {
@@ -44,14 +53,15 @@
     }
     if (!response.ok) {
       throw new Error(
-        data?.message ||
-          data?.detail ||
-          data?.error ||
-          text ||
-          `${response.status} ${response.statusText}`,
+        data?.message || data?.detail || data?.error || text || `${response.status} ${response.statusText}`,
       );
     }
     return data;
+  }
+
+  function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value ?? "";
   }
 
   function showCheckoutError(message = "") {
@@ -66,12 +76,7 @@
     element.classList.toggle("d-none", !message);
   }
 
-  function setText(id, value) {
-    const element = document.getElementById(id);
-    if (element) element.textContent = value ?? "";
-  }
-
-  function updateCartBadge(itemCount = 0) {
+  function updateCartBadge(itemCount) {
     const badge = document.getElementById("cart-badge");
     const count = Number(itemCount) || 0;
     badge.textContent = count ? String(count) : "";
@@ -79,18 +84,15 @@
   }
 
   async function loadCart() {
-    const userId = localStorage.getItem("userId");
-    if (!userId) throw new Error("We couldn't identify your cart. Please sign in again.");
+    const userId = localStorage.getItem("loqma_id");
+    if (!userId) throw new Error("Please sign in again to check out.");
 
     cart = await request(`/api/carts/user/${encodeURIComponent(userId)}/receipt`);
     updateCartBadge(cart.itemCount);
-    const firstItem = cart.items?.[0];
-    if (!firstItem) {
-      throw new Error("Your cart is empty. Add items before checking out.");
-    }
+    if (!cart.items?.length) throw new Error("Your cart is empty. Add items before checking out.");
 
     restaurant = await request(
-      `/api/carts/items/restaurant?itemId=${encodeURIComponent(firstItem.id)}`,
+      `/api/carts/items/restaurant?itemId=${encodeURIComponent(cart.items[0].id)}`,
     );
     setText("summary-restaurant", restaurant.name || "Your restaurant");
     renderSummaryItems(
@@ -103,28 +105,20 @@
         lineTotal: item.linePrice,
       })),
     );
-    renderTotals({
-      subtotal: cart.subtotal,
-      deliveryFee: cart.deliveryFee,
-      serviceFee: cart.serviceFee,
-      tax: cart.tax,
-      discount: cart.discount,
-      total: cart.totalPrice,
-    });
+    renderTotals(cart);
   }
 
   function renderSummaryItems(items = []) {
     const container = document.getElementById("summary-items");
     container.replaceChildren();
+    container.classList.toggle("checkout-empty", items.length === 0);
     if (!items.length) {
       container.textContent = "No items in your cart.";
-      container.classList.add("checkout-empty");
       return;
     }
-    container.classList.remove("checkout-empty");
+
     items.forEach((item) => {
       const details = [item.size, ...(item.extras || [])].filter(Boolean).join(", ");
-      const note = item.note ? `<div class="checkout-line__note">${escapeHtml(item.note)}</div>` : "";
       const line = document.createElement("div");
       line.className = "checkout-line";
       line.innerHTML = `
@@ -133,7 +127,7 @@
           <span>${formatMoney(item.lineTotal)}</span>
         </div>
         ${details ? `<div class="checkout-line__meta">${escapeHtml(details)}</div>` : ""}
-        ${note}
+        ${item.note ? `<div class="checkout-line__note">${escapeHtml(item.note)}</div>` : ""}
       `;
       container.append(line);
     });
@@ -144,12 +138,11 @@
     setText("delivery-fee", formatMoney(totals.deliveryFee));
     setText("service-fee", formatMoney(totals.serviceFee));
     setText("tax", formatMoney(totals.tax));
-    setText("total", formatMoney(totals.total));
-    setText("checkout-total", formatMoney(totals.total));
+    setText("total", formatMoney(totals.total ?? totals.totalPrice));
+    setText("checkout-total", formatMoney(totals.total ?? totals.totalPrice));
     const discount = Number(totals.discount) || 0;
-    const row = document.getElementById("discount-row");
-    row.classList.toggle("d-none", discount <= 0);
-    setText("discount", `-${formatMoney(discount)}`);
+    document.getElementById("discount-row").classList.toggle("d-none", discount <= 0);
+    setText("discount", discount > 0 ? `-${formatMoney(discount)}` : "");
   }
 
   function formatAddressLine(address) {
@@ -198,46 +191,51 @@
       empty.className = "col-12";
       empty.textContent = 'No saved addresses yet. Click "+ Add address" to pin your location.';
       grid.append(empty);
-    } else {
-      savedAddresses.forEach((address) => {
-        const col = document.createElement("div");
-        col.className = "col-12 col-md-6";
-        col.innerHTML = `
-          <div class="address-card ${address.isDefault ? "address-card--default" : ""}">
-            <div class="d-flex align-items-center justify-content-between mb-1">
-              <span class="address-card__label">${escapeHtml(address.label || "HOME")}</span>
-              ${address.isDefault ? '<span class="address-card__badge">Default</span>' : ""}
-            </div>
-            <div class="address-card__text">${escapeHtml(formatAddressLine(address))}</div>
-            <div class="d-flex align-items-center gap-2 pt-2">
-              <button type="button" class="address-card__action" data-edit-addr="${escapeHtml(address.id)}">Edit</button>
-              ${!address.isDefault ? `<button type="button" class="address-card__action" data-default-addr="${escapeHtml(address.id)}">Set default</button>` : ""}
-            </div>
-          </div>
-        `;
-        grid.append(col);
-      });
-      grid.querySelectorAll("[data-edit-addr]").forEach((button) => {
-        button.addEventListener("click", () => openAddressModal(button.dataset.editAddr));
-      });
-      grid.querySelectorAll("[data-default-addr]").forEach((button) => {
-        button.addEventListener("click", () => setDefaultAddress(button.dataset.defaultAddr));
-      });
+      return;
     }
+    savedAddresses.forEach((address) => {
+      const col = document.createElement("div");
+      col.className = "col-12 col-md-6";
+      col.innerHTML = `
+        <div class="address-card ${address.isDefault ? "address-card--default" : ""}">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="address-card__label">${escapeHtml(address.label || "HOME")}</span>
+            ${address.isDefault ? '<span class="address-card__badge">Default</span>' : ""}
+          </div>
+          <div class="address-card__text">${escapeHtml(formatAddressLine(address))}</div>
+          <div class="d-flex align-items-center gap-2 pt-2">
+            <button type="button" class="address-card__action" data-edit-addr="${escapeHtml(address.id)}">Edit</button>
+            ${!address.isDefault ? `<button type="button" class="address-card__action" data-default-addr="${escapeHtml(address.id)}">Set default</button>` : ""}
+          </div>
+        </div>
+      `;
+      grid.append(col);
+    });
+    grid.querySelectorAll("[data-edit-addr]").forEach((button) => {
+      button.addEventListener("click", () => openAddressModal(button.dataset.editAddr, true));
+    });
+    grid.querySelectorAll("[data-default-addr]").forEach((button) => {
+      button.addEventListener("click", () => setDefaultAddress(button.dataset.defaultAddr));
+    });
   }
 
   async function loadAddresses() {
-    savedAddresses = await request("/api/customer/addresses");
-    if (!Array.isArray(savedAddresses)) savedAddresses = [];
+    const addresses = await request("/api/customer/addresses");
+    savedAddresses = Array.isArray(addresses) ? addresses : [];
     if (!savedAddresses.some((address) => address.id === selectedAddressId)) {
       selectedAddressId =
-        savedAddresses.find((address) => address.isDefault)?.id ||
-        savedAddresses[0]?.id ||
-        null;
+        savedAddresses.find((address) => address.isDefault)?.id || savedAddresses[0]?.id || null;
     }
     renderAddresses();
+    updateSelectedAddressFields();
+  }
+
+  function updateSelectedAddressFields() {
     const address = selectedAddress();
-    if (address) document.getElementById("phone").value = address.phone || "";
+    document.getElementById("phone").value = address?.phone || "";
+    const instructions = address?.deliveryInstructions?.toLowerCase() || "";
+    document.getElementById("instrDoor").checked = !instructions || instructions.includes("door");
+    document.getElementById("instrCall").checked = instructions.includes("call");
   }
 
   async function setDefaultAddress(addressId) {
@@ -247,28 +245,23 @@
       });
       selectedAddressId = addressId;
       await loadAddresses();
-      previewCheckout();
+      await previewCheckout();
     } catch (error) {
       showCheckoutError(error.message);
     }
   }
 
   function openListModal() {
-    listModalInstance = bootstrap.Modal.getOrCreateInstance(
-      document.getElementById("addressesListModal"),
-    );
-    listModalInstance.show();
+    listModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("addressesListModal"));
+    listModal.show();
   }
 
-  function openAddressModal(addressId = null) {
-    if (listModalInstance) listModalInstance.hide();
-    addressModalInstance = bootstrap.Modal.getOrCreateInstance(
-      document.getElementById("addressModal"),
-    );
+  function openAddressModal(addressId = null, fromAddressList = false) {
+    if (listModal) listModal.hide();
+    returnToAddressList = fromAddressList;
+    addressModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("addressModal"));
     showAddressError();
-    const address = addressId
-      ? savedAddresses.find((item) => item.id === addressId)
-      : null;
+    const address = addressId ? savedAddresses.find((item) => item.id === addressId) : null;
     if (addressId && !address) return;
 
     setText("addressModalLabel", address ? "Edit Address" : "Add Address");
@@ -297,17 +290,18 @@
       ? `Pinned at ${geo.lat.toFixed(6)}, ${geo.lng.toFixed(6)}`
       : "No location selected yet. Search, use your current location, or tap the map.";
     readout.classList.toggle("ok", Boolean(geo));
-    addressModalInstance.show();
+    addressModal.show();
   }
 
-  function setPoint(lat, lng, { zoom, label, keepView } = {}) {
+  function setPoint(lat, lng, options = {}) {
     geo = { lat, lng };
     document.getElementById("addr-gps").value = `${lat.toFixed(6)},${lng.toFixed(6)}`;
     const readout = document.getElementById("addr-loc-readout");
-    readout.textContent = `Pinned at ${lat.toFixed(6)}, ${lng.toFixed(6)}${label ? ` (${label})` : ""}`;
+    readout.textContent = `Pinned at ${lat.toFixed(6)}, ${lng.toFixed(6)}${options.label ? ` (${options.label})` : ""}`;
     readout.classList.add("ok");
     showAddressError();
     if (!map) return;
+
     if (!marker) {
       marker = L.marker([lat, lng], { draggable: true }).addTo(map);
       marker.on("dragend", () => {
@@ -317,7 +311,7 @@
     } else {
       marker.setLatLng([lat, lng]);
     }
-    if (!keepView) map.setView([lat, lng], zoom || Math.max(map.getZoom(), 16));
+    if (!options.keepView) map.setView([lat, lng], options.zoom || Math.max(map.getZoom(), 16));
   }
 
   function ensureMap() {
@@ -332,9 +326,8 @@
       }).addTo(map);
       map.on("click", (event) => setPoint(event.latlng.lat, event.latlng.lng, { keepView: true }));
     }
-    if (geo) {
-      setPoint(geo.lat, geo.lng);
-    } else if (marker) {
+    if (geo) setPoint(geo.lat, geo.lng);
+    else if (marker) {
       map.removeLayer(marker);
       marker = null;
     }
@@ -421,25 +414,18 @@
   }
 
   function renderPreview(response) {
-    restaurant = { ...restaurant, name: response.restaurantName || restaurant?.name };
-    setText("summary-restaurant", restaurant.name || "Your restaurant");
+    if (restaurant) restaurant.name = response.restaurantName || restaurant.name;
+    setText("summary-restaurant", restaurant?.name || "Your restaurant");
     renderSummaryItems(response.items || []);
-    renderTotals({
-      subtotal: response.subtotal,
-      deliveryFee: response.deliveryFee,
-      serviceFee: response.serviceFee,
-      tax: response.tax,
-      discount: response.discount,
-      total: response.total,
-    });
+    renderTotals(response);
     const eta = response.estimatedDeliveryMinutes;
     setText(
       "delivery-eta",
       eta ? `Estimated delivery in ${eta} minutes` : "Select an address to see the arrival time",
     );
-    const couponApplied = Boolean(response.couponCode);
-    document.getElementById("coupon-applied").classList.toggle("d-none", !couponApplied);
-    setText("coupon-applied-text", couponApplied ? `Applied: ${response.couponCode}` : "");
+    const applied = Boolean(response.couponCode);
+    document.getElementById("coupon-applied").classList.toggle("d-none", !applied);
+    setText("coupon-applied-text", applied ? `Applied: ${response.couponCode}` : "");
   }
 
   async function previewCheckout() {
@@ -448,10 +434,10 @@
     try {
       const response = await request("/api/customer/checkout/preview", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           addressId: selectedAddressId,
           couponCode: document.getElementById("coupon-code").value.trim() || null,
-        }),
+        },
       });
       if (version === previewVersion) renderPreview(response);
     } catch (error) {
@@ -468,8 +454,26 @@
     const isCard = document.getElementById("payCard").checked;
     document.getElementById("cardFields").classList.toggle("d-none", !isCard);
     ["cardNo", "exp", "cvv"].forEach((id) => {
-      document.getElementById(id).required = isCard;
+      const input = document.getElementById(id);
+      input.required = isCard;
+      input.disabled = !isCard;
     });
+  }
+
+  function validateCard() {
+    const number = document.getElementById("cardNo").value.trim().replace(/[\s-]/g, "");
+    const expiry = document.getElementById("exp").value.trim();
+    const cvv = document.getElementById("cvv").value.trim();
+    if (!/^\d{16}$/.test(number)) return "Enter a valid 16-digit card number.";
+    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) return "Enter the expiry date as MM/YY.";
+    if (!/^\d{3}$/.test(cvv)) return "Enter a valid 3-digit CVV.";
+    const [month, year] = expiry.split("/").map(Number);
+    const today = new Date();
+    if (year + 2000 < today.getFullYear() ||
+      (year + 2000 === today.getFullYear() && month < today.getMonth() + 1)) {
+      return "This card has expired.";
+    }
+    return "";
   }
 
   async function placeOrder(event) {
@@ -479,22 +483,31 @@
       showCheckoutError("Choose or add a delivery address before placing your order.");
       return;
     }
+    const phone = document.getElementById("phone").value.trim();
+    if (!phone) {
+      showCheckoutError("Enter a contact phone number for your delivery.");
+      document.getElementById("phone").focus();
+      return;
+    }
     const paymentMethod = document.querySelector('input[name="pay"]:checked').value;
+    if (paymentMethod === "CARD") {
+      const cardError = validateCard();
+      if (cardError) {
+        showCheckoutError(cardError);
+        return;
+      }
+    }
+
     const payload = {
       addressId: selectedAddressId,
       paymentMethod,
-      contactPhone: document.getElementById("phone").value.trim(),
+      contactPhone: phone,
       deliveryInstructions: document.getElementById("instrCall").checked
         ? "Call on arrival"
         : "Leave at door",
       options: document.getElementById("instrDoor").checked ? ["CONTACTLESS"] : [],
       couponCode: document.getElementById("coupon-code").value.trim() || null,
     };
-    if (!payload.contactPhone) {
-      showCheckoutError("Enter a contact phone number for your delivery.");
-      document.getElementById("phone").focus();
-      return;
-    }
     if (paymentMethod === "CARD") {
       payload.cardNumber = document.getElementById("cardNo").value.trim();
       payload.cardExpiry = document.getElementById("exp").value.trim();
@@ -510,10 +523,7 @@
       button.textContent = "Placing order…";
     });
     try {
-      await request("/api/customer/checkout", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+      await request("/api/customer/checkout", { method: "POST", body: payload });
       window.location.href = "orders.html";
     } catch (error) {
       showCheckoutError(error.message);
@@ -528,16 +538,14 @@
     document.getElementById("address-list").addEventListener("change", (event) => {
       if (event.target.name !== "addressId") return;
       selectedAddressId = event.target.value;
-      const address = selectedAddress();
-      document.getElementById("phone").value = address?.phone || "";
+      updateSelectedAddressFields();
       previewCheckout();
     });
     document.getElementById("add-address-btn").addEventListener("click", () => openAddressModal());
     document.getElementById("manage-addresses-btn").addEventListener("click", openListModal);
-    document.getElementById("btn-add-address").addEventListener("click", () => openAddressModal());
+    document.getElementById("btn-add-address").addEventListener("click", () => openAddressModal(null, true));
     document.getElementById("use-current-location").addEventListener("click", () => {
-      const modal = document.getElementById("addressModal");
-      modal.addEventListener(
+      document.getElementById("addressModal").addEventListener(
         "shown.bs.modal",
         () => useCurrentLocation(document.getElementById("addr-use-location")),
         { once: true },
@@ -595,19 +603,30 @@
         gpsLocation: document.getElementById("addr-gps").value,
         isDefault: document.getElementById("addr-default").checked,
       };
+      if (!payload.area || !payload.street) {
+        showAddressError("Enter the area and street for this address.");
+        return;
+      }
+      const saveButton = event.submitter;
+      if (saveButton) saveButton.disabled = true;
       try {
-        await request(
+        const saved = await request(
           id ? `/api/customer/addresses/${encodeURIComponent(id)}` : "/api/customer/addresses",
-          { method: id ? "PUT" : "POST", body: JSON.stringify(payload) },
+          { method: id ? "PUT" : "POST", body: payload },
         );
-        addressModalInstance.hide();
+        if (saved?.id) selectedAddressId = saved.id;
+        else if (payload.isDefault) selectedAddressId = id || selectedAddressId;
         await loadAddresses();
-        if (!selectedAddressId) selectedAddressId = savedAddresses[0]?.id || null;
+        if (!selectedAddressId && savedAddresses[0]) selectedAddressId = savedAddresses[0].id;
         renderAddresses();
-        if (listModalInstance) openListModal();
-        previewCheckout();
+        addressModal.hide();
+        if (returnToAddressList) openListModal();
+        returnToAddressList = false;
+        await previewCheckout();
       } catch (error) {
         showAddressError(error.message);
+      } finally {
+        if (saveButton) saveButton.disabled = false;
       }
     });
     document.getElementById("apply-coupon").addEventListener("click", previewCheckout);
@@ -624,17 +643,16 @@
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
-    if (!token()) {
+    if (!getToken()) {
       window.location.href = LOGIN_URL;
       return;
     }
     bindEvents();
     setPaymentFields();
     const results = await Promise.allSettled([loadCart(), loadAddresses()]);
-    results.forEach((result) => {
-      if (result.status === "rejected") showCheckoutError(result.reason.message);
-    });
-    if (cart?.items?.length) previewCheckout();
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) showCheckoutError(failed.reason.message);
+    if (cart?.items?.length) await previewCheckout();
     loadCoupons();
     loadRewards();
   });
