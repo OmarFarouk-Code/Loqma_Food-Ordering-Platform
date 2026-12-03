@@ -10,12 +10,18 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface DriverOrderRepository extends JpaRepository<Order, String> {
 
     boolean existsByDriver_IdAndStatusIn(String driverId, Collection<OrderStatus> statuses);
 
     List<Order> findByStatusAndDriverIsNullOrderByOrderDateAsc(OrderStatus status);
+
+    Optional<Order> findByIdAndDriver_Id(String id, String driverId);
+
+    Optional<Order> findFirstByDriver_IdAndStatusInOrderByOrderDateAsc(
+            String driverId, Collection<OrderStatus> statuses);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update com.loqma.order.entity.Order o set o.driver = :driver "
