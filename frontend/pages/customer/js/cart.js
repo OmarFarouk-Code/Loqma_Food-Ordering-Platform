@@ -1,5 +1,11 @@
 document.addEventListener("DOMContentLoaded", async () => {    
-    displayUsername();
+    let user = null;
+    try {
+        user = await getUserData();
+    } catch (error) {
+        console.error("Could not load user data:", error);
+    }
+    displayUsername(user);
 
     try {
         await fetchCart();
@@ -211,31 +217,27 @@ function updateCartBadge() {
     }
 }
 
-function displayUsername() {
+function displayUsername(user) {
     const userName = document.getElementById("user-name");
-    if (!userName) return;
+    if (userName) userName.textContent = user?.name || "Guest";
+}
 
-    userName.textContent = localStorage.getItem("loqma_name") || "Guest";
-
+async function getUserData() {
     const token = localStorage.getItem("loqma_token");
-    if (!token) return;
+    if (!token) return null;
 
-    fetch(`${API_BASE_URL}/api/auth/me`, {
+    const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
         headers: { Authorization: `Bearer ${token}` }
-    })
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error(`${response.status} ${response.statusText}`);
-            }
-            return response.json();
-        })
-        .then((user) => {
-            if (typeof user.name === "string" && user.name.trim()) {
-                userName.textContent = user.name;
-                localStorage.setItem("loqma_name", user.name);
-            }
-        })
-        .catch((error) => console.error("Could not load username:", error));
+    });
+    if (!response.ok) {
+        throw new Error(`${response.status} ${response.statusText}`);
+    }
+
+    const user = await response.json();
+    if (typeof user.name === "string" && user.name.trim()) {
+        localStorage.setItem("loqma_name", user.name);
+    }
+    return user;
 }
 
 

@@ -156,7 +156,7 @@ public class AuthService {
             case DEACTIVATED -> throw forbidden("Your account has been deactivated");
             case ACTIVE -> { }
         }
-        return new LoginResponse(jwtService.generateToken(user), user.getRole().name());
+        return new LoginResponse(jwtService.generateToken(user), user.getRole().name(), user.getId());
     }
 
     // ------------------------------------------------------------------ builders
