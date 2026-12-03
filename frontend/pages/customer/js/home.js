@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateDataFromCart();
 });
 
-let cart, userId = localStorage.getItem('userId');
+let cart;
 const BASE =
   typeof API_BASE_URL !== "undefined"
     ? API_BASE_URL
@@ -476,7 +476,7 @@ function goToRestaurant(restaurantId) {
 
 
 async function getCart() {
-  const res = await fetch(`${BASE}/api/carts/user/${userId}/receipt`, {
+  const res = await fetch(`${BASE}/api/carts/user/${localStorage.getItem("loqma_id")}/receipt`, {
     method: "GET"
   });
 
