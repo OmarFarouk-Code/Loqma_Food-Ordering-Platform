@@ -2,7 +2,9 @@ package com.loqma.customer.entity;
 
 import com.loqma.common.enums.AddressLabel;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.*;import com.loqma.common.enums.AddressLabel;
+import com.loqma.customer.entity.Address;
+import java.util.List;
 
 @Entity
 @Table(name = "addresses", indexes = {
