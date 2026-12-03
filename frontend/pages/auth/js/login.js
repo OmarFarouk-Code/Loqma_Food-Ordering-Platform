@@ -122,6 +122,7 @@ form.addEventListener("submit", async (e) => {
       const data = await res.json(); // { token, role, name? }
       localStorage.setItem("loqma_token", data.token);
       localStorage.setItem("loqma_role", data.role);
+      localStorage.setItem("loqma_id", data.id);
       // Store name so the navbar can display it without an extra /me call
       if (data.name) localStorage.setItem("loqma_name", data.name);
       redirecting = true; // keep the button disabled until the page changes

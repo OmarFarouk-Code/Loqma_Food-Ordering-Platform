@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
+    loadUserData();
     const categoryTabs = document.getElementById("category-tabs");
     categoryTabs.addEventListener("click", (event) => {
         const selectedTab = event.target.closest(".category-tab");
@@ -31,6 +32,29 @@ const baseUrl = "http://localhost:8080";
 const restaurantURL = `${baseUrl}/api/customer/restaurants`;
 const menuURL = `${baseUrl}/api/restaurants`;
 const userId = localStorage.getItem('userId');
+
+async function loadUserData() {
+    const token = localStorage.getItem("loqma_token");
+    if (!token) return;
+
+    try {
+        const response = await fetch(`${baseUrl}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) {
+            throw new Error(`${response.status} ${response.statusText}`);
+        }
+
+        const user = await response.json();
+        if (typeof user.name === "string" && user.name.trim()) {
+            localStorage.setItem("loqma_name", user.name);
+            const nameElement = document.getElementById("header-user-name");
+            if (nameElement) nameElement.textContent = user.name;
+        }
+    } catch (error) {
+        console.error("[Loqma] Could not load user data:", error);
+    }
+}
 
 function escapeHtml(str) {
     if (str == null) return "";
@@ -263,7 +287,7 @@ async function loadReviews(restaurantId) {
 }
 
 async function getCart() {
-    const res = await fetch(`${baseUrl}/api/carts/user/${userId}/receipt`, {
+    const res = await fetch(`${baseUrl}/api/carts/user/${localStorage.getItem("loqma_id")}/receipt`, {
         method: "GET"
     });
 
