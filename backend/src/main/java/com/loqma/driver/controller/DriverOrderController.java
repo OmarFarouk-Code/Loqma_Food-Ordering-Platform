@@ -1,12 +1,11 @@
 package com.loqma.driver.controller;
 
+import com.loqma.driver.dto.AcceptedOrderResponse;
 import com.loqma.driver.dto.AvailableOrderResponse;
 import com.loqma.driver.service.AvailableOrderService;
+import com.loqma.driver.service.OrderAcceptService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -16,11 +15,17 @@ import java.util.List;
 public class DriverOrderController {
 
     private final AvailableOrderService availableOrderService;
+    private final OrderAcceptService orderAcceptService;
 
     @GetMapping("/available")
     public List<AvailableOrderResponse> getAvailable(
             @RequestParam(name = "lat", required = false) Double lat,
             @RequestParam(name = "lng", required = false) Double lng) {
         return availableOrderService.getAvailableOrders(lat, lng);
+    }
+
+    @PostMapping("/{orderId}/accept")
+    public AcceptedOrderResponse accept(@PathVariable String orderId) {
+        return orderAcceptService.accept(orderId);
     }
 }
