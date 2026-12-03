@@ -1,32 +1,40 @@
 package com.loqma.notification.controller;
 
-import com.loqma.notification.dto.NotificationRequest;
 import com.loqma.notification.dto.NotificationResponse;
 import com.loqma.notification.service.NotificationService;
-import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/notifications")
-@RequiredArgsConstructor
 public class NotificationController {
 
-    private final NotificationService notificationService;
+    private final NotificationService service;
 
-    @PostMapping
-    public NotificationResponse create(@RequestBody NotificationRequest request) {
-        return notificationService.create(request);
+    public NotificationController(NotificationService service) {
+        this.service = service;
     }
 
     @GetMapping
-    public List<NotificationResponse> getForUser(@RequestParam String userId) {
-        return notificationService.getForUser(userId);
+    public List<NotificationResponse> list(Authentication authentication) {
+        return service.list(authentication.getName());
     }
 
-    @PatchMapping("/{id}/read")
-    public NotificationResponse markAsRead(@PathVariable String id) {
-        return notificationService.markAsRead(id);
+    @GetMapping("/unread-count")
+    public Map<String, Long> unreadCount(Authentication authentication) {
+        return Map.of("unreadCount", service.unreadCount(authentication.getName()));
+    }
+
+    @PatchMapping("/read-all")
+    public Map<String, Integer> markAllRead(Authentication authentication) {
+        return Map.of("updated", service.markAllRead(authentication.getName()));
+    }
+
+    @DeleteMapping
+    public Map<String, Integer> clearAll(Authentication authentication) {
+        return Map.of("deleted", service.clearAll(authentication.getName()));
     }
 }
