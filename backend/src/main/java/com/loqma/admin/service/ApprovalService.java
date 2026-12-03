@@ -2,16 +2,15 @@ package com.loqma.admin.service;
 
 import com.loqma.admin.dto.UserResponse;
 import com.loqma.admin.repository.AdminUserRepository;
-import com.loqma.auth.entity.AccountStatus;
 import com.loqma.auth.entity.User;
-import com.loqma.auth.entity.UserRole;
+import com.loqma.common.enums.AccountStatus;
+import com.loqma.common.enums.UserRole;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class ApprovalService {
@@ -34,12 +33,12 @@ public class ApprovalService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponse getApprovalById(UUID userId) {
+    public UserResponse getApprovalById(String userId) {
         return UserResponse.fromEntity(findUserOrThrow(userId));
     }
 
     @Transactional
-    public UserResponse approveUser(UUID userId) {
+    public UserResponse approveUser(String userId) {
         User user = findUserOrThrow(userId);
         if (user.getStatus() != AccountStatus.PENDING_APPROVAL) {
             throw new ResponseStatusException(
@@ -53,7 +52,7 @@ public class ApprovalService {
     }
 
     @Transactional
-    public UserResponse rejectUser(UUID userId, String reason) {
+    public UserResponse rejectUser(String userId, String reason) {
         User user = findUserOrThrow(userId);
         if (user.getStatus() != AccountStatus.PENDING_APPROVAL) {
             throw new ResponseStatusException(
@@ -63,11 +62,12 @@ public class ApprovalService {
         }
         user.setStatus(AccountStatus.REJECTED);
         user.setRejectionReason(reason.trim());
-        user.setReapplicationAttempts(user.getReapplicationAttempts() + 1);
+        int attempts = user.getReapplicationAttempts() != null ? user.getReapplicationAttempts() : 0;
+        user.setReapplicationAttempts(attempts + 1);
         return UserResponse.fromEntity(adminUserRepository.save(user));
     }
 
-    private User findUserOrThrow(UUID userId) {
+    private User findUserOrThrow(String userId) {
         return adminUserRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,

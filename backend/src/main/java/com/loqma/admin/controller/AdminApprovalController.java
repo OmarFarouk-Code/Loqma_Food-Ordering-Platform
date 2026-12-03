@@ -3,7 +3,7 @@ package com.loqma.admin.controller;
 import com.loqma.admin.dto.RejectApprovalRequest;
 import com.loqma.admin.dto.UserResponse;
 import com.loqma.admin.service.ApprovalService;
-import com.loqma.auth.entity.UserRole;
+import com.loqma.common.enums.UserRole;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/approvals")
@@ -32,18 +31,18 @@ public class AdminApprovalController {
     }
 
     @GetMapping("/{id}")
-    public UserResponse getApprovalById(@PathVariable UUID id) {
+    public UserResponse getApprovalById(@PathVariable String id) {
         return approvalService.getApprovalById(id);
     }
 
     @PatchMapping("/{id}/approve")
-    public UserResponse approveUser(@PathVariable UUID id) {
+    public UserResponse approveUser(@PathVariable String id) {
         return approvalService.approveUser(id);
     }
 
     @PatchMapping("/{id}/reject")
     public UserResponse rejectUser(
-            @PathVariable UUID id,
+            @PathVariable String id,
             @Valid @RequestBody RejectApprovalRequest request
     ) {
         return approvalService.rejectUser(id, request.reason());
