@@ -20,6 +20,9 @@ public interface DriverOrderRepository extends JpaRepository<Order, String> {
 
     Optional<Order> findByIdAndDriver_Id(String id, String driverId);
 
+    Optional<Order> findFirstByDriver_IdAndStatusInOrderByOrderDateAsc(
+            String driverId, Collection<OrderStatus> statuses);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update com.loqma.order.entity.Order o set o.driver = :driver "
             + "where o.id = :orderId and o.status = :status and o.driver is null")
