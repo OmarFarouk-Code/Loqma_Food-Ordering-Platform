@@ -6,7 +6,15 @@ document.addEventListener("DOMContentLoaded", () => {
     containerIds: ["featured-restaurants-grid", "popular-restaurants-grid"],
     featuredCount: 4,
   });
+
+  updateDataFromCart();
 });
+
+let cart, userId = localStorage.getItem('userId');
+const BASE =
+  typeof API_BASE_URL !== "undefined"
+    ? API_BASE_URL
+    : "http://localhost:8080";
 
 
 function setupSearchTabs() {
@@ -43,10 +51,6 @@ function goToRestaurant(restaurantId) {
 
 // Logged-in Navbar Addresses & Leaflet GPS Picker
 (() => {
-  const BASE =
-    typeof API_BASE_URL !== "undefined"
-      ? API_BASE_URL
-      : "http://localhost:8080";
   const DEFAULT_MAP_VIEW = [30.0444, 31.2357];
   const fmtCoord = (n) => Number(n).toFixed(6);
 
@@ -469,3 +473,34 @@ function goToRestaurant(restaurantId) {
     }
   });
 })();
+
+
+async function getCart() {
+  const res = await fetch(`${BASE}/api/carts/user/${userId}/receipt`, {
+    method: "GET"
+  });
+
+  cart = await res.json();
+
+  updateCartRedirect();
+}
+
+function updateCartItemCount() {
+  const cartBadge = document.getElementById("cart-badge");
+  if (cart.itemCount) {
+    cartBadge.innerText = cart.itemCount;
+    cartBadge.className = 'icon-button__badge';
+  } else {
+    cartBadge.innerText = "";
+    cartBadge.className = "";
+  }
+}
+
+async function updateDataFromCart() {
+  await getCart();
+  updateCartItemCount();
+}
+
+function updateCartRedirect() {
+  document.getElementById("cart-icon").href = `cart.html?id=${cart.id}`;
+}

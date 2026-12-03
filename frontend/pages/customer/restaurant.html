@@ -41,9 +41,9 @@
           <span class="material-symbols-outlined icon-24">notifications</span>
           <span class="icon-button__badge" id="notification-badge">3</span>
         </a>
-        <a href="cart.html" class="icon-button" aria-label="Cart">
+        <a href="cart.html" class="icon-button" id="cart-icon" aria-label="Cart">
           <span class="material-symbols-outlined icon-24">shopping_bag</span>
-          <span class="icon-button__badge" id="cart-badge">2</span>
+          <span class="icon-button__badge" id="cart-badge"></span>
         </a>
         <!-- Dynamic user area -->
         <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
@@ -144,9 +144,9 @@
   </main>
 
   <!-- Floating cart bar (set hidden when the cart is empty) -->
-  <a href="/cart" class="cart-bar" id="cart-bar">
-    <span class="cart-bar__label"><span class="material-symbols-outlined icon-18">shopping_bag</span>View cart, <span id="cart-bar-count">2</span> items</span>
-    <span id="cart-bar-total">EGP 190</span>
+  <a href="cart.html" class="cart-bar" id="cart-bar">
+    <span class="cart-bar__label"><span class="material-symbols-outlined icon-18">shopping_bag</span>View cart,<span id="cart-bar-count"></span>items</span>
+    <span id="cart-bar-total">NA</span>
   </a>
 
   <footer class="site-footer">
@@ -203,10 +203,10 @@
         registerUrl: "../../pages/auth/register.html",
       });
 
-      // Intercept ALL add-to-cart (+) button clicks on this page
+      // Require authentication for all cart controls on this page.
       document.getElementById("menu-sections").addEventListener("click", (e) => {
-        const addBtn = e.target.closest(".menu-card__add");
-        if (!addBtn) return;
+        const cartAction = e.target.closest("[data-cart-action]");
+        if (!cartAction) return;
         if (!Auth.isLoggedIn()) {
           e.stopImmediatePropagation();
           e.preventDefault();
