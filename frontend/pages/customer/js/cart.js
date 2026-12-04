@@ -28,21 +28,28 @@ const cartUrl = `${API_BASE_URL}/api/carts`;
 let cart, restaurantId;
 
 async function fetchCart() {
-    const cartId = new URLSearchParams(window.location.search).get("id");
+    let cartId;
+    
+    try {
+        URLSearchParams(window.location.search).getAll();
+        cartId = new URLSearchParams(window.location.search).get('id');
+        if (!cartId) {
+            throw new Error("Missing cart id");
+        }
 
-    if (!cartId) {
-        throw new Error("Missing cart id");
+        let res = await fetch(
+            `${cartUrl}/${encodeURIComponent(cartId)}/receipt`
+        );
+
+        if (!res.ok) {
+            throw new Error(`${res.status} ${res.statusText}`);
+        }
+
+        cart = await res.json();
+    } catch {      
+        let res = await fetch(`${cartUrl}/user/${localStorage.getItem('loqma_id')}/receipt`, {method: "GET"});
+        cart = await res.json();
     }
-
-    const res = await fetch(
-        `${cartUrl}/${encodeURIComponent(cartId)}/receipt`
-    );
-
-    if (!res.ok) {
-        throw new Error(`${res.status} ${res.statusText}`);
-    }
-
-    cart = await res.json();
 }
 
 const currencyFormatter = new Intl.NumberFormat("en-EG", {
@@ -243,6 +250,14 @@ async function getUserData() {
 
 async function displayRetaurantDetails() {
     const restaurantSection = document.getElementById("cart-restaurant");
+
+    try {cart.items[0].id}
+    catch {
+        restaurantSection.innerHTML = `
+            <div class="empty-cart-error" role="alert">Your cart is empty. Add items.</div>
+        `;
+        return;
+    }
 
     let res = await fetch(`${cartUrl}/items/restaurant?itemId=${cart.items[0].id}`, {
         method: "GET"

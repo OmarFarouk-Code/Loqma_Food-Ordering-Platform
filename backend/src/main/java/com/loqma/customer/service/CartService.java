@@ -29,6 +29,8 @@ import com.loqma.owner.entity.ItemSize;
 
 @Service 
 public class CartService {
+    static final double SERVICE_FEE = 5.0;
+
     private final CouponRepository couponRepository;
     private final CartItemRepository cartItemRepository;
     private final CartRepository cartRepository;
@@ -71,7 +73,9 @@ public class CartService {
         MenuItem persistedMenuItem = menuItemRepository.findById(menuItemId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
 
-        
+        if (cart.getRestaurant() == null) {
+            cart.setRestaurant(persistedMenuItem.getRestaurant());
+        }
 
         ItemSize persistedSize = null;
         if (sizeId != null && !sizeId.isBlank()) {
@@ -193,11 +197,16 @@ public class CartService {
         }
 
         double tax = 0.14 * subtotal;
-        double deliveryFee = cart.getDeliveryFee() == null ? 0.0 : cart.getDeliveryFee();
-        double serviceFee = cart.getServiceFee() == null ? 0.0 : cart.getServiceFee();
+        double deliveryFee = items.isEmpty() || cart.getRestaurant() == null
+            || cart.getRestaurant().getDeliveryFee() == null
+            ? 0.0
+            : cart.getRestaurant().getDeliveryFee();
+        double serviceFee = items.isEmpty() ? 0.0 : SERVICE_FEE;
         double discount = cart.getDiscount() == null ? 0.0 : cart.getDiscount();
 
         cart.setSubtotal(subtotal);
+        cart.setDeliveryFee(deliveryFee);
+        cart.setServiceFee(serviceFee);
         cart.setTax(tax);
         cart.setTotalPrice(Math.max(0.0, subtotal + deliveryFee + serviceFee + tax - discount));
 
