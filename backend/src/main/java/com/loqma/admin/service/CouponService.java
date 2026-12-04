@@ -1,6 +1,8 @@
 package com.loqma.admin.service;
 
 import com.loqma.order.entity.Coupon;
+import com.loqma.admin.dto.CouponCheckResponse;
+import com.loqma.admin.dto.CouponCheckStatus;
 import com.loqma.coupon.AdminCouponRepository;
 import com.loqma.coupon.CouponRequest;
 import com.loqma.coupon.CouponResponse;
@@ -9,7 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.math.BigDecimal;
 import java.util.Locale;
 
 @Service
@@ -20,6 +22,7 @@ public class CouponService {
     public CouponService(AdminCouponRepository repo) {
         this.repo = repo;
     }
+
 
     @Transactional
     public CouponResponse create(CouponRequest req) {
@@ -54,6 +57,38 @@ public class CouponService {
         apply(c, req, code);
         return CouponResponse.from(c);
     }
+    
+    @Transactional(readOnly = true)
+    public CouponCheckResponse check(String rawCode, BigDecimal subtotal) {
+        String code = normalize(rawCode);
+        Coupon c = repo.findByCodeIgnoreCase(code).orElse(null);
+
+        // Unknown and deactivated look the same to the customer.
+        if (c == null || !Boolean.TRUE.equals(c.getIsActive())) {
+            return CouponCheckResponse.rejected(CouponCheckStatus.INVALID_CODE,
+                    "This coupon code is not valid.", code);
+        }
+        if (c.isExpired()) {
+            return CouponCheckResponse.rejected(CouponCheckStatus.EXPIRED,
+                    "This coupon has expired.", c.getCode());
+        }
+        BigDecimal minimum = c.getMinimumOrderAmount() == null
+                ? BigDecimal.ZERO : BigDecimal.valueOf(c.getMinimumOrderAmount());
+        BigDecimal discountAmount = c.getDiscountAmount() == null
+                ? BigDecimal.ZERO : BigDecimal.valueOf(c.getDiscountAmount());
+        if (subtotal.compareTo(minimum) < 0) {
+            BigDecimal needed = minimum.subtract(subtotal);
+            return CouponCheckResponse.minimumNotMet(c, minimum, needed,
+                    "Add EGP " + money(needed) + " more to use this coupon (minimum order EGP "
+                            + money(minimum) + ").");
+        }
+
+        // Fixed amount, but never more than the subtotal.
+        return CouponCheckResponse.valid(c, discountAmount.min(subtotal));
+    }
+
+    private String money(BigDecimal v) { return v.stripTrailingZeros().toPlainString(); }
+
 
     @Transactional
     public CouponResponse setActive(String id, boolean active) {
