@@ -1186,3 +1186,12 @@ input {
   .checkout__total strong { font-size: 16px; }
   .checkout .btn { min-height: 40px; padding: 0 var(--space-lg); font-size: 14px; }
 }
+
+.empty-cart-error {
+  margin-bottom: var(--space-md);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-deal-bg);
+  color: var(--color-brand-red-dark);
+  font-size: 14px;
+}

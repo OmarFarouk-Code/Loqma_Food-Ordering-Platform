@@ -38,7 +38,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CheckoutService {
 
-    private static final double SERVICE_FEE = 5.0;
     private static final double TAX_RATE = 0.14;   // applied to (subtotal - discount)
 
     private final CheckoutCartRepository cartRepository;
@@ -86,7 +85,7 @@ public class CheckoutService {
                 .discount(q.discount())
                 .tax(q.tax())
                 .deliveryFee(q.deliveryFee())
-                .serviceFee(SERVICE_FEE)
+                .serviceFee(CartService.SERVICE_FEE)
                 .totalAmount(q.total())
                 .contactPhone(isBlank(req.getContactPhone()) ? address.getPhone() : req.getContactPhone().trim())
                 .deliveryInstructions(isBlank(req.getDeliveryInstructions())
@@ -199,7 +198,7 @@ public class CheckoutService {
 
         double tax = round2((subtotal - discount) * TAX_RATE);
         double deliveryFee = r.getDeliveryFee() == null ? 0 : r.getDeliveryFee();
-        double total = round2(subtotal - discount + tax + deliveryFee + SERVICE_FEE);
+        double total = round2(subtotal - discount + tax + deliveryFee + CartService.SERVICE_FEE);
 
         return new Quote(r, lines, subtotal, coupon, discount, tax, deliveryFee, total, km, eta, null);
     }
@@ -226,7 +225,7 @@ public class CheckoutService {
                 .discount(q.discount())
                 .tax(q.tax())
                 .deliveryFee(q.deliveryFee())
-                .serviceFee(SERVICE_FEE)
+                .serviceFee(CartService.SERVICE_FEE)
                 .total(q.total())
                 .distanceKm(q.distanceKm())
                 .estimatedDeliveryMinutes(q.etaMinutes())
@@ -244,6 +243,7 @@ public class CheckoutService {
         cart.setDiscount(0.0);
         cart.setTotalPrice(0.0);
         cart.setMinimumOrderAmount(0.0);
+        cart.setItemCount(0);
     }
 
     private Address findAddress(String addressId, String customerId) {

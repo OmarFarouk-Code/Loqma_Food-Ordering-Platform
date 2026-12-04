@@ -11,6 +11,7 @@ import com.loqma.customer.service.CartService;
 import com.loqma.owner.entity.ItemExtra;
 import com.loqma.owner.entity.ItemSize;
 import com.loqma.owner.entity.MenuItem;
+import com.loqma.owner.entity.Restaurant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,17 +49,20 @@ class CartServiceTest {
     void addItemLeavesIdNullBeforePersistAndComputesTotals() {
         Cart cart = Cart.builder()
                 .id("cart-1")
-                .deliveryFee(20.0)
-                .serviceFee(5.0)
                 .discount(10.0)
                 .build();
 
+        Restaurant restaurant = Restaurant.builder()
+                .id("restaurant-1")
+                .deliveryFee(20.0)
+                .build();
         ItemSize large = ItemSize.builder().id("sz-1").sizeName("Large").price(30.0).build();
         ItemExtra cheese = ItemExtra.builder().id("ex-1").name("Cheese").price(15.0).build();
         MenuItem burger = MenuItem.builder()
                 .id("item-1")
                 .name("Smash Burger")
                 .basePrice(100.0)
+                .restaurant(restaurant)
                 .sizes(List.of(large))
                 .extras(List.of(cheese))
                 .build();
@@ -90,6 +94,10 @@ class CartServiceTest {
 
         ArgumentCaptor<Cart> cartCaptor = ArgumentCaptor.forClass(Cart.class);
         verify(cartRepository).saveAndFlush(cartCaptor.capture());
+        assertEquals(restaurant, cartCaptor.getValue().getRestaurant());
+        assertEquals(1, cartCaptor.getValue().getItemCount());
+        assertEquals(20.0, cartCaptor.getValue().getDeliveryFee());
+        assertEquals(5.0, cartCaptor.getValue().getServiceFee());
         assertEquals(290.0, cartCaptor.getValue().getSubtotal());
         assertEquals(290.0 * 0.14, cartCaptor.getValue().getTax(), 0.001);
         assertEquals(290.0 + 20.0 + 5.0 + (290.0 * 0.14) - 10.0, cartCaptor.getValue().getTotalPrice(), 0.001);

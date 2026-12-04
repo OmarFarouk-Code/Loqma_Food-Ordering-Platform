@@ -311,7 +311,7 @@ function updateCartItemCount() {
 }
 
 function updateCartPrice(){
-    document.getElementById("cart-bar-total").innerText = `EGP ${currencyFormatter.format(cart.subtotal)}`;
+    document.getElementById("cart-bar-total").innerText = `EGP ${currencyFormatter.format(cart.subtotal ? cart.subtotal : 0)}`;
 }
 
 async function updateDataFromCart(){
