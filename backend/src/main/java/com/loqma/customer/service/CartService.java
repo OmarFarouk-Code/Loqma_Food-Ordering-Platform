@@ -1,5 +1,6 @@
 package com.loqma.customer.service;
 
+import com.loqma.auth.repository.UserRepository;
 import com.loqma.customer.repository.CouponRepository;
 import com.loqma.order.entity.Coupon;
 
@@ -18,6 +19,7 @@ import com.loqma.customer.dto.CartReceiptResponse;
 import com.loqma.customer.dto.CartResponse;
 import com.loqma.customer.dto.RestaurantDetailsDto;
 import com.loqma.customer.entity.CartItem;
+import com.loqma.customer.entity.Customer;
 import com.loqma.customer.repository.CartItemRepository;
 import com.loqma.customer.repository.CartRepository;
 import com.loqma.customer.repository.MenuItemRepository;
@@ -29,6 +31,8 @@ import com.loqma.owner.entity.ItemSize;
 
 @Service 
 public class CartService {
+    private final UserRepository userRepository;
+
     static final double SERVICE_FEE = 5.0;
 
     private final CouponRepository couponRepository;
@@ -36,11 +40,12 @@ public class CartService {
     private final CartRepository cartRepository;
     private final MenuItemRepository menuItemRepository;
 
-    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository) {
+    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository) {
         this.cartItemRepository = cartItemRepository;
         this.cartRepository = cartRepository;
         this.couponRepository = couponRepository;
         this.menuItemRepository = menuItemRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -259,9 +264,20 @@ public class CartService {
             .build();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CartReceiptResponse getCartFromUserId(String userId) {
-        return getCart(cartRepository.findByCustomerId(userId).getId());
+        Cart cart = cartRepository.findByCustomerId(userId);
+        if (cart == null) {
+            cart = new Cart();
+            cart.setCustomer(userRepository.findById(userId)
+                .filter(Customer.class::isInstance)
+                .map(Customer.class::cast)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found")));
+
+            cart = cartRepository.saveAndFlush(cart);
+        }
+
+        return getCart(cart.getId());
     }
 
     @Transactional(readOnly = true)
