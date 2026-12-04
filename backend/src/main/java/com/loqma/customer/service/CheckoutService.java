@@ -10,7 +10,8 @@ import com.loqma.customer.entity.Address;
 import com.loqma.customer.entity.Cart;
 import com.loqma.customer.entity.CartItem;
 import com.loqma.customer.repository.CheckoutCartRepository;
-import com.loqma.customer.repository.CheckoutOrderRepository;
+import com.loqma.notification.service.NotificationService;
+import com.loqma.order.repository.OrderRepository;
 import com.loqma.customer.repository.CustomerAddressRepository;
 import com.loqma.order.entity.Coupon;
 import com.loqma.order.entity.Order;
@@ -41,7 +42,8 @@ public class CheckoutService {
     private static final double TAX_RATE = 0.14;   // applied to (subtotal - discount)
 
     private final CheckoutCartRepository cartRepository;
-    private final CheckoutOrderRepository orderRepository;
+    private final OrderRepository orderRepository;
+    private final NotificationService notificationService;
     private final CustomerAddressRepository addressRepository;
     private final CheckoutCouponChecker couponChecker;
     private final CurrentCustomerProvider currentCustomer;
