@@ -7,11 +7,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeCategoryFilter = "ALL";
   let searchQuery = "";
   let lastToggledItem = null;
+  let isSubmitting = false;
 
   const modalEl = document.getElementById("menuItemModal");
   const modalInstance = new bootstrap.Modal(modalEl);
   const modalTitle = document.getElementById("menuItemModalLabel");
   const form = document.getElementById("menuItemForm");
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const deleteItemBtn = document.getElementById("deleteItemBtn");
   const editItemIdInput = document.getElementById("editItemId");
   const existingPhotoUrlInput = document.getElementById("existingPhotoUrl");
 
@@ -58,6 +61,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return headers;
   }
 
+  function getItemDiscount(item) {
+    return Number(
+      item.discountPercent ?? item.discountPercentage ?? item.discount ?? 0,
+    );
+  }
+
+  function normalizeCategory(cat) {
+    return (cat || "").trim();
+  }
+
+  function deduplicateItems(items) {
+    const map = new Map();
+    items.forEach((item) => {
+      if (item && item.id != null) {
+        map.set(String(item.id), item);
+      }
+    });
+    return Array.from(map.values());
+  }
+
   async function loadMenu() {
     try {
       const res = await fetch(MENU_API, {
@@ -66,7 +89,8 @@ document.addEventListener("DOMContentLoaded", () => {
         cache: "no-store",
       });
       if (res.ok) {
-        allItems = await res.json();
+        const data = await res.json();
+        allItems = deduplicateItems(Array.isArray(data) ? data : []);
       }
     } catch (err) {
       console.error("Could not load menu:", err);
@@ -92,15 +116,29 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function getUniqueCategories() {
-    const existing = allItems
-      .map((i) => (i.category || "").trim())
-      .filter(Boolean);
-    return [...new Set(existing)];
+    const seen = new Map();
+    allItems.forEach((i) => {
+      const raw = normalizeCategory(i.category);
+      if (!raw) return;
+      const key = raw.toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, raw);
+      }
+    });
+    return Array.from(seen.values());
   }
 
   function renderAll() {
     updateCounts();
     const categories = getUniqueCategories();
+    if (
+      activeCategoryFilter !== "ALL" &&
+      !categories.some(
+        (c) => c.toLowerCase() === activeCategoryFilter.toLowerCase(),
+      )
+    ) {
+      activeCategoryFilter = "ALL";
+    }
     renderCategoryPills(categories);
     renderCategoryDropdown(categories);
     renderMenuCards();
@@ -116,9 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderCategoryPills(categories) {
     sectionPillsContainer.innerHTML = categories
       .map((cat) => {
-        const isActive = activeCategoryFilter === cat;
+        const isActive =
+          activeCategoryFilter.toLowerCase() === cat.toLowerCase();
         const count = allItems.filter(
-          (i) => (i.category || "").trim() === cat,
+          (i) =>
+            normalizeCategory(i.category).toLowerCase() === cat.toLowerCase(),
         ).length;
         return `
           <button
@@ -135,7 +175,8 @@ document.addEventListener("DOMContentLoaded", () => {
     sectionPillsContainer.querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeCategoryFilter =
-          activeCategoryFilter === btn.dataset.category
+          activeCategoryFilter.toLowerCase() ===
+          btn.dataset.category.toLowerCase()
             ? "ALL"
             : btn.dataset.category;
         renderAll();
@@ -165,13 +206,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderMenuCards() {
     const filtered = allItems.filter((item) => {
-      const cat = (item.category || "Uncategorized").trim();
+      const cat = normalizeCategory(item.category) || "Uncategorized";
       const matchesStock =
         activeStockFilter === "all" ||
         (activeStockFilter === "in" && item.available) ||
         (activeStockFilter === "out" && !item.available);
       const matchesCat =
-        activeCategoryFilter === "ALL" || cat === activeCategoryFilter;
+        activeCategoryFilter === "ALL" ||
+        cat.toLowerCase() === activeCategoryFilter.toLowerCase();
       const matchesSearch =
         !searchQuery ||
         item.name.toLowerCase().includes(searchQuery) ||
@@ -188,21 +230,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const grouped = filtered.reduce((acc, item) => {
-      const cat = (item.category || "Other").trim();
-      if (!acc[cat]) acc[cat] = [];
-      acc[cat].push(item);
+      const rawCat = normalizeCategory(item.category) || "Other";
+      const key = rawCat.toLowerCase();
+      if (!acc[key]) {
+        acc[key] = { displayName: rawCat, items: [] };
+      }
+      acc[key].items.push(item);
       return acc;
     }, {});
 
-    sectionsContainer.innerHTML = Object.entries(grouped)
-      .map(([catName, items]) => {
+    sectionsContainer.innerHTML = Object.values(grouped)
+      .map(({ displayName: catName, items }) => {
         const rowsHtml = items
           .map((item) => {
             const imgSrc =
               item.photo || "https://placehold.co/64x64?text=Loqma";
-            const discount = Number(
-              item.discountPercentage ?? item.discount ?? 0,
-            );
+            const discount = getItemDiscount(item);
             const originalPrice = Number(item.basePrice || 0);
             const finalPrice = originalPrice * (1 - discount / 100);
 
@@ -310,15 +353,22 @@ document.addEventListener("DOMContentLoaded", () => {
     modalTitle.textContent = "Edit Menu Item";
     editItemIdInput.value = item.id;
     existingPhotoUrlInput.value = item.photo || "";
+    if (deleteItemBtn) deleteItemBtn.classList.remove("d-none");
 
     document.getElementById("itemName").value = item.name || "";
     basePriceInput.value = item.basePrice ?? "";
-    discountInput.value = item.discountPercentage ?? item.discount ?? 0;
+    discountInput.value = getItemDiscount(item);
     document.getElementById("itemDescription").value = item.description || "";
     document.getElementById("itemAvailable").checked = Boolean(item.available);
 
     if (item.category) {
-      categorySelect.value = item.category;
+      const normalizedItemCat = normalizeCategory(item.category);
+      const matchingOption = Array.from(categorySelect.options).find(
+        (opt) => opt.value.toLowerCase() === normalizedItemCat.toLowerCase(),
+      );
+      if (matchingOption) {
+        categorySelect.value = matchingOption.value;
+      }
       newCategoryContainer.classList.add("d-none");
       newCategoryInput.required = false;
     }
@@ -344,6 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
     form.reset();
     editItemIdInput.value = "";
     existingPhotoUrlInput.value = "";
+    if (deleteItemBtn) deleteItemBtn.classList.add("d-none");
     discountInput.value = 0;
     discountPreview.classList.add("d-none");
     photoPreviewContainer.classList.add("d-none");
@@ -351,6 +402,53 @@ document.addEventListener("DOMContentLoaded", () => {
     sizesListContainer.innerHTML = "";
     extrasListContainer.innerHTML = "";
     renderCategoryDropdown(getUniqueCategories());
+  }
+
+  if (deleteItemBtn) {
+    deleteItemBtn.addEventListener("click", async () => {
+      const itemId = editItemIdInput.value;
+      if (!itemId || isSubmitting) return;
+
+      const item = allItems.find((i) => String(i.id) === String(itemId));
+      const itemName = item ? item.name : "this item";
+
+      if (!confirm(`Are you sure you want to delete "${itemName}"?`)) {
+        return;
+      }
+
+      isSubmitting = true;
+      deleteItemBtn.disabled = true;
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await fetch(`${MENU_API}/${itemId}`, {
+          method: "DELETE",
+          headers: buildHeaders(true),
+        });
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.message || `Delete failed (${res.status})`);
+        }
+
+        allItems = allItems.filter((i) => String(i.id) !== String(itemId));
+
+        if (lastToggledItem && String(lastToggledItem.id) === String(itemId)) {
+          lastToggledItem = null;
+          hideOutOfStockWarning();
+        }
+
+        modalInstance.hide();
+        renderAll();
+      } catch (err) {
+        console.error("Could not delete item:", err);
+        alert(err.message);
+      } finally {
+        isSubmitting = false;
+        deleteItemBtn.disabled = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
   }
 
   function updateDiscountPreview() {
@@ -425,14 +523,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    isSubmitting = true;
+    if (submitBtn) submitBtn.disabled = true;
+    if (deleteItemBtn) deleteItemBtn.disabled = true;
 
     const editId = editItemIdInput.value;
     const isEdit = Boolean(editId);
 
+    const rawNewCat = normalizeCategory(newCategoryInput.value);
+    const existingCats = getUniqueCategories();
+    const matchedExistingCat = existingCats.find(
+      (c) => c.toLowerCase() === rawNewCat.toLowerCase(),
+    );
+
     const chosenCategory =
       categorySelect.value === "__NEW__"
-        ? newCategoryInput.value.trim()
-        : categorySelect.value;
+        ? matchedExistingCat || rawNewCat
+        : normalizeCategory(categorySelect.value);
 
     const sizes = Array.from(document.querySelectorAll(".size-row")).map(
       (row) => ({
@@ -457,6 +566,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: document.getElementById("itemName").value.trim(),
       description: document.getElementById("itemDescription").value.trim(),
       basePrice: parseFloat(basePriceInput.value),
+      discountPercent: discountVal,
       discountPercentage: discountVal,
       photo: existingPhotoUrlInput.value || null,
       sizes,
@@ -478,8 +588,11 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(errBody.message || `Save failed (${res.status})`);
       }
       let savedItem = await res.json();
-      if (savedItem.discountPercentage == null) {
-        savedItem.discountPercentage = discountVal;
+      if (
+        savedItem.discountPercent == null &&
+        savedItem.discountPercentage == null
+      ) {
+        savedItem.discountPercent = discountVal;
       }
 
       const desiredAvailable = document.getElementById("itemAvailable").checked;
@@ -490,10 +603,15 @@ document.addEventListener("DOMContentLoaded", () => {
           body: JSON.stringify({ available: desiredAvailable }),
         });
         if (stockRes.ok) {
-          savedItem = await stockRes.json();
-          if (savedItem.discountPercentage == null) {
-            savedItem.discountPercentage = discountVal;
-          }
+          const updatedStockItem = await stockRes.json();
+          savedItem = {
+            ...savedItem,
+            ...updatedStockItem,
+            discountPercent:
+              updatedStockItem.discountPercent ??
+              savedItem.discountPercent ??
+              discountVal,
+          };
         }
       }
 
@@ -514,12 +632,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      if (isEdit) {
-        const idx = allItems.findIndex((i) => String(i.id) === String(editId));
-        if (idx !== -1) allItems[idx] = savedItem;
+      const targetId = isEdit ? String(editId) : String(savedItem.id);
+      const idx = allItems.findIndex((i) => String(i.id) === targetId);
+      if (idx !== -1) {
+        allItems[idx] = savedItem;
       } else {
         allItems.push(savedItem);
       }
+      allItems = deduplicateItems(allItems);
 
       if (!savedItem.available) {
         showOutOfStockWarning(savedItem);
@@ -530,6 +650,10 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
       console.error("Could not save item:", err);
       alert(err.message);
+    } finally {
+      isSubmitting = false;
+      if (submitBtn) submitBtn.disabled = false;
+      if (deleteItemBtn) deleteItemBtn.disabled = false;
     }
   });
 
