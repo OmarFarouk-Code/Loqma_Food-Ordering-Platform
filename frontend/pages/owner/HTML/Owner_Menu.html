@@ -7,10 +7,50 @@
     <link rel="stylesheet" href="../CSS/all.css" />
     <link rel="stylesheet" href="../CSS/bootstrap.css" />
     <link rel="stylesheet" href="../CSS/Owner_Main.css" />
+    <style>
+      .stock-toggle {
+        width: 2.6em;
+        height: 1.35em;
+        cursor: pointer;
+        background-color: #d1d5db;
+        border-color: #d1d5db;
+      }
+      .stock-toggle:checked {
+        background-color: #169c5b !important;
+        border-color: #169c5b !important;
+      }
+      .stock-toggle:focus {
+        box-shadow: 0 0 0 0.2rem rgba(22, 156, 91, 0.25);
+        border-color: #169c5b;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      @media (max-width: 767.98px) {
+        .mobile-toast-banner {
+          position: fixed;
+          bottom: 72px;
+          left: 16px;
+          right: 16px;
+          z-index: 1030;
+          background-color: #212121 !important;
+          color: #ffffff !important;
+          border: none !important;
+        }
+        .mobile-toast-banner #stockAlertText,
+        .mobile-toast-banner #undoStockBtn {
+          color: #ffffff !important;
+        }
+      }
+    </style>
   </head>
   <body class="bg-light">
     <nav
-      class="navbar sticky-top bg-white border-bottom px-4 py-0"
+      class="navbar sticky-top bg-white border-bottom px-3 px-md-4 py-0"
       style="height: 64px"
     >
       <ul class="nav align-items-center gap-2 gap-lg-4 w-100">
@@ -20,9 +60,11 @@
           >
         </li>
         <li class="nav-item">
-          <span class="nav-link branch-name text-dark p-0">Branch Name</span>
+          <span class="nav-link branch-name text-dark fw-semibold p-0"
+            >Branch Name</span
+          >
         </li>
-        <li class="nav-item">
+        <li class="nav-item ms-auto ms-md-0">
           <div
             id="storeStatusPill"
             class="status-pill d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill"
@@ -30,10 +72,10 @@
             <span class="status-dot rounded-circle"></span>
             <span id="statusText" class="status-label">Open now</span>
             <div
-              class="form-check form-switch m-0 p-0 d-flex align-items-center"
+              class="form-check form-switch m-0 p-0 d-none d-md-flex align-items-center"
             >
               <input
-                class="form-check-input status-switch d-none d-md-block m-0"
+                class="form-check-input status-switch m-0"
                 type="checkbox"
                 role="switch"
                 id="openStatusToggle"
@@ -42,9 +84,11 @@
             </div>
           </div>
         </li>
-        <li class="nav-item ms-auto d-flex align-items-center gap-2">
+        <li class="nav-item ms-md-auto d-flex align-items-center gap-2">
           <div class="username d-none d-md-block text-end lh-sm">
-            <div class="fs-6 fw-medium text-dark">Username</div>
+            <div id="navbarOwnerName" class="fs-6 fw-medium text-dark">
+              Username
+            </div>
             <small class="text-secondary" style="font-size: 0.75rem"
               >Owner</small
             >
@@ -61,6 +105,7 @@
         </li>
       </ul>
     </nav>
+
     <aside
       class="position-fixed start-0 d-none d-md-block bg-white border-end px-3 py-4"
       style="top: 64px; height: calc(100vh - 64px); width: 92px"
@@ -71,7 +116,6 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            aria-current="page"
             href="#"
           >
             <i class="fa-solid fa-receipt fs-5"></i>
@@ -80,8 +124,8 @@
         </li>
         <li class="nav-item">
           <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="#"
+            class="nav-link text-dark d-flex flex-column align-items-center gap-1 p-0"
+            href="Owner_Menu.html"
           >
             <i class="fa-solid fa-utensils fs-5"></i>
             <span class="small">Menu</span>
@@ -117,12 +161,14 @@
       </ul>
     </aside>
 
-    <nav class="fixed-bottom d-flex d-md-none bg-white border-top py-2 px-2">
+    <nav
+      class="fixed-bottom d-flex d-md-none bg-white border-top py-2 px-2"
+      style="z-index: 1020"
+    >
       <ul class="nav nav-pills nav-fill w-100 align-items-center">
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            aria-current="page"
             href="#"
           >
             <i class="fa-solid fa-receipt fs-6"></i>
@@ -131,8 +177,8 @@
         </li>
         <li class="nav-item">
           <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="#"
+            class="nav-link text-dark d-flex flex-column align-items-center gap-1 py-1 px-0"
+            href="Owner_Menu.html"
           >
             <i class="fa-solid fa-utensils fs-6"></i>
             <span style="font-size: 0.75rem">Menu</span>
@@ -156,19 +202,367 @@
             <span style="font-size: 0.75rem">Account</span>
           </a>
         </li>
-        <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="#"
-          >
-            <i class="fa-regular fa-circle-question fs-6"></i>
-            <span style="font-size: 0.75rem">Help</span>
-          </a>
-        </li>
       </ul>
     </nav>
 
-    <main class="p-4" style="margin-left: 92px"></main>
+    <main class="ps-md-5 ms-md-5 py-3 py-md-4 px-3 px-md-4 pb-5 mb-5 mb-md-0">
+      <div class="container px-0 px-md-2 py-1 py-md-2" style="max-width: 720px">
+        <div
+          class="d-none d-md-flex justify-content-between align-items-center mb-4"
+        >
+          <div>
+            <p
+              class="text-secondary text-uppercase fw-semibold mb-1"
+              style="font-size: 0.7rem; letter-spacing: 0.05em"
+            >
+              CATALOG MANAGEMENT
+            </p>
+            <h1 class="h3 fw-bold text-dark mb-0">Menu &amp; inventory</h1>
+          </div>
+          <button
+            type="button"
+            class="btn rounded-pill px-4 py-2 fw-medium text-white border-0 d-flex align-items-center gap-2 shadow-sm open-add-modal-btn"
+            style="background-color: #d91400"
+            data-bs-toggle="modal"
+            data-bs-target="#menuItemModal"
+          >
+            <i class="fa-solid fa-plus small"></i>
+            <span>Add new item</span>
+          </button>
+        </div>
+
+        <div
+          id="stockAlertBanner"
+          class="alert bg-white border rounded-4 rounded-md-pill py-2 px-3 mb-3 d-none align-items-center justify-content-between shadow mobile-toast-banner"
+        >
+          <div class="d-flex align-items-center gap-2 small">
+            <span
+              class="rounded-circle d-inline-block flex-shrink-0"
+              style="width: 8px; height: 8px; background-color: #d97706"
+            ></span>
+            <span id="stockAlertText" class="fw-medium"
+              >Item marked out of stock</span
+            >
+          </div>
+          <button
+            type="button"
+            id="undoStockBtn"
+            class="btn btn-link btn-sm text-dark fw-semibold p-0 ms-3"
+          >
+            Undo
+          </button>
+        </div>
+
+        <div class="position-relative mb-3">
+          <i
+            class="fa-solid fa-magnifying-glass text-secondary position-absolute top-50 start-0 translate-middle-y ms-3"
+          ></i>
+          <input
+            type="text"
+            id="menuSearchInput"
+            class="form-control rounded-pill ps-5 py-2 border bg-white shadow-sm"
+            placeholder="Search menu items"
+          />
+        </div>
+
+        <div
+          class="d-flex flex-nowrap overflow-auto no-scrollbar mb-2 gap-2"
+          id="stockFilterGroup"
+        >
+          <button
+            type="button"
+            class="btn btn-sm rounded-pill px-3 fw-medium btn-dark flex-shrink-0"
+            data-stock="all"
+          >
+            All <span class="d-none d-md-inline">items</span> (<span
+              id="countAll"
+              >0</span
+            >)
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm rounded-pill px-3 fw-medium bg-white border text-secondary flex-shrink-0"
+            data-stock="in"
+          >
+            In stock (<span id="countIn">0</span>)
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm rounded-pill px-3 fw-medium bg-white border text-secondary flex-shrink-0"
+            data-stock="out"
+          >
+            Out of stock (<span id="countOut">0</span>)
+          </button>
+        </div>
+
+        <div
+          class="d-flex flex-nowrap flex-md-wrap overflow-auto no-scrollbar gap-2 mb-4 py-1"
+          id="sectionPillsContainer"
+        ></div>
+
+        <div
+          id="menuSectionsContainer"
+          class="d-flex flex-column gap-4 pb-5 pb-md-0"
+        ></div>
+      </div>
+    </main>
+
+    <button
+      type="button"
+      class="btn d-flex d-md-none align-items-center justify-content-center text-white border-0 shadow open-add-modal-btn"
+      style="
+        position: fixed;
+        bottom: 126px;
+        right: 20px;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background-color: #d91400;
+        z-index: 1035;
+      "
+      data-bs-toggle="modal"
+      data-bs-target="#menuItemModal"
+      aria-label="Add new item"
+    >
+      <i class="fa-solid fa-plus fs-5"></i>
+    </button>
+
+    <div
+      class="modal fade"
+      id="menuItemModal"
+      tabindex="-1"
+      aria-labelledby="menuItemModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form id="menuItemForm" class="modal-content border-0 shadow rounded-4">
+          <div class="modal-header border-bottom-0 pb-0">
+            <h5 class="modal-title fw-bold" id="menuItemModalLabel">
+              Add New Item
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <input type="hidden" id="editItemId" value="" />
+          <input type="hidden" id="existingPhotoUrl" value="" />
+
+          <div class="modal-body">
+            <div class="mb-3">
+              <label
+                for="itemPhoto"
+                class="form-label small fw-medium text-secondary"
+                >Item Photo</label
+              >
+              <input
+                type="file"
+                class="form-control"
+                id="itemPhoto"
+                accept="image/*"
+              />
+              <div id="photoPreviewContainer" class="mt-2 d-none text-center">
+                <img
+                  id="photoPreview"
+                  src=""
+                  alt="Preview"
+                  class="rounded-3 border"
+                  style="width: 84px; height: 84px; object-fit: cover"
+                />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label
+                for="itemName"
+                class="form-label small fw-medium text-secondary"
+                >Item Name *</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="itemName"
+                maxlength="100"
+                placeholder="e.g., Mixed grill platter"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label
+                for="categorySelect"
+                class="form-label small fw-medium text-secondary"
+                >Category *</label
+              >
+              <select class="form-select" id="categorySelect" required>
+                <option value="" disabled selected>Select a category...</option>
+                <option value="__NEW__">+ Create new category...</option>
+              </select>
+            </div>
+
+            <div class="mb-3 d-none" id="newCategoryContainer">
+              <label
+                for="newCategoryInput"
+                class="form-label small fw-medium text-secondary"
+                >New Category Name *</label
+              >
+              <input
+                type="text"
+                class="form-control"
+                id="newCategoryInput"
+                maxlength="50"
+                placeholder="Enter category name..."
+              />
+            </div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label
+                  for="itemBasePrice"
+                  class="form-label small fw-medium text-secondary"
+                  >Base Price (EGP) *</label
+                >
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  class="form-control"
+                  id="itemBasePrice"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+              <div class="col-6">
+                <label
+                  for="itemDiscount"
+                  class="form-label small fw-medium text-secondary"
+                  >Discount (%)</label
+                >
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  class="form-control"
+                  id="itemDiscount"
+                  placeholder="0"
+                  value="0"
+                />
+              </div>
+            </div>
+
+            <div id="discountPreview" class="small text-secondary mb-3 d-none">
+              Customer pays:
+              <strong class="text-danger" id="finalPriceText">EGP 0.00</strong>
+              <span
+                class="badge bg-danger-subtle text-danger ms-1"
+                id="discountBadgeText"
+                >-0%</span
+              >
+            </div>
+
+            <div class="mb-3">
+              <label
+                for="itemDescription"
+                class="form-label small fw-medium text-secondary"
+                >Description</label
+              >
+              <textarea
+                class="form-control"
+                id="itemDescription"
+                rows="2"
+                placeholder="Includes regular & large portions with tahini dip"
+              ></textarea>
+            </div>
+
+            <div class="mb-3">
+              <div
+                class="d-flex justify-content-between align-items-center mb-1"
+              >
+                <label class="form-label small fw-medium text-secondary mb-0"
+                  >Sizes (Optional)</label
+                >
+                <button
+                  type="button"
+                  id="addSizeRowBtn"
+                  class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0"
+                >
+                  + Add size
+                </button>
+              </div>
+              <div
+                id="sizesListContainer"
+                class="d-flex flex-column gap-2"
+              ></div>
+            </div>
+
+            <div class="mb-3">
+              <div
+                class="d-flex justify-content-between align-items-center mb-1"
+              >
+                <label class="form-label small fw-medium text-secondary mb-0"
+                  >Extras (Optional)</label
+                >
+                <button
+                  type="button"
+                  id="addExtraRowBtn"
+                  class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0"
+                >
+                  + Add extra
+                </button>
+              </div>
+              <div
+                id="extrasListContainer"
+                class="d-flex flex-column gap-2"
+              ></div>
+            </div>
+
+            <div class="form-check form-switch">
+              <input
+                class="form-check-input stock-toggle"
+                type="checkbox"
+                id="itemAvailable"
+                checked
+              />
+              <label class="form-check-label small" for="itemAvailable"
+                >Available in stock</label
+              >
+            </div>
+          </div>
+
+          <div
+            class="modal-footer border-top-0 pt-0 d-flex justify-content-between align-items-center"
+          >
+            <button
+              type="button"
+              id="deleteItemBtn"
+              class="btn btn-outline-danger rounded-pill px-3 d-none"
+            >
+              <i class="fa-regular fa-trash-can me-1"></i>Delete
+            </button>
+            <div class="d-flex gap-2 ms-auto">
+              <button
+                type="button"
+                class="btn btn-light rounded-pill px-4"
+                data-bs-dismiss="modal"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="btn rounded-pill px-4 text-white"
+                style="background-color: #d91400"
+              >
+                Save Item
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <script src="../Javascript/owner_Globaljs.js"></script>
     <script src="../Javascript/bootstrap.bundle.js"></script>
