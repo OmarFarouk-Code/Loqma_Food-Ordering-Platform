@@ -7,7 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes = {CheckoutController.class, CustomerAddressController.class})
+@RestControllerAdvice(assignableTypes = {CheckoutController.class, CustomerAddressController.class, CustomerOrderCancelController.class})
 public class CustomerApiErrorHandler {
 
     @ExceptionHandler(ResponseStatusException.class)
