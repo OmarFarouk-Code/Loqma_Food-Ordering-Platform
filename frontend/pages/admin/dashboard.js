@@ -11,7 +11,7 @@
 //   newUsersThisWeek, newUsersGrowthPct,
 //   revenuePerDay: [{ date, revenue }],      // oldest first, last item = today
 //   topRestaurants: [{ name, orders, revenue }],
-//   topCuisines: [{ name, sharePct }],
+//   topCuisines: [{ name, sharePct ]},
 //   systemStatus: { paymentGateway, courierDispatch, smsOtpLatency, syncedAt }
 // }
 // If the endpoint is missing or fails and USE_SAMPLE_IF_API_FAILS is true, sample data is shown
@@ -63,7 +63,11 @@ async function load() {
   const box = $('alert-box');
   box.replaceChildren();
   try {
-    return await api.get(DASHBOARD_API + '?range=' + range);
+    const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const end = new Date();
+const start = new Date();
+start.setDate(end.getDate() - (range === '30d' ? 29 : 6));
+return await api.get(DASHBOARD_API + '?rangeStart=' + fmt(start) + '&rangeEnd=' + fmt(end));
   } catch (err) {
     if (USE_SAMPLE_IF_API_FAILS) {
       box.appendChild(el('div', 'alert alert-warning py-2 small',
