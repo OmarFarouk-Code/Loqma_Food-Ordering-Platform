@@ -16,6 +16,7 @@ public interface AdminCouponRepository extends JpaRepository<Coupon, String> {
     boolean existsByCodeIgnoreCase(String code);
 
     boolean existsByCodeIgnoreCaseAndIdNot(String code, String id);
+    Optional<Coupon> findByCodeIgnoreCase(String code);
 
     Page<Coupon> findByIsActive(boolean isActive, Pageable pageable);
 
