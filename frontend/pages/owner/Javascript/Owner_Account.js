@@ -236,9 +236,8 @@ async function saveAccountData() {
 }
 
 function handleLogout() {
-  /* will be handled when the register and login is done
   localStorage.removeItem("token");
-  window.location.reload(); */
+  window.location.replace("/frontend/pages/auth/login.html");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
