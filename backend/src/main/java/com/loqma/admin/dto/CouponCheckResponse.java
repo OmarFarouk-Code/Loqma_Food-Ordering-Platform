@@ -1,6 +1,6 @@
 package com.loqma.admin.dto;
 
-import com.loqma.admin.entity.Coupon;
+import com.loqma.order.entity.Coupon;
 import java.math.BigDecimal;
 
 public record CouponCheckResponse(
@@ -9,9 +9,9 @@ public record CouponCheckResponse(
         String message,
         String code,
         String name,
-        BigDecimal discountAmount,      // what the customer saves (null if not valid)
-        BigDecimal minimumOrderAmount,  // only set for MINIMUM_NOT_MET
-        BigDecimal amountNeeded) {      // only set for MINIMUM_NOT_MET
+        BigDecimal discountAmount,
+        BigDecimal minimumOrderAmount,
+        BigDecimal amountNeeded) {
 
     public static CouponCheckResponse valid(Coupon c, BigDecimal discount) {
         return new CouponCheckResponse(true, CouponCheckStatus.VALID,
@@ -22,8 +22,8 @@ public record CouponCheckResponse(
         return new CouponCheckResponse(false, status, message, code, null, null, null, null);
     }
 
-    public static CouponCheckResponse minimumNotMet(Coupon c, BigDecimal needed, String message) {
+    public static CouponCheckResponse minimumNotMet(Coupon c, BigDecimal minimum, BigDecimal needed, String message) {
         return new CouponCheckResponse(false, CouponCheckStatus.MINIMUM_NOT_MET, message,
-                c.getCode(), c.getName(), null, c.getMinimumOrderAmount(), needed);
+                c.getCode(), c.getName(), null, minimum, needed);
     }
 }

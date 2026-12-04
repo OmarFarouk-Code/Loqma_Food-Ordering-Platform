@@ -1,6 +1,8 @@
 package com.loqma.admin.service;
 
 import com.loqma.order.entity.Coupon;
+import com.loqma.admin.dto.CouponCheckResponse;
+import com.loqma.admin.dto.CouponCheckStatus;
 import com.loqma.coupon.AdminCouponRepository;
 import com.loqma.coupon.CouponRequest;
 import com.loqma.coupon.CouponResponse;
@@ -55,13 +57,14 @@ public class CouponService {
         apply(c, req, code);
         return CouponResponse.from(c);
     }
+    
     @Transactional(readOnly = true)
     public CouponCheckResponse check(String rawCode, BigDecimal subtotal) {
         String code = normalize(rawCode);
         Coupon c = repo.findByCodeIgnoreCase(code).orElse(null);
 
         // Unknown and deactivated look the same to the customer.
-        if (c == null || !c.isActive()) {
+        if (c == null || !Boolean.TRUE.equals(c.getIsActive())) {
             return CouponCheckResponse.rejected(CouponCheckStatus.INVALID_CODE,
                     "This coupon code is not valid.", code);
         }
@@ -69,16 +72,19 @@ public class CouponService {
             return CouponCheckResponse.rejected(CouponCheckStatus.EXPIRED,
                     "This coupon has expired.", c.getCode());
         }
-        if (subtotal.compareTo(c.getMinimumOrderAmount()) < 0) {
-            BigDecimal needed = c.getMinimumOrderAmount().subtract(subtotal);
-            return CouponCheckResponse.minimumNotMet(c, needed,
+        BigDecimal minimum = c.getMinimumOrderAmount() == null
+                ? BigDecimal.ZERO : BigDecimal.valueOf(c.getMinimumOrderAmount());
+        BigDecimal discountAmount = c.getDiscountAmount() == null
+                ? BigDecimal.ZERO : BigDecimal.valueOf(c.getDiscountAmount());
+        if (subtotal.compareTo(minimum) < 0) {
+            BigDecimal needed = minimum.subtract(subtotal);
+            return CouponCheckResponse.minimumNotMet(c, minimum, needed,
                     "Add EGP " + money(needed) + " more to use this coupon (minimum order EGP "
-                            + money(c.getMinimumOrderAmount()) + ").");
+                            + money(minimum) + ").");
         }
 
         // Fixed amount, but never more than the subtotal.
-        BigDecimal discount = c.getDiscountAmount().min(subtotal);
-        return CouponCheckResponse.valid(c, discount);
+        return CouponCheckResponse.valid(c, discountAmount.min(subtotal));
     }
 
     private String money(BigDecimal v) { return v.stripTrailingZeros().toPlainString(); }
