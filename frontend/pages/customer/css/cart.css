@@ -316,6 +316,31 @@ input {
   color: var(--color-icon-gray);
 }
  
+/* Header parity with home.css / restaurant.css.
+   Those pages load Bootstrap, cart does not. These rules reproduce the
+   Bootstrap behaviour the header relies on, scoped to the header only so
+   the rest of the cart page is unaffected. */
+.site-header,
+.site-header *,
+.site-header *::before,
+.site-header *::after {
+  box-sizing: border-box;
+}
+
+.header-search__input {
+  -webkit-appearance: textfield;
+  appearance: textfield;
+}
+
+.header-search__input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/* Bootstrap's d-lg-inline-block: user name hidden below 992px */
+@media (max-width: 991.98px) {
+  .user-menu__name { display: none; }
+}
+
 /* 9. SITE FOOTER */
 .site-footer {
   width: 100%;
@@ -1058,12 +1083,18 @@ input {
 .summary .row--total { margin-top: var(--space-sm); padding-top: var(--space-md); border-top: 1px solid var(--color-divider); font-weight: 700; }
 
 .info {
+  display: inline-grid;
+  place-items: center;
   width: 16px;
   height: 16px;
+  padding: 0;
   border: 1px solid var(--color-icon-gray);
   border-radius: 50%;
   color: var(--color-icon-gray);
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1;
+  vertical-align: middle;
+  box-sizing: border-box;
 }
 
 .points {
@@ -1155,4 +1186,12 @@ input {
   .checkout__total strong { font-size: 16px; }
   .checkout .btn { min-height: 40px; padding: 0 var(--space-lg); font-size: 14px; }
 }
- 
+
+.empty-cart-error {
+  margin-bottom: var(--space-md);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-deal-bg);
+  color: var(--color-brand-red-dark);
+  font-size: 14px;
+}

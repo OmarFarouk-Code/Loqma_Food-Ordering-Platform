@@ -7,6 +7,7 @@ import lombok.Getter;
 @Builder
 public class RestaurantSummaryDto {
     private Integer deliveryTimeMinutes;
+    private Boolean isInDeliveryRange;   // null unless lat and lng are sent
     private String id;
     private String name;
     private String branch;

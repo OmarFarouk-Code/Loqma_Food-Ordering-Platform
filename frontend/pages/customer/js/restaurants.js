@@ -163,7 +163,7 @@ function buildRestaurantCard(r) {
   const favIcon = isFav ? "favorite" : "favorite_border";
 
   return `
-    <div class="col-12 col-sm-6 col-lg-3">
+    <div class="col-12 col-sm-6 col-lg-3" onclick=goToRestaurant(${JSON.stringify(String(r.id))})>
       <div class="restaurant-card" data-id="${escapeHtml(r.id ?? "")}">
         <div class="restaurant-card__image-box">
           <img class="${imgClass}" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(r.name)}" loading="lazy" />
