@@ -229,7 +229,9 @@ public class CartService {
             .tax(cart.getTax())
             .discount(cart.getDiscount())
             .totalPrice(cart.getTotalPrice())
-            .minimumOrderAmount(cart.getRestaurant().getMinimumOrderAmount())
+            .minimumOrderAmount(
+                cart.getRestaurant() == null ? 0.0 : cart.getRestaurant().getMinimumOrderAmount()
+            )
             .itemCount(cart.getItemCount())
             .build();
     }
