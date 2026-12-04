@@ -1,8 +1,10 @@
 package com.loqma.customer;
 
+import com.loqma.auth.repository.UserRepository;
 import com.loqma.customer.dto.CartItemResponse;
 import com.loqma.customer.entity.Cart;
 import com.loqma.customer.entity.CartItem;
+import com.loqma.customer.entity.Customer;
 import com.loqma.customer.repository.CartItemRepository;
 import com.loqma.customer.repository.CartRepository;
 import com.loqma.customer.repository.CouponRepository;
@@ -21,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,12 +40,39 @@ class CartServiceTest {
     private CouponRepository couponRepository;
     @Mock
     private MenuItemRepository menuItemRepository;
+    @Mock
+    private UserRepository userRepository;
 
     private CartService cartService;
 
     @BeforeEach
     void setUp() {
-        cartService = new CartService(cartItemRepository, cartRepository, couponRepository, menuItemRepository);
+        cartService = new CartService(cartItemRepository, cartRepository, couponRepository, menuItemRepository, userRepository);
+    }
+
+    @Test
+    void getCartFromUserIdCreatesCartForNewCustomer() {
+        Customer customer = new Customer();
+        customer.setId("customer-1");
+        AtomicReference<Cart> savedCart = new AtomicReference<>();
+
+        when(cartRepository.findByCustomerId("customer-1")).thenReturn(null);
+        when(userRepository.findById("customer-1")).thenReturn(Optional.of(customer));
+        when(cartRepository.saveAndFlush(any(Cart.class))).thenAnswer(invocation -> {
+            Cart cart = invocation.getArgument(0);
+            savedCart.set(cart);
+            return cart;
+        });
+        when(cartRepository.findById(anyString())).thenAnswer(invocation -> Optional.of(savedCart.get()));
+        when(cartItemRepository.findByCartId(anyString())).thenReturn(List.of());
+
+        var receipt = cartService.getCartFromUserId("customer-1");
+
+        assertEquals(savedCart.get().getId(), receipt.getId());
+        assertTrue(receipt.getItems().isEmpty());
+        assertEquals(0, receipt.getItemCount());
+        assertEquals(customer, savedCart.get().getCustomer());
+        verify(cartRepository).saveAndFlush(savedCart.get());
     }
 
     @Test
