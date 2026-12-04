@@ -9,7 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.math.BigDecimal;
 import java.util.Locale;
 
 @Service
@@ -20,6 +20,7 @@ public class CouponService {
     public CouponService(AdminCouponRepository repo) {
         this.repo = repo;
     }
+
 
     @Transactional
     public CouponResponse create(CouponRequest req) {
@@ -54,6 +55,34 @@ public class CouponService {
         apply(c, req, code);
         return CouponResponse.from(c);
     }
+    @Transactional(readOnly = true)
+    public CouponCheckResponse check(String rawCode, BigDecimal subtotal) {
+        String code = normalize(rawCode);
+        Coupon c = repo.findByCodeIgnoreCase(code).orElse(null);
+
+        // Unknown and deactivated look the same to the customer.
+        if (c == null || !c.isActive()) {
+            return CouponCheckResponse.rejected(CouponCheckStatus.INVALID_CODE,
+                    "This coupon code is not valid.", code);
+        }
+        if (c.isExpired()) {
+            return CouponCheckResponse.rejected(CouponCheckStatus.EXPIRED,
+                    "This coupon has expired.", c.getCode());
+        }
+        if (subtotal.compareTo(c.getMinimumOrderAmount()) < 0) {
+            BigDecimal needed = c.getMinimumOrderAmount().subtract(subtotal);
+            return CouponCheckResponse.minimumNotMet(c, needed,
+                    "Add EGP " + money(needed) + " more to use this coupon (minimum order EGP "
+                            + money(c.getMinimumOrderAmount()) + ").");
+        }
+
+        // Fixed amount, but never more than the subtotal.
+        BigDecimal discount = c.getDiscountAmount().min(subtotal);
+        return CouponCheckResponse.valid(c, discount);
+    }
+
+    private String money(BigDecimal v) { return v.stripTrailingZeros().toPlainString(); }
+
 
     @Transactional
     public CouponResponse setActive(String id, boolean active) {
