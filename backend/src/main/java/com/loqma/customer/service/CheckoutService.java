@@ -149,9 +149,6 @@ public class CheckoutService {
             if (km == null) {
                 throw conflict("Restaurant or address location is missing, distance can't be checked");
             }
-            if (km > r.getMaxDeliveryDistance()) {
-                throw conflict("This address is outside " + r.getName() + "'s delivery range");
-            }
             eta = calculator.estimateMinutes(r.getGpsLocation(), r.getPrepTime(), address.getGpsLocation());
             km = Math.round(km * 10) / 10.0;
         }
