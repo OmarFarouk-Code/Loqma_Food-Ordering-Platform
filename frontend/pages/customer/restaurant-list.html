@@ -22,8 +22,8 @@
 
           <nav class="main-nav d-none d-md-flex align-items-center">
             <a class="main-nav__link" href="home.html">Home</a>
-            <a class="main-nav__link" href="#">Orders</a>
-            <a class="main-nav__link" href="#">Promotions</a>
+            <a class="main-nav__link" href="orders.html">Orders</a>
+            <a class="main-nav__link" href="promotions.html">Promotions</a>
           </nav>
         </div>
 
@@ -37,23 +37,8 @@
 
         <!-- Notifications, cart and user menu -->
         <div class="header-actions d-flex align-items-center flex-shrink-0">
-          <button class="icon-button" type="button" aria-label="Notifications">
-            <span class="material-symbols-outlined icon-24">notifications</span>
-            <span class="icon-button__badge">3</span>
-          </button>
-
-          <button class="icon-button" type="button" aria-label="Shopping Cart">
-            <span class="material-symbols-outlined icon-24">shopping_bag</span>
-            <span class="icon-button__badge">2</span>
-          </button>
-
-          <div class="user-menu d-flex align-items-center">
-            <div class="user-menu__avatar">
-              <span class="material-symbols-outlined icon-18">person</span>
-            </div>
-            <span class="user-menu__name d-none d-lg-inline-block">Omar Aly</span>
-            <span class="material-symbols-outlined user-menu__arrow">expand_more</span>
-          </div>
+          <!-- Dynamic: logged-in user menu OR log in / register links -->
+          <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
         </div>
       </div>
     </header>
@@ -170,9 +155,26 @@
       </div>
     </footer>
 
+    <!-- Mobile bottom navigation -->
+    <nav class="bottom-nav d-md-none" aria-label="Primary">
+      <a href="home.html" class="bottom-nav__item"><span class="material-symbols-outlined">home</span>Home</a>
+      <a href="/orders" class="bottom-nav__item"><span class="material-symbols-outlined">shopping_bag</span>Orders</a>
+      <a href="promotions.html" class="bottom-nav__item"><span class="material-symbols-outlined">confirmation_number</span>Promotions</a>
+      <a href="/account" class="bottom-nav__item"><span class="material-symbols-outlined">person</span>Account</a>
+    </nav>
+
     <script src="js/bootstrap.bundle.min.js"></script>
     <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/auth.js"></script>
     <script src="js/restaurants.js"></script>
     <script src="js/restaurant-list.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        Auth.renderHeaderUserArea({
+          loginUrl:    "../../pages/auth/login.html",
+          registerUrl: "../../pages/auth/register.html",
+        });
+      });
+    </script>
   </body>
 </html>

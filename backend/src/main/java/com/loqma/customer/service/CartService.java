@@ -1,5 +1,6 @@
 package com.loqma.customer.service;
 
+import com.loqma.auth.repository.UserRepository;
 import com.loqma.customer.repository.CouponRepository;
 import com.loqma.order.entity.Coupon;
 
@@ -16,27 +17,35 @@ import com.loqma.customer.dto.CartExtraResponse;
 import com.loqma.customer.dto.CartItemResponse;
 import com.loqma.customer.dto.CartReceiptResponse;
 import com.loqma.customer.dto.CartResponse;
+import com.loqma.customer.dto.RestaurantDetailsDto;
 import com.loqma.customer.entity.CartItem;
+import com.loqma.customer.entity.Customer;
 import com.loqma.customer.repository.CartItemRepository;
 import com.loqma.customer.repository.CartRepository;
 import com.loqma.customer.repository.MenuItemRepository;
 import com.loqma.owner.entity.ItemExtra;
 import com.loqma.owner.entity.MenuItem;
+import com.loqma.owner.entity.Restaurant;
 import com.loqma.customer.entity.Cart;
 import com.loqma.owner.entity.ItemSize;
 
 @Service 
 public class CartService {
+    private final UserRepository userRepository;
+
+    static final double SERVICE_FEE = 5.0;
+
     private final CouponRepository couponRepository;
     private final CartItemRepository cartItemRepository;
     private final CartRepository cartRepository;
     private final MenuItemRepository menuItemRepository;
 
-    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository) {
+    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository) {
         this.cartItemRepository = cartItemRepository;
         this.cartRepository = cartRepository;
         this.couponRepository = couponRepository;
         this.menuItemRepository = menuItemRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +78,10 @@ public class CartService {
         MenuItem persistedMenuItem = menuItemRepository.findById(menuItemId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
 
+        if (cart.getRestaurant() == null) {
+            cart.setRestaurant(persistedMenuItem.getRestaurant());
+        }
+
         ItemSize persistedSize = null;
         if (sizeId != null && !sizeId.isBlank()) {
             persistedSize = persistedMenuItem.getSizes().stream()
@@ -96,6 +109,7 @@ public class CartService {
         }
         linePrice *= quantity;
 
+
         CartItem cartItem = CartItem.builder()
             .cart(cart)
             .menuItem(persistedMenuItem)
@@ -107,16 +121,21 @@ public class CartService {
             .build();
         CartItem savedCartItem = cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cart);
+
+        cart.setItemCountDelta(+1);
+
         return toResponse(savedCartItem);
     }
 
     @Transactional
-    public CartItemResponse updateQuantity(String cartItemId, Integer newQuantity) {
+    public void updateQuantity(String cartItemId, Integer newQuantity) {
         if (newQuantity == null || newQuantity <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
 
         CartItem cartItem = cartItemRepository.findById(cartItemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+
+        int delta = newQuantity - cartItem.getQuantity();
 
         cartItem.setQuantity(newQuantity);
         Double linePrice = cartItem.getMenuItem().getBasePrice();
@@ -135,7 +154,9 @@ public class CartService {
         cartItem.setLinePrice(linePrice);
         cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cartItem.getCart());
-        return toResponse(cartItem);
+
+        Cart cart = cartRepository.findById(cartItem.getCart().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        cart.setItemCountDelta(delta);
     }
 
     @Transactional
@@ -144,6 +165,8 @@ public class CartService {
         Cart cart = cartItem.getCart();
         cartItemRepository.delete(cartItem);
         calculateTotals(cart);
+
+        cart.setItemCountDelta(cartItem.getQuantity() * -1);
     }
 
     @Transactional
@@ -179,11 +202,16 @@ public class CartService {
         }
 
         double tax = 0.14 * subtotal;
-        double deliveryFee = cart.getDeliveryFee() == null ? 0.0 : cart.getDeliveryFee();
-        double serviceFee = cart.getServiceFee() == null ? 0.0 : cart.getServiceFee();
+        double deliveryFee = items.isEmpty() || cart.getRestaurant() == null
+            || cart.getRestaurant().getDeliveryFee() == null
+            ? 0.0
+            : cart.getRestaurant().getDeliveryFee();
+        double serviceFee = items.isEmpty() ? 0.0 : SERVICE_FEE;
         double discount = cart.getDiscount() == null ? 0.0 : cart.getDiscount();
 
         cart.setSubtotal(subtotal);
+        cart.setDeliveryFee(deliveryFee);
+        cart.setServiceFee(serviceFee);
         cart.setTax(tax);
         cart.setTotalPrice(Math.max(0.0, subtotal + deliveryFee + serviceFee + tax - discount));
 
@@ -206,7 +234,10 @@ public class CartService {
             .tax(cart.getTax())
             .discount(cart.getDiscount())
             .totalPrice(cart.getTotalPrice())
-            .minimumOrderAmount(cart.getMinimumOrderAmount())
+            .minimumOrderAmount(
+                cart.getRestaurant() == null ? 0.0 : cart.getRestaurant().getMinimumOrderAmount()
+            )
+            .itemCount(cart.getItemCount())
             .build();
     }
 
@@ -223,6 +254,7 @@ public class CartService {
             .id(item.getId())
             .menuItemId(item.getMenuItem().getId())
             .menuItemName(item.getMenuItem().getName())
+            .menuItemPhoto(item.getMenuItem().getPhoto())
             .selectedSizeId(item.getSelectedSize() == null ? null : item.getSelectedSize().getId())
             .selectedSizeName(item.getSelectedSize() == null ? null : item.getSelectedSize().getSizeName())
             .selectedExtras(extras)
@@ -230,5 +262,55 @@ public class CartService {
             .customerNote(item.getCustomerNote())
             .linePrice(item.getLinePrice())
             .build();
+    }
+
+    @Transactional
+    public CartReceiptResponse getCartFromUserId(String userId) {
+        Cart cart = cartRepository.findByCustomerId(userId);
+        if (cart == null) {
+            cart = new Cart();
+            cart.setCustomer(userRepository.findById(userId)
+                .filter(Customer.class::isInstance)
+                .map(Customer.class::cast)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found")));
+
+            cart = cartRepository.saveAndFlush(cart);
+        }
+
+        return getCart(cart.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean itemsBelongToSameRestaurant(String item1Id, String item2Id) {
+        MenuItem item1 = menuItemRepository.findById(item1Id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        MenuItem item2 = menuItemRepository.findById(item2Id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+
+        return item1.getRestaurant().getId().equals(item2.getRestaurant().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public RestaurantDetailsDto getRestaurantFromCartItemId(String itemId) {
+        CartItem cartItem = cartItemRepository.findById(itemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        MenuItem menuItem = menuItemRepository.findById(cartItem.getMenuItem().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+
+        Restaurant restaurant = menuItem.getRestaurant();
+        
+        return RestaurantDetailsDto.builder()
+        .id(restaurant.getId())
+        .address(restaurant.getAddress())
+        .averageRating(restaurant.getAverageRating())
+        .branch(restaurant.getBranch())
+        .coverImage(restaurant.getCoverImage())
+        .cuisine(restaurant.getCuisine())
+        .deliveryFee(restaurant.getDeliveryFee())
+        .gpsLocation(restaurant.getGpsLocation())
+        .isOpen(restaurant.getIsOpen())
+        .logo(restaurant.getLogo())
+        .maxDeliveryDistance(restaurant.getMaxDeliveryDistance())
+        .minimumOrderAmount(restaurant.getMinimumOrderAmount())
+        .name(restaurant.getName())
+        .phone(restaurant.getPhone())
+        .prepTime(restaurant.getPrepTime())
+        .build();
     }
 }

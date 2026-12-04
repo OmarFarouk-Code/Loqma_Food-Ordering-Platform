@@ -1,0 +1,36 @@
+package com.loqma.customer.dto;
+
+import com.loqma.common.enums.OrderStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CustomerOrderDto {
+    private String id;
+    private String orderNumber;
+    private String restaurantId;
+    private String restaurantName;
+    private String restaurantLogoUrl;
+    private OrderStatus status;
+    private LocalDateTime orderDate;
+    private LocalDateTime deliveredAt;
+    private LocalDateTime cancelledAt;
+    private Double subtotal;
+    private Double deliveryFee;
+    private Double serviceFee;
+    private Double tax;
+    private Double discount;
+    private Double totalAmount;
+    private String deliveryAddressSummary;
+    private String deliveryInstructions;
+    private String contactPhone;
+    private List<CustomerOrderItemDto> items;
+}

@@ -512,28 +512,57 @@ input {
 
 .menu-card__image-box { position: relative; flex-shrink: 0; width: 90px; height: 90px; border-radius: var(--radius-lg); background-color: var(--color-image-placeholder); }
 .menu-card__image { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-lg); display: block; }
+.menu-card__controls { position: absolute; right: -4px; bottom: -4px; z-index: 1; }
 .menu-card__add {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 32px;
   height: 32px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background-color: var(--color-white);
   color: var(--color-charcoal);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
 }
 .menu-card__add:hover { background-color: var(--color-surface-hover); }
+.menu-card__quantity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  min-width: 100px;
+  height: 36px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-brand-red);
+  color: var(--color-white);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.menu-card__quantity-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.menu-card__quantity-button:hover { background-color: var(--color-brand-red-dark); }
+.menu-card__quantity-value { min-width: 16px; text-align: center; font-size: 14px; font-weight: 700; }
 
 .unavailable-badge { padding: 0 var(--space-sm); border-radius: var(--radius-md); background-color: #fdf0d5; color: #a8670a; font-size: 11px; line-height: 18px; }
 .menu-card.is-unavailable .menu-card__name,
 .menu-card.is-unavailable .menu-card__desc,
 .menu-card.is-unavailable .menu-card__price { color: var(--color-placeholder); }
 .menu-card.is-unavailable .menu-card__image { filter: grayscale(1); opacity: 0.6; }
-.menu-card.is-unavailable .menu-card__add { display: none; }
+.menu-card.is-unavailable .menu-card__controls { display: none; }
 .menu-card:not(.is-unavailable) .unavailable-badge { display: none; }
 
 /* --- Reviews --- */
