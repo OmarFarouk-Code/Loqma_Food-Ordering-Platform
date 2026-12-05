@@ -39,7 +39,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CheckoutService {
 
-    private static final double TAX_RATE = 0.14;   // applied to (subtotal - discount)
+    private static final double TAX_RATE = CartService.TAX_RATE;   // applied to the subtotal only
 
     private final CheckoutCartRepository cartRepository;
     private final OrderRepository orderRepository;
@@ -198,7 +198,7 @@ public class CheckoutService {
         Coupon coupon = code == null ? null : couponChecker.check(code, subtotal);
         double discount = coupon == null ? 0 : round2(Math.min(coupon.getDiscountAmount(), subtotal));
 
-        double tax = round2((subtotal - discount) * TAX_RATE);
+        double tax = round2(subtotal * TAX_RATE);
         double deliveryFee = r.getDeliveryFee() == null ? 0 : r.getDeliveryFee();
         double total = round2(subtotal - discount + tax + deliveryFee + CartService.SERVICE_FEE);
 

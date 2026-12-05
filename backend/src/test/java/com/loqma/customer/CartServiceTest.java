@@ -132,4 +132,20 @@ class CartServiceTest {
         assertEquals(290.0 * 0.14, cartCaptor.getValue().getTax(), 0.001);
         assertEquals(290.0 + 20.0 + 5.0 + (290.0 * 0.14) - 10.0, cartCaptor.getValue().getTotalPrice(), 0.001);
     }
+
+    @Test
+    void getCartReportsPointsToEarnAndTaxRate() {
+        Cart cart = Cart.builder()
+                .id("cart-2")
+                .subtotal(295.0)
+                .build();
+
+        when(cartRepository.findById("cart-2")).thenReturn(Optional.of(cart));
+        when(cartItemRepository.findByCartId("cart-2")).thenReturn(List.of());
+
+        var receipt = cartService.getCart("cart-2");
+
+        assertEquals(29, receipt.getPointsToEarn());       // 1 point per EGP 10, rounded down
+        assertEquals(0.14, receipt.getTaxRate(), 0.0001);
+    }
 }
