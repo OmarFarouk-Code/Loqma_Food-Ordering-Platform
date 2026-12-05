@@ -50,13 +50,15 @@ public class OwnerRestaurantService {
         return toResponse(restaurantRepository.save(r));
     }
 
-    private ProfileResponse toResponse(Restaurant r) {
+   private ProfileResponse toResponse(Restaurant r) {
         String ownerName = r.getOwner() != null ? r.getOwner().getName() : null;
         String ownerPhone = r.getOwner() != null ? r.getOwner().getPhone() : null;
+        String ownerEmail = r.getOwner() != null ? r.getOwner().getEmail() : null;
         return new ProfileResponse(
                 r.getId(),
                 ownerName,
                 ownerPhone,
+                ownerEmail,
                 r.getName(),
                 r.getBranch(),
                 r.getCuisine(),

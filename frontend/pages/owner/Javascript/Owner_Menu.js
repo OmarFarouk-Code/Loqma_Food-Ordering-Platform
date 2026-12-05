@@ -1,3 +1,14 @@
+function buildHeaders(isJson = true) {
+  if (typeof getGlobalHeaders === "function") {
+    return getGlobalHeaders(isJson);
+  }
+  const headers = { Accept: "application/json" };
+  if (isJson) headers["Content-Type"] = "application/json";
+  const token =
+    localStorage.getItem("loqma_token") || localStorage.getItem("token");
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+}
 document.addEventListener("DOMContentLoaded", () => {
   const MENU_API = "http://localhost:8080/api/owner/menu";
   const PHOTO_API = "http://localhost:8080/api/owner/menu-items";

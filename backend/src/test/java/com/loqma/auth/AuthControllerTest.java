@@ -94,19 +94,19 @@ class AuthControllerTest {
         verify(authService).register(any(RegisterRequest.class), any(), any());
     }
 
-    @Test
+ @Test
     void loginReturnsTokenAndRole() throws Exception {
         when(authService.login(any(LoginRequest.class)))
-                .thenReturn(new LoginResponse("jwt-token", "CUSTOMER"));
+                .thenReturn(new LoginResponse("jwt-token", "CUSTOMER", "user-123"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"omar@example.com\",\"password\":\"StrongPass#123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("jwt-token"))
-                .andExpect(jsonPath("$.role").value("CUSTOMER"));
-    }
-
+                .andExpect(jsonPath("$.role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.id").value("user-123"));
+ }
     @Test
     void meReturnsAuthenticatedUserSummary() throws Exception {
         when(authService.me("user-123")).thenReturn(Map.of(
