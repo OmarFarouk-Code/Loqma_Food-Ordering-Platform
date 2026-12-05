@@ -82,6 +82,8 @@ public class CartService {
 
         if (cart.getRestaurant() == null) {
             cart.setRestaurant(persistedMenuItem.getRestaurant());
+        } else if (!cart.getRestaurant().getId().equals(persistedMenuItem.getRestaurant().getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cart items must come from the same restaurant");
         }
 
         ItemSize persistedSize = null;
@@ -177,6 +179,9 @@ public class CartService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
         List<CartItem> items = cartItemRepository.findByCartId(cartId);
         cartItemRepository.deleteAll(items);
+        cart.setRestaurant(null);
+        cart.setAppliedCoupon(null);
+        cart.setItemCount(0);
         calculateTotals(cart);
     }
 

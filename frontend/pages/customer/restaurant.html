@@ -173,6 +173,29 @@
   <script src="js/bootstrap.bundle.min.js"></script>
   <script src="js/restaurant.js"></script>
 
+  <!-- Replace-cart modal (shown when adding an item from a different restaurant) -->
+  <div class="modal fade" id="replace-cart-modal" tabindex="-1" aria-labelledby="replace-cart-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;border:none;">
+        <div class="modal-body text-center p-5">
+          <span class="material-symbols-outlined" style="font-size:48px;color:#dc2626;margin-bottom:16px;display:block;">shopping_bag</span>
+          <h5 class="fw-bold mb-2" id="replace-cart-modal-label">Start a new cart?</h5>
+          <p class="text-muted mb-4">Your cart already has items from another restaurant. Replace it with this item?</p>
+          <div class="d-flex flex-column gap-2">
+            <button type="button" id="replace-cart-confirm" class="btn w-100 fw-semibold"
+                    style="background:#dc2626;color:#fff;border-radius:10px;padding:12px;">
+              Replace cart
+            </button>
+            <button type="button" class="btn w-100 fw-semibold" data-bs-dismiss="modal"
+                    style="background:#fff;color:#374151;border:1px solid #d1d5db;border-radius:10px;padding:12px;">
+              Keep current cart
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Auth-required modal (shown when guest clicks + on a menu item) -->
   <div class="modal fade" id="auth-required-modal" tabindex="-1" aria-labelledby="auth-modal-label" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

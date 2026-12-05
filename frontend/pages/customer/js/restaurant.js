@@ -331,6 +331,36 @@ const currencyFormatter = new Intl.NumberFormat("en-EG", {
     maximumFractionDigits: 2,
 });
 
+async function clearCart() {
+    if (!cart?.id) return;
+    const response = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cart.id)}/items`, {
+        method: "DELETE",
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    await updateDataFromCart();
+}
+
+function promptReplaceCart(menuItemId) {
+    const modalEl = document.getElementById("replace-cart-modal");
+    const confirmBtn = document.getElementById("replace-cart-confirm");
+    if (!modalEl || !confirmBtn) return;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    confirmBtn.onclick = async () => {
+        confirmBtn.disabled = true;
+        try {
+            await clearCart();
+            await addItem(menuItemId);
+            modal.hide();
+        } catch (error) {
+            console.error("[Loqma] Could not replace cart:", error);
+        } finally {
+            confirmBtn.disabled = false;
+        }
+    };
+    modal.show();
+}
+
 function watchButtons() {
     const menuSections = document.getElementById("menu-sections");
     menuSections.addEventListener("click", async (event) => {
@@ -366,7 +396,7 @@ function watchButtons() {
                     ) {
                         await addItem(menuItemId);
                     } else {
-                        throw new Error("Cart items must come from the same restaurant");
+                        promptReplaceCart(menuItemId);
                     }
                     break;
                 case "decrement": {

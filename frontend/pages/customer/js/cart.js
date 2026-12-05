@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
+  loadCartItems();
   displayRetaurantDetails();
   watchButtons();
   setupInfoPopovers();
@@ -58,19 +59,15 @@ function formatMoney(value) {
 }
 
 function loadCartItems() {
-  document.getElementById("cart-items").innerHTML = "";
+  const container = document.getElementById("cart-items");
+  container.innerHTML = "";
 
-  let item;
-  for (i in cart.items) {
-    item = cart.items[i];
+  const items = Array.isArray(cart?.items) ? cart.items : [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const extras = (item.selectedExtras || []).map((e) => e.name).join(", ");
 
-    let extras = [];
-    for (i in item.selectedExtras) {
-      extras[i] = item.selectedExtras[i].name;
-    }
-    extras.join(",");
-
-    document.getElementById("cart-items").innerHTML += `
+    container.innerHTML += `
         <article class="cart-item" data-item-id="${item.id}">
         <div class="cart-item__image-box">
             <img
