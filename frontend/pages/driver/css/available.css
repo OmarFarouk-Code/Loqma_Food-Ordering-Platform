@@ -1,6 +1,7 @@
 /* Available orders */
 .order-list{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
 .order{padding:18px 20px}
+.order:hover{transform:translateY(-2px);box-shadow:0 12px 28px -14px rgba(32,29,29,.3);border-color:#e2dcd9}
 .order-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
 .order-no{font-size:12px;color:var(--muted);font-weight:600}
 .order-name{font-size:18px;font-weight:800;letter-spacing:-.01em;margin-top:2px}

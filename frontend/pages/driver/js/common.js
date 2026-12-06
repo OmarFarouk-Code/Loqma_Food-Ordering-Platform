@@ -24,6 +24,7 @@
           ? "http://localhost:8080"
           : "";
       })(),
+      loginUrl: "../auth/login.html", // where logout sends the driver
       driverShare: 0.6, // driver keeps 60% of the delivery fee
       // The notifications controller was not in driver.zip, so these are assumptions.
       // Change paths/methods here to match your real controller.
@@ -77,6 +78,8 @@
     utensils:
       '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    logout:
+      '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
     wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/>',
   };
   function icon(name, cls) {
@@ -242,7 +245,9 @@
       const dlg = document.createElement("dialog");
       dlg.className = "modal";
       dlg.innerHTML =
-        '<div class="modal-body"><h3>' +
+        '<div class="modal-body">' +
+        (opts.icon ? '<div class="modal-ico">' + icon(opts.icon) + "</div>" : "") +
+        "<h3>" +
         esc(opts.title) +
         "</h3><p>" +
         esc(opts.text || "") +
@@ -250,7 +255,9 @@
         '<div class="modal-actions"><button class="btn ghost" data-r="0">' +
         esc(opts.cancel || "Cancel") +
         "</button>" +
-        '<button class="btn primary" data-r="1">' +
+        '<button class="btn ' +
+        (opts.danger ? "danger" : "primary") +
+        '" data-r="1">' +
         esc(opts.confirm || "Confirm") +
         "</button></div>";
       document.body.appendChild(dlg);
@@ -427,14 +434,117 @@
     }
   }
 
-  async function initShell() {
-    hydrateIcons();
-    const name =
+
+  /* ---------------- Profile menu + logout ---------------- */
+  const SESSION_KEYS = [
+    "loqma_token", "token", "accessToken", "jwt",
+    "loqma_role", "loqma_id", "loqma_name", "userName", "name",
+  ];
+  function driverName() {
+    return (
+      localStorage.getItem("loqma_name") ||
       localStorage.getItem("userName") ||
       localStorage.getItem("name") ||
-      "Driver";
-    const nameEl = document.getElementById("driverName");
-    if (nameEl) nameEl.textContent = name;
+      "Driver"
+    );
+  }
+  function paintMenuStatus() {
+    const el = document.getElementById("menuStatus");
+    if (!el) return;
+    el.classList.toggle("on", state.online);
+    el.querySelector("span").textContent = state.online ? "Online" : "Offline";
+  }
+  async function logout() {
+    const ok = await confirmDialog({
+      title: "Log out?",
+      text: state.hasActive
+        ? "You still have an active delivery. You can log back in any time to continue it."
+        : "You will stop receiving new orders until you sign in again.",
+      confirm: "Log out",
+      icon: "logout",
+      danger: true,
+    });
+    if (!ok) return;
+    const btn = document.getElementById("logoutBtn");
+    if (btn) btn.disabled = true;
+    // Best effort: go offline so customers/orders are not routed to a signed-out driver.
+    if (state.online && !state.hasActive) {
+      try {
+        await Promise.race([
+          api("/api/driver/availability", { method: "PUT", body: { online: false } }),
+          new Promise(function (_, rej) { setTimeout(rej, 2500); }),
+        ]);
+      } catch (e) { /* never block logout on this */ }
+    }
+    SESSION_KEYS.forEach(function (k) { localStorage.removeItem(k); });
+    sessionStorage.removeItem("loqma_review_token");
+    window.location.replace(CONFIG.loginUrl);
+  }
+  function buildProfileMenu() {
+    const who = document.querySelector(".who");
+    if (!who) return;
+    const name = driverName();
+    who.innerHTML =
+      '<button class="who-btn" id="profileBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profileMenu">' +
+      '<span class="avatar" id="avatarMini"></span>' +
+      '<span class="name" id="driverName"></span>' +
+      icon("chevron-down", "caret") +
+      "</button>" +
+      '<div class="menu" id="profileMenu" role="menu" aria-label="Account" hidden>' +
+      '<div class="menu-head"><span class="avatar lg" id="avatarLg"></span><div>' +
+      '<b id="menuName"></b><small>Delivery driver</small>' +
+      '<span class="menu-status" id="menuStatus"><i></i><span>Offline</span></span>' +
+      "</div></div>" +
+      '<div class="menu-list">' +
+      '<a class="menu-item" role="menuitem" href="earnings.html">' + icon("wallet") + "<span>Earnings</span></a>" +
+      '<a class="menu-item" role="menuitem" href="notifications.html">' + icon("bell") + "<span>Notifications</span></a>" +
+      '<div class="menu-sep" role="separator"></div>' +
+      '<button class="menu-item danger" role="menuitem" type="button" id="logoutBtn">' + icon("logout") + "<span>Log out</span></button>" +
+      "</div></div>";
+    const initial = name.trim().charAt(0) || "D";
+    document.getElementById("driverName").textContent = name;
+    document.getElementById("menuName").textContent = name;
+    document.getElementById("avatarMini").textContent = initial;
+    document.getElementById("avatarLg").textContent = initial;
+
+    const btn = document.getElementById("profileBtn");
+    const menu = document.getElementById("profileMenu");
+    function open(v) {
+      menu.hidden = !v;
+      btn.setAttribute("aria-expanded", String(v));
+      if (v) paintMenuStatus();
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      open(menu.hidden);
+    });
+    document.addEventListener("click", function (e) {
+      if (!menu.hidden && !who.contains(e.target)) open(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !menu.hidden) {
+        open(false);
+        btn.focus();
+      }
+    });
+    menu.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const items = Array.prototype.slice.call(menu.querySelectorAll(".menu-item"));
+      const i = items.indexOf(document.activeElement);
+      const n = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+      items[n].focus();
+    });
+    document.getElementById("logoutBtn").addEventListener("click", function () {
+      open(false);
+      logout();
+    });
+    document.addEventListener("loqma:state", paintMenuStatus);
+  }
+
+  async function initShell() {
+    buildProfileMenu();
+    hydrateIcons();
     const sw = document.getElementById("onlineSwitch");
     if (sw) sw.addEventListener("click", toggleOnline);
 
@@ -492,6 +602,7 @@
     toast: toast,
     confirm: confirmDialog,
     poll: poll,
+    logout: logout,
   };
 
   if (document.readyState === "loading")

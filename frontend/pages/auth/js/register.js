@@ -69,13 +69,20 @@ const PASSWORD_RULES = {
 
 /* ---------- helpers ---------- */
 const REQUEST_TIMEOUT_MS = 15000;
+// Registering with a logo / cover image makes the server upload them to Cloudinary first,
+// which can take much longer than a plain JSON request. If the browser gave up at 15s the
+// account would still be created and a retry would fail with "email already in use".
+const UPLOAD_TIMEOUT_MS = 90000;
 
 // POST to the backend, giving up after 15s so the button never spins forever.
 // A plain object is sent as JSON; a FormData is sent as multipart (the browser sets the boundary).
 async function postRequest(path, body) {
   const isForm = body instanceof FormData;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(
+    () => ctrl.abort(),
+    isForm ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS,
+  );
   try {
     return await fetch(API_BASE_URL + path, {
       method: "POST",
@@ -93,6 +100,23 @@ async function serverMessage(res) {
     return (await res.json()).message || "";
   } catch (_) {
     return "";
+  }
+}
+
+// Drivers and owners wait for an admin. Log in once with the details they just typed:
+// the 403 answer carries a short-lived review token, which pending.html uses to show the
+// status and the "Try again" button. Returns true when we redirected.
+async function openPendingPage(email, password) {
+  try {
+    const res = await postRequest("/api/auth/login", { email, password });
+    if (res.status !== 403) return false;
+    const body = await res.json();
+    if (!body.reviewToken) return false;
+    sessionStorage.setItem("loqma_review_token", body.reviewToken);
+    window.location.href = "pending.html";
+    return true;
+  } catch (_) {
+    return false; // fall back to the "Request submitted" message below
   }
 }
 
@@ -120,10 +144,14 @@ function setError(input, message) {
   err.textContent = message || "";
 }
 
-function setLoading(on) {
+function setLoading(on, uploading = false) {
   submitBtn.disabled = on;
   spinner.classList.toggle("d-none", !on);
-  btnText.textContent = on ? "Creating account..." : "Create account";
+  btnText.textContent = on
+    ? uploading
+      ? "Uploading images..."
+      : "Creating account..."
+    : "Create account";
 }
 
 /* ---------- show / hide password ---------- */
@@ -620,7 +648,7 @@ form.addEventListener("submit", async (e) => {
   }
 
   let done = false;
-  setLoading(true);
+  setLoading(true, body instanceof FormData);
   try {
     // The 201 body is plain text, so we never call res.json() on success.
     const res = await postRequest("/api/auth/register", body);
@@ -640,15 +668,41 @@ form.addEventListener("submit", async (e) => {
         showNotice(
           "success",
           "Request submitted",
-          "Your registration is waiting for admin approval. You can log in once an admin has accepted it.",
+          "Taking you to your review status...",
         );
         window.scrollTo({ top: 0, behavior: "smooth" });
+        const moved = await openPendingPage(payload.email, payload.password);
+        if (!moved) {
+          showNotice(
+            "success",
+            "Request submitted",
+            "Your registration is waiting for admin approval. Log in to see where it stands.",
+          );
+        }
       }
       return;
     }
 
     const msg = await serverMessage(res);
-    if (res.status === 409) {
+    if (res.status === 413) {
+      showNotice(
+        "error",
+        "Images too large",
+        "Your images are too big to upload. Use a logo up to 2 MB and a cover up to 5 MB.",
+      );
+    } else if (res.status === 503) {
+      showNotice(
+        "error",
+        "Image upload unavailable",
+        "We couldn't upload your images right now. Try again in a moment, or remove the images and add them later.",
+      );
+    } else if (res.status === 500 && body instanceof FormData) {
+      showNotice(
+        "error",
+        "Image upload failed",
+        "Something went wrong while uploading your images. Try again, or remove the images and register without them.",
+      );
+    } else if (res.status === 409) {
       const m = msg.toLowerCase();
       const target = m.includes("national")
         ? [nationalIdInput, "This national ID is already registered."]
