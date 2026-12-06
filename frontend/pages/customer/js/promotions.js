@@ -400,36 +400,14 @@ function dealCard(d) {
 /* ───────────────────────────── header (optional extras) ───────────────────────────── */
 
 async function loadHeader() {
-  // Render nav user area (login/logout chip)
-  if (typeof Auth !== "undefined") {
-    Auth.renderPromoHeaderUserArea({
-      loginUrl:    "../../../pages/auth/login.html",
-      registerUrl: "../../../pages/auth/register.html",
-    });
-  }
-
   if (localStorage.getItem("loqma_token")) {
     try {
       const me = await api.get(PROMO.endpoints.me);
       if (me?.name) {
-        setText("user-name", me.name);
-        // Also keep name in storage for other pages
         localStorage.setItem("loqma_name", me.name);
       }
     } catch {
       /* not logged in or token expired: keep what Auth rendered */
-    }
-  }
-  const cartId = localStorage.getItem("cartId");
-  if (cartId) {
-    try {
-      const cart = await api.get(PROMO.endpoints.cartReceipt(cartId));
-      const count = (cart.items || []).reduce((n, i) => n + (Number(i.quantity) || 0), 0);
-      const badge = document.getElementById("cart-badge");
-      badge.textContent = count;
-      badge.classList.toggle("d-none", count === 0);
-    } catch {
-      /* leave badge hidden */
     }
   }
 }

@@ -18,4 +18,6 @@ public class CartReceiptResponse {
     private Double totalPrice;
     private Double minimumOrderAmount;
     private Integer itemCount;
+    private Integer pointsToEarn;   // 1 point per EGP 10 of subtotal
+    private Double taxRate;          // e.g. 0.14, so the UI can explain the tax line
 }

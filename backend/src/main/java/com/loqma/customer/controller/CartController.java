@@ -74,6 +74,12 @@ public class CartController {
         cartService.updateQuantity(cartItemId, quantity);
     }
 
+    @DeleteMapping("/{cartId}/items")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearCart(@PathVariable String cartId) {
+        cartService.clearCart(cartId);
+    }
+
     @DeleteMapping("/{cartItemId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeCartItem(@PathVariable String cartItemId) {
