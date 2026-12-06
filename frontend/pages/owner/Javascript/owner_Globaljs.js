@@ -1,26 +1,52 @@
-const GLOBAL_HOURS_API = "http://localhost:8080/api/owner/operating-hours";
-const GLOBAL_RESTAURANT_API = "http://localhost:8080/api/owner/restaurant";
+const API_BASE_URL = "http://localhost:8080";
+const LOGIN_PAGE_URL = "../../auth/login.html";
+
+const GLOBAL_HOURS_API = `${API_BASE_URL}/api/owner/operating-hours`;
+const GLOBAL_RESTAURANT_API = `${API_BASE_URL}/api/owner/restaurant`;
 const STORE_STATUS_STORAGE_KEY = "loqma_store_open";
 const OWNER_NAME_STORAGE_KEY = "loqma_owner_name";
 const BRANCH_NAME_STORAGE_KEY = "loqma_branch_name";
 
+(function enforceOwnerAuth() {
+  const token = localStorage.getItem("loqma_token");
+  const role = localStorage.getItem("loqma_role");
+
+  if (!token || role !== "RESTAURANT_OWNER") {
+    localStorage.removeItem("loqma_token");
+    localStorage.removeItem("loqma_role");
+    localStorage.removeItem("loqma_id");
+    localStorage.removeItem("loqma_name");
+    window.location.replace(`${LOGIN_PAGE_URL}?reason=login-required`);
+  }
+})();
+
 function getGlobalHeaders(isJson = true) {
-  const headers = {
-    Accept: "application/json",
-  };
+  const headers = { Accept: "application/json" };
   if (isJson) {
     headers["Content-Type"] = "application/json";
   }
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("loqma_token");
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
   return headers;
 }
 
+function logoutOwner() {
+  localStorage.removeItem("loqma_token");
+  localStorage.removeItem("loqma_role");
+  localStorage.removeItem("loqma_id");
+  localStorage.removeItem("loqma_name");
+  localStorage.removeItem(OWNER_NAME_STORAGE_KEY);
+  localStorage.removeItem(BRANCH_NAME_STORAGE_KEY);
+  localStorage.removeItem(STORE_STATUS_STORAGE_KEY);
+  window.location.replace(LOGIN_PAGE_URL);
+}
+
 function applyGlobalNavbarProfile(ownerName, branchName) {
   if (ownerName) {
     localStorage.setItem(OWNER_NAME_STORAGE_KEY, ownerName);
+    localStorage.setItem("loqma_name", ownerName);
     document
       .querySelectorAll("#navbarOwnerName, .username .fs-6")
       .forEach((el) => {
@@ -36,7 +62,9 @@ function applyGlobalNavbarProfile(ownerName, branchName) {
 }
 
 async function loadGlobalOwnerProfile() {
-  const cachedOwner = localStorage.getItem(OWNER_NAME_STORAGE_KEY);
+  const cachedOwner =
+    localStorage.getItem(OWNER_NAME_STORAGE_KEY) ||
+    localStorage.getItem("loqma_name");
   const cachedBranch = localStorage.getItem(BRANCH_NAME_STORAGE_KEY);
   if (cachedOwner || cachedBranch) {
     applyGlobalNavbarProfile(cachedOwner, cachedBranch);
@@ -48,6 +76,11 @@ async function loadGlobalOwnerProfile() {
       headers: getGlobalHeaders(),
       cache: "no-store",
     });
+
+    if (response.status === 401 || response.status === 403) {
+      logoutOwner();
+      return;
+    }
     if (!response.ok) return;
 
     const data = await response.json();

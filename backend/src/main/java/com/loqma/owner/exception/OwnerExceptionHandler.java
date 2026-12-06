@@ -47,4 +47,9 @@ public class OwnerExceptionHandler {
     private ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(Map.of("message", message));
     }
+
+        @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<Map<String, String>> stateConflict(ConflictException ex) {
+        return body(HttpStatus.CONFLICT, ex.getMessage());
+    }
 }

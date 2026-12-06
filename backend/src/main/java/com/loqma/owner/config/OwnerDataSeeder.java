@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /** Creates one test owner, one restaurant and a few menu items. Runs once (skips if already there). */
+@org.springframework.core.annotation.Order(1)
 @Component
 @RequiredArgsConstructor
 public class OwnerDataSeeder implements CommandLineRunner {
