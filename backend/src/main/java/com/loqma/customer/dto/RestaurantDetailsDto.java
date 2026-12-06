@@ -24,4 +24,5 @@ public class RestaurantDetailsDto {
     private Integer deliveryTimeMinutes; 
     private Boolean isFavorite;
     private Boolean hasDeals;
+    private Boolean isInDeliveryRange;
 }

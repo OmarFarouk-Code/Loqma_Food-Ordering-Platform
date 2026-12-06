@@ -21,13 +21,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     loadRestaurantDetails(restaurantId);
-    loadMenuItems(restaurantId);
+    loadMenuItems(restaurantId).then(applyOutOfRangeState);
     loadReviews(restaurantId);
     updateDataFromCart();
     watchButtons();
+    window.addEventListener("loqma:addresses-changed", () => loadRestaurantDetails(restaurantId));
 });
 
 let cart;
+let isOutOfRange = false;
 const baseUrl = "http://localhost:8080";
 const restaurantURL = `${baseUrl}/api/customer/restaurants`;
 const menuURL = `${baseUrl}/api/restaurants`;
@@ -66,16 +68,36 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
+function applyOutOfRangeState() {
+    const banner = document.getElementById("out-of-range-banner");
+    if (banner) {
+        banner.classList.toggle("d-none", !isOutOfRange);
+        banner.classList.toggle("d-flex", isOutOfRange);
+    }
+    document.querySelectorAll('.menu-card__add, [data-cart-action="add"], [data-cart-action="increment"]').forEach((btn) => {
+        btn.disabled = isOutOfRange;
+        btn.title = isOutOfRange ? "Outside delivery range" : "";
+        btn.style.opacity = isOutOfRange ? "0.45" : "";
+        btn.style.cursor = isOutOfRange ? "not-allowed" : "";
+    });
+}
+
 async function loadRestaurantDetails(restaurantId) {
     try {
+        const coords = window.LoqmaCustomerLocation
+            ? await window.LoqmaCustomerLocation.getCoords()
+            : null;
+        const qs = coords ? `?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}` : "";
         const response = await fetch(
-            `${restaurantURL}/${encodeURIComponent(restaurantId)}`,
+            `${restaurantURL}/${encodeURIComponent(restaurantId)}${qs}`,
         );
         if (!response.ok) {
             throw new Error(`${response.status} ${response.statusText}`);
         }
 
         const restaurant = await response.json();
+        isOutOfRange = restaurant.isInDeliveryRange === false;
+        applyOutOfRangeState();
         const name = restaurant.name || "Restaurant";
         document.title = `${name} - Loqma`;
 
@@ -297,16 +319,12 @@ async function getCart() {
 }
 
 function updateCartItemCount() {
-    const cartBadge = document.getElementById("cart-badge");
     const cartBarCount = document.getElementById("cart-bar-count");
-    if (cart.itemCount) {
-        cartBadge.innerText = cart.itemCount;
-        cartBadge.className = 'icon-button__badge';
-        cartBarCount.innerText = cart.itemCount;
-    } else {
-        cartBadge.innerText = "";
-        cartBadge.className = "";
-        cartBarCount.innerText = "0";
+    if (cartBarCount) {
+        cartBarCount.innerText = cart.itemCount ? cart.itemCount : "0";
+    }
+    if (window.LoqmaNavbar && window.LoqmaNavbar.refreshCartBadge) {
+        window.LoqmaNavbar.refreshCartBadge();
     }
 }
 
@@ -318,6 +336,7 @@ async function updateDataFromCart(){
     await getCart();
     updateCartItemCount();
     updateCartPrice();
+    applyOutOfRangeState();
     updateMenuItemControls();
 }
 

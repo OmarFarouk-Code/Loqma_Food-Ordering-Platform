@@ -52,6 +52,18 @@ public class CustomerRestaurantDetailsService {
                         r.getGpsLocation(), r.getPrepTime(), lat, lng))
                 .isFavorite(isFavorite)
                 .hasDeals(hasDeals)
+                .isInDeliveryRange(computeInRange(r, lat, lng))
                 .build();
+    }
+
+    private Boolean computeInRange(Restaurant r, Double lat, Double lng) {
+        if (lat == null || lng == null || r.getMaxDeliveryDistance() == null) {
+            return null;
+        }
+        Double km = deliveryTimeCalculator.roadDistanceKm(r.getGpsLocation(), lat + "," + lng);
+        if (km == null) {
+            return null;
+        }
+        return km <= r.getMaxDeliveryDistance();
     }
 }

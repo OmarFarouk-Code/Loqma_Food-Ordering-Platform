@@ -2,7 +2,12 @@ package com.loqma.customer.service;
 
 import com.loqma.common.enums.OrderStatus;
 import com.loqma.common.enums.PaymentStatus;
+import com.loqma.common.enums.TransactionType;
 import com.loqma.customer.dto.CancelOrderResponse;
+import com.loqma.customer.entity.RewardAccount;
+import com.loqma.customer.entity.RewardTransaction;
+import com.loqma.customer.repository.CustomerRewardAccountRepository;
+import com.loqma.customer.repository.CustomerRewardTransactionRepository;
 import com.loqma.order.entity.Order;
 import com.loqma.order.entity.Payment;
 import com.loqma.order.repository.OrderRepository;
@@ -24,6 +29,8 @@ public class CustomerOrderCancelService {
     private final OrderStatusService orderStatusService;
     private final NotificationService notificationService;
     private final CurrentCustomerProvider currentCustomer;
+    private final CustomerRewardAccountRepository rewardAccountRepository;
+    private final CustomerRewardTransactionRepository rewardTransactionRepository;
 
     @Transactional
     public CancelOrderResponse cancel(String orderId, String reason) {
@@ -64,6 +71,28 @@ public class CustomerOrderCancelService {
         }
 
         Order saved = orderRepository.save(updated);
+
+        Integer redeemed = saved.getPointsRedeemed();
+        if (redeemed != null && redeemed > 0) {
+            RewardAccount account = rewardAccountRepository.findByCustomerIdForUpdate(customerId).orElse(null);
+            if (account != null) {
+                int newBalance = (account.getBalance() == null ? 0 : account.getBalance()) + redeemed;
+                account.setBalance(newBalance);
+                account.setEgpValue(Math.round(newBalance * CustomerRewardsService.EGP_PER_POINT * 100.0) / 100.0);
+                rewardAccountRepository.save(account);
+
+                rewardTransactionRepository.save(RewardTransaction.builder()
+                        .account(account)
+                        .order(saved)
+                        .orderNumber(saved.getOrderNumber())
+                        .restaurantName(saved.getRestaurant() != null ? saved.getRestaurant().getName() : null)
+                        .date(LocalDateTime.now())
+                        .pointsChange(redeemed)
+                        .type(TransactionType.ADJUSTMENT)
+                        .build());
+            }
+        }
+
         notificationService.notifyStatusChange(saved, OrderStatus.CANCELLED);
 
         return CancelOrderResponse.builder()

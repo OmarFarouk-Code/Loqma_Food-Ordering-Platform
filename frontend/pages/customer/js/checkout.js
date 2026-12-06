@@ -17,8 +17,15 @@
   let listModal;
   let addressModal;
   let returnToAddressList = false;
-  let previewTimer;
   let previewVersion = 0;
+  let appliedCouponCode;
+  let selectedRewardOption = null;
+  let rewardsBalance = 0;
+
+  const REWARD_OPTIONS = [
+    { id: "DISCOUNT_10", points: 100, icon: "payments", label: "EGP 10 discount" },
+    { id: "FREE_DELIVERY", points: 150, icon: "two_wheeler", label: "Free delivery" },
+  ];
 
   const formatMoney = (value) => `EGP ${currencyFormatter.format(Number(value) || 0)}`;
   const getToken = () =>
@@ -74,6 +81,19 @@
     const element = document.getElementById("address-form-error");
     element.textContent = message;
     element.classList.toggle("d-none", !message);
+  }
+
+  function setCouponFeedback(message = "", type = "") {
+    const el = document.getElementById("coupon-feedback");
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove("d-none", "checkout-coupon-feedback--success", "checkout-coupon-feedback--error");
+    if (!message) {
+      el.classList.add("d-none");
+      return;
+    }
+    if (type === "success") el.classList.add("checkout-coupon-feedback--success");
+    else if (type === "error") el.classList.add("checkout-coupon-feedback--error");
   }
 
   function updateCartBadge(itemCount) {
@@ -135,7 +155,7 @@
 
   function renderTotals(totals) {
     setText("subtotal", formatMoney(totals.subtotal));
-    setText("delivery-fee", formatMoney(totals.deliveryFee));
+    setText("delivery-fee", totals.freeDelivery ? "Free" : formatMoney(totals.deliveryFee));
     setText("service-fee", formatMoney(totals.serviceFee));
     setText("tax", formatMoney(totals.tax));
     setText("total", formatMoney(totals.total ?? totals.totalPrice));
@@ -143,6 +163,12 @@
     const discount = Number(totals.discount) || 0;
     document.getElementById("discount-row").classList.toggle("d-none", discount <= 0);
     setText("discount", discount > 0 ? `-${formatMoney(discount)}` : "");
+    const pointsDiscount = Number(totals.pointsDiscount) || 0;
+    const pointsRow = document.getElementById("points-discount-row");
+    if (pointsRow) {
+      pointsRow.classList.toggle("d-none", pointsDiscount <= 0);
+      setText("points-discount", pointsDiscount > 0 ? `-${formatMoney(pointsDiscount)}` : "");
+    }
   }
 
   function formatAddressLine(address) {
@@ -389,8 +415,10 @@
         button.className = "checkout-coupon";
         button.textContent = `${coupon.code} · ${formatMoney(coupon.discountAmount)} off`;
         button.addEventListener("click", () => {
-          document.getElementById("coupon-code").value = coupon.code || "";
-          previewCheckout();
+          const code = coupon.code || "";
+          document.getElementById("coupon-code").value = code;
+          appliedCouponCode = code;
+          previewCheckout({ couponOverride: code, fromCouponAction: true });
         });
         list.append(button);
       });
@@ -400,20 +428,52 @@
     }
   }
 
+  function renderRewardOptions() {
+    const container = document.getElementById("rewards-options");
+    if (!container) return;
+    container.replaceChildren();
+    REWARD_OPTIONS.forEach((opt) => {
+      const isSelected = selectedRewardOption === opt.id;
+      const canAfford = rewardsBalance >= opt.points;
+      const row = document.createElement("div");
+      row.className = `checkout-reward-option${isSelected ? " checkout-reward-option--active" : ""}${!canAfford && !isSelected ? " checkout-reward-option--disabled" : ""}`;
+      row.innerHTML = `
+        <div class="checkout-reward-option__info">
+          <span class="material-symbols-outlined icon-20" aria-hidden="true">${escapeHtml(opt.icon)}</span>
+          <div>
+            <div class="checkout-strong">${escapeHtml(opt.label)}</div>
+            <div class="checkout-muted">${opt.points} points</div>
+          </div>
+        </div>
+        <button type="button" class="checkout-reward-option__btn" ${!canAfford && !isSelected ? "disabled" : ""}>
+          ${isSelected ? "Remove" : "Use"}
+        </button>
+      `;
+      row.querySelector("button").addEventListener("click", () => {
+        selectedRewardOption = isSelected ? null : opt.id;
+        renderRewardOptions();
+        previewCheckout();
+      });
+      container.append(row);
+    });
+  }
+
   async function loadRewards() {
     try {
       const rewards = await request("/api/customer/rewards");
+      rewardsBalance = Number(rewards.balance) || 0;
       setText(
         "rewards-line",
-        `${Number(rewards.balance) || 0} points · ${formatMoney(rewards.egpValue)} value`,
+        `${rewardsBalance} points · ${formatMoney(rewards.egpValue)} value`,
       );
+      renderRewardOptions();
     } catch (error) {
       setText("rewards-line", "Your rewards balance could not be loaded.");
       console.error("Could not load checkout rewards:", error);
     }
   }
 
-  function renderPreview(response) {
+  function renderPreview(response, options = {}) {
     if (restaurant) restaurant.name = response.restaurantName || restaurant.name;
     setText("summary-restaurant", restaurant?.name || "Your restaurant");
     renderSummaryItems(response.items || []);
@@ -425,29 +485,80 @@
     );
     const applied = Boolean(response.couponCode);
     document.getElementById("coupon-applied").classList.toggle("d-none", !applied);
-    setText("coupon-applied-text", applied ? `Applied: ${response.couponCode}` : "");
+    if (applied) {
+      appliedCouponCode = response.couponCode;
+      const input = document.getElementById("coupon-code");
+      if (input && document.activeElement !== input) input.value = response.couponCode;
+      const summaryText = `${response.couponCode} · −${formatMoney(response.discount)}`;
+      setText("coupon-applied-text", summaryText);
+      if (!options.preserveCouponFeedback) {
+        setCouponFeedback(summaryText, "success");
+      }
+    } else {
+      setText("coupon-applied-text", "");
+      if (!options.preserveCouponFeedback) {
+        setCouponFeedback("");
+      }
+    }
   }
 
-  async function previewCheckout() {
+  async function previewCheckout(options = {}) {
     const version = ++previewVersion;
     showCheckoutError();
+    const requestedCoupon =
+      options.couponOverride !== undefined
+        ? options.couponOverride
+        : appliedCouponCode !== undefined
+          ? appliedCouponCode
+          : null;
+    if (options.fromCouponAction) setCouponFeedback("");
+
     try {
       const response = await request("/api/customer/checkout/preview", {
         method: "POST",
         body: {
           addressId: selectedAddressId,
-          couponCode: document.getElementById("coupon-code").value.trim() || null,
+          couponCode: requestedCoupon,
+          rewardOption: selectedRewardOption,
         },
       });
       if (version === previewVersion) renderPreview(response);
     } catch (error) {
-      if (version === previewVersion) showCheckoutError(error.message);
+      if (version !== previewVersion) return;
+      if (requestedCoupon) {
+        try {
+          const baseResponse = await request("/api/customer/checkout/preview", {
+            method: "POST",
+            body: {
+              addressId: selectedAddressId,
+              couponCode: "",
+              rewardOption: selectedRewardOption,
+            },
+          });
+          if (version !== previewVersion) return;
+          appliedCouponCode = "";
+          renderPreview(baseResponse, { preserveCouponFeedback: true });
+          setCouponFeedback(error.message, "error");
+          return;
+        } catch (baseError) {
+          if (version === previewVersion) showCheckoutError(baseError.message);
+          return;
+        }
+      }
+      showCheckoutError(error.message);
     }
   }
 
-  function schedulePreview() {
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(previewCheckout, 350);
+  function applyCoupon() {
+    const code = document.getElementById("coupon-code").value.trim();
+    if (!code) {
+      appliedCouponCode = "";
+      setCouponFeedback("Enter a promo code first.", "error");
+      previewCheckout({ preserveCouponFeedback: true });
+      return;
+    }
+    appliedCouponCode = code;
+    previewCheckout({ couponOverride: code, fromCouponAction: true });
   }
 
   function setPaymentFields() {
@@ -506,7 +617,8 @@
         ? "Call on arrival"
         : "Leave at door",
       options: document.getElementById("instrDoor").checked ? ["CONTACTLESS"] : [],
-      couponCode: document.getElementById("coupon-code").value.trim() || null,
+      couponCode: appliedCouponCode !== undefined ? appliedCouponCode : (document.getElementById("coupon-code").value.trim() || null),
+      rewardOption: selectedRewardOption,
     };
     if (paymentMethod === "CARD") {
       payload.cardNumber = document.getElementById("cardNo").value.trim();
@@ -629,13 +741,19 @@
         if (saveButton) saveButton.disabled = false;
       }
     });
-    document.getElementById("apply-coupon").addEventListener("click", previewCheckout);
+    document.getElementById("apply-coupon").addEventListener("click", applyCoupon);
     document.getElementById("remove-coupon").addEventListener("click", () => {
+      appliedCouponCode = "";
       document.getElementById("coupon-code").value = "";
+      setCouponFeedback("");
       previewCheckout();
     });
-    document.getElementById("coupon-code").addEventListener("input", schedulePreview);
-    document.getElementById("coupon-code").addEventListener("change", previewCheckout);
+    document.getElementById("coupon-code").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        applyCoupon();
+      }
+    });
     document.querySelectorAll('input[name="pay"]').forEach((input) =>
       input.addEventListener("change", setPaymentFields),
     );

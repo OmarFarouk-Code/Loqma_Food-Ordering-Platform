@@ -205,13 +205,8 @@ function loadReceipt() {
 }
 
 function updateCartBadge() {
-  const cartBadge = document.getElementById("cart-badge");
-  if (cart.itemCount) {
-    cartBadge.innerText = cart.itemCount;
-    cartBadge.className = "icon-button__badge";
-  } else {
-    cartBadge.innerText = "";
-    cartBadge.className = "";
+  if (window.LoqmaNavbar && window.LoqmaNavbar.refreshCartBadge) {
+    window.LoqmaNavbar.refreshCartBadge();
   }
 }
 

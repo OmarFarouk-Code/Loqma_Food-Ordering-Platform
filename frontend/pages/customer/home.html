@@ -25,69 +25,12 @@
     />
 
     <!-- Loqma styles -->
+    <link href="css/navbar.css" rel="stylesheet" />
     <link href="css/home.css" rel="stylesheet" />
   </head>
 
   <body>
-    <!-- HEADERRRRR -->
-    <header class="site-header">
-      <div
-        class="page-container site-header__inner d-flex align-items-center justify-content-between"
-      >
-        <!-- Logo + main navigation -->
-        <div class="site-header__left d-flex align-items-center flex-shrink-0">
-          <a class="brand-logo" href="#">Loqma</a>
-
-          <nav class="main-nav d-none d-md-flex align-items-center">
-            <a
-              class="main-nav__link main-nav__link--active"
-              aria-current="page"
-              href="#"
-              >Home</a
-            >
-            <a class="main-nav__link" href="orders.html">Orders</a>
-            <a class="main-nav__link" href="promotions.html">Promotions</a>
-          </nav>
-        </div>
-
-        <!-- Search -->
-        <div class="header-search d-none d-md-flex align-items-center">
-          <div class="header-search__box d-flex align-items-center">
-            <span class="material-symbols-outlined header-search__icon"
-              >search</span
-            >
-            <input
-              class="header-search__input"
-              type="text"
-              placeholder="Search restaurants or dishes"
-            />
-          </div>
-        </div>
-
-        <!-- Notifications, cart and user menu -->
-        <div class="header-actions d-flex align-items-center flex-shrink-0">
-          <button
-            type="button"
-            id="nav-address-btn"
-            class="nav-address-btn d-none"
-            aria-label="Manage delivery addresses"
-            aria-haspopup="dialog"
-          >
-            <span class="material-symbols-outlined icon-18">location_on</span>
-            <span class="nav-address-btn__text" id="nav-address-label">Addresses</span>
-            <span class="material-symbols-outlined icon-18">expand_more</span>
-          </button>
-
-          <a href="cart.html" class="icon-button" id="cart-icon" aria-label="Shopping Cart">
-            <span class="material-symbols-outlined icon-24">shopping_bag</span>
-            <span class="icon-button__badge" id="cart-badge"></span>
-          </a>
-
-          <!-- Dynamic: logged-in user menu OR log in / register links -->
-          <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
-        </div>
-      </div>
-    </header>
+    <div id="site-header"></div>
 
     <!-- MAIN CONTENT -->
     <main class="page-content">
@@ -317,137 +260,17 @@
       </div>
     </footer>
 
-    <!-- Mobile bottom navigation -->
-    <nav class="bottom-nav d-md-none" aria-label="Primary">
-      <a href="home.html" class="bottom-nav__item active"><span class="material-symbols-outlined">home</span>Home</a>
-      <a href="orders.html" class="bottom-nav__item"><span class="material-symbols-outlined">shopping_bag</span>Orders</a>
-      <a href="promotions.html" class="bottom-nav__item"><span class="material-symbols-outlined">confirmation_number</span>Promotions</a>
-      <a href="/account" class="bottom-nav__item"><span class="material-symbols-outlined">person</span>Account</a>
-    </nav>
-
-    <!-- Saved Addresses List Modal -->
-    <div class="modal fade" id="addressesListModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="addressesListModalLabel" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content" style="border-radius: 16px; border: none;">
-          <div class="modal-header border-0 pb-2">
-            <h5 class="modal-title fw-bold" id="addressesListModalLabel">Delivery addresses</h5>
-            <div class="d-flex align-items-center gap-2 ms-auto">
-              <button type="button" class="address-btn-add" id="btn-add-address">+ Add address</button>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-          </div>
-          <div class="modal-body pt-2">
-            <div class="row g-3" id="addresses-grid"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Add / Edit Address Modal -->
-    <div class="modal fade" id="addressModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="addressModalLabel" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content" style="border-radius: 16px; border: none;">
-          <div class="modal-header border-0 pb-0">
-            <h5 class="modal-title fw-bold" id="addressModalLabel">Add Address</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <form id="address-form">
-            <div class="modal-body">
-              <div id="address-form-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
-              <input type="hidden" id="addr-id" />
-              <input type="hidden" id="addr-gps" />
-              <div class="row g-2 mb-3">
-                <div class="col-md-4">
-                  <label for="addr-label" class="form-label small fw-semibold">Label</label>
-                  <select id="addr-label" class="form-select" required>
-                    <option value="HOME">Home</option>
-                    <option value="WORK">Work</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                </div>
-                <div class="col-md-4">
-                  <label for="addr-area" class="form-label small fw-semibold">Area</label>
-                  <input type="text" id="addr-area" class="form-control" placeholder="e.g. Maadi" required />
-                </div>
-                <div class="col-md-4">
-                  <label for="addr-street" class="form-label small fw-semibold">Street</label>
-                  <input type="text" id="addr-street" class="form-control" placeholder="e.g. Road 9" required />
-                </div>
-              </div>
-              <div class="row g-2 mb-3">
-                <div class="col-4">
-                  <label for="addr-building" class="form-label small fw-semibold">Building</label>
-                  <input type="text" id="addr-building" class="form-control" placeholder="12" />
-                </div>
-                <div class="col-4">
-                  <label for="addr-floor" class="form-label small fw-semibold">Floor</label>
-                  <input type="text" id="addr-floor" class="form-control" placeholder="3" />
-                </div>
-                <div class="col-4">
-                  <label for="addr-apartment" class="form-label small fw-semibold">Apt</label>
-                  <input type="text" id="addr-apartment" class="form-control" placeholder="5" />
-                </div>
-              </div>
-
-              <!-- Map GPS Picker (same format as restaurant register form) -->
-              <div class="mb-3">
-                <label for="addr-loc-query" class="form-label small fw-semibold">Pin your location on the map</label>
-                <div class="loc-search mb-2">
-                  <input
-                    type="text"
-                    id="addr-loc-query"
-                    maxlength="255"
-                    class="form-control"
-                    placeholder="Search an address or landmark"
-                    autocomplete="off"
-                  />
-                  <button type="button" id="addr-loc-search-btn" class="address-card__action px-3">
-                    Search
-                  </button>
-                </div>
-                <button type="button" id="addr-use-location" class="loc-link-btn mb-2">
-                  <span class="material-symbols-outlined icon-18">my_location</span>
-                  Use my current location
-                </button>
-                <div
-                  id="addr-loc-map"
-                  class="loc-map"
-                  role="application"
-                  aria-label="Map. Tap to place your delivery pin."
-                ></div>
-                <div id="addr-loc-readout" class="loc-readout mt-1" aria-live="polite">
-                  No location selected yet. Search, use your current location, or tap the map.
-                </div>
-              </div>
-
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="addr-default" />
-                <label class="form-check-label small" for="addr-default">Set as default address</label>
-              </div>
-            </div>
-            <div class="modal-footer border-0 pt-0">
-              <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-              <button type="submit" class="btn btn-danger rounded-pill px-4">Save address</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+    <div id="site-bottom-nav"></div>
 
     <!-- Scripts -->
     <script src="js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="../../assets/js/config.js"></script>
     <script src="../../assets/js/auth.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/address-picker.js"></script>
+    <script src="js/customer-location.js"></script>
     <script src="js/restaurants.js"></script>
     <script src="js/home.js"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        Auth.renderHeaderUserArea({
-          loginUrl:    "../../pages/auth/login.html",
-          registerUrl: "../../pages/auth/register.html",
-        });
-      });
-    </script>
   </body>
 </html>

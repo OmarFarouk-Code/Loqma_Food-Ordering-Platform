@@ -13,43 +13,15 @@
 
   <!-- Bootstrap -->
   <link href="css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- Loqma styles -->
+  <link href="css/navbar.css" rel="stylesheet" />
   <link href="css/restaurant.css" rel="stylesheet" />
 </head>
 <body>
 
-  <!-- Desktop header (same markup as home page) -->
-  <header class="site-header">
-    <div class="site-header__inner page-container">
-      <div class="site-header__left">
-        <a href="home.html" class="brand-logo">Loqma</a>
-        <nav class="main-nav">
-          <a href="home.html" class="main-nav__link">Home</a>
-          <a href="orders.html" class="main-nav__link">Orders</a>
-          <a href="promotions.html" class="main-nav__link">Promotions</a>
-        </nav>
-      </div>
-      <form class="header-search" role="search" onsubmit="return false">
-        <label class="header-search__box">
-          <span class="material-symbols-outlined header-search__icon">search</span>
-          <input type="search" id="search-input" class="header-search__input" placeholder="Search restaurants or dishes">
-        </label>
-      </form>
-      <div class="header-actions">
-        <a href="notifications.html" class="icon-button" aria-label="Notifications">
-          <span class="material-symbols-outlined icon-24">notifications</span>
-          <span class="icon-button__badge" id="notification-badge">3</span>
-        </a>
-        <a href="cart.html" class="icon-button" id="cart-icon" aria-label="Cart">
-          <span class="material-symbols-outlined icon-24">shopping_bag</span>
-          <span class="icon-button__badge" id="cart-badge"></span>
-        </a>
-        <!-- Dynamic user area -->
-        <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
-      </div>
-    </div>
-  </header>
+  <div id="site-header"></div>
 
   <!-- Mobile header + sub bar -->
   <header class="mobile-header">
@@ -71,6 +43,11 @@
 
   <main class="page-content restaurant-page">
     <div class="page-container">
+
+      <div id="out-of-range-banner" class="alert alert-warning d-none align-items-center gap-2 my-3" role="alert">
+        <span class="material-symbols-outlined">location_off</span>
+        <span>This restaurant is outside your default delivery address range. Change your address to order from here.</span>
+      </div>
 
       <!-- Cover + info -->
       <div class="cover"><img class="cover__image" id="restaurant-cover" alt=""></div>
@@ -159,18 +136,16 @@
     </div>
   </footer>
 
-  <!-- Mobile bottom navigation -->
-  <nav class="bottom-nav" aria-label="Primary">
-    <a href="/" class="bottom-nav__item"><span class="material-symbols-outlined icon-24">home</span>Home</a>
-    <a href="/orders" class="bottom-nav__item"><span class="material-symbols-outlined icon-24">shopping_bag</span>Orders</a>
-    <a href="/promotions" class="bottom-nav__item"><span class="material-symbols-outlined icon-24">confirmation_number</span>Promotions</a>
-    <a href="/account" class="bottom-nav__item"><span class="material-symbols-outlined icon-24">person</span>Account</a>
-  </nav>
+  <div id="site-bottom-nav"></div>
 
   <script src="../../assets/js/config.js"></script>
   <script src="../../assets/js/api.js"></script>
   <script src="../../assets/js/auth.js"></script>
   <script src="js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/navbar.js"></script>
+  <script src="js/address-picker.js"></script>
+  <script src="js/customer-location.js"></script>
   <script src="js/restaurant.js"></script>
 
   <!-- Replace-cart modal (shown when adding an item from a different restaurant) -->

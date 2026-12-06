@@ -19,4 +19,5 @@ public class CheckoutRequest {
     private String deliveryInstructions;  // defaults to the address instructions
     private List<String> options;         // NO_PLASTIC_CUTLERY, CONTACTLESS
     private String couponCode;            // optional, defaults to the cart's coupon
+    private String rewardOption;          // optional: "DISCOUNT_10" (100 pts) or "FREE_DELIVERY" (150 pts)
 }
