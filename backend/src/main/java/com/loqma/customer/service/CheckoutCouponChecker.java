@@ -1,5 +1,8 @@
 package com.loqma.customer.service;
 
+import com.loqma.admin.dto.CouponCheckResponse;
+import com.loqma.admin.dto.CouponCheckStatus;
+import com.loqma.admin.service.CouponService;
 import com.loqma.customer.repository.CheckoutCouponRepository;
 import com.loqma.order.entity.Coupon;
 import lombok.RequiredArgsConstructor;
@@ -7,32 +10,39 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 /**
- * TEMPORARY: replace with Team 2's coupon check (ADM-09) when it is ready.
- * Same rules as Coupon.isValid(): active, not expired, subtotal reaches the minimum order.
+ * Delegates coupon validation to Team 2's shared CouponService (ADM-09).
+ * Loads the Coupon entity after a valid check, so checkout can call
+ * incrementUsage() when the order is placed.
  */
 @Component
 @RequiredArgsConstructor
 public class CheckoutCouponChecker {
 
+    private final CouponService couponService;
     private final CheckoutCouponRepository couponRepository;
 
     public Coupon check(String code, double subtotal) {
-        Coupon coupon = couponRepository.findByCodeIgnoreCase(code.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Coupon code not found"));
+        BigDecimal subtotalBd = BigDecimal.valueOf(subtotal).setScale(2, RoundingMode.HALF_UP);
 
-        if (!Boolean.TRUE.equals(coupon.getIsActive())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This coupon is no longer active");
+        CouponCheckResponse response = couponService.check(code.trim(), subtotalBd);
+
+        if (!response.valid()) {
+            throw translate(response);
         }
-        if (coupon.isExpired()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This coupon has expired");
-        }
-        double min = coupon.getMinimumOrderAmount() == null ? 0.0 : coupon.getMinimumOrderAmount();
-        if (subtotal < min) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "This coupon needs a minimum order of EGP " + String.format("%.2f", min));
-        }
-        return coupon;
+
+        return couponRepository.findByCodeIgnoreCase(code.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Coupon was validated but not found in DB"));
+    }
+
+    private ResponseStatusException translate(CouponCheckResponse r) {
+        HttpStatus status = r.status() == CouponCheckStatus.INVALID_CODE
+                ? HttpStatus.BAD_REQUEST
+                : HttpStatus.CONFLICT;
+        return new ResponseStatusException(status, r.message());
     }
 }
