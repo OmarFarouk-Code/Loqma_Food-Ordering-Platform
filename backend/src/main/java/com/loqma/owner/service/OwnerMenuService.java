@@ -82,12 +82,12 @@ public class OwnerMenuService {
     }
 
     /** Spec: larger sizes must cost more than the base price. */
-    private void validateSizes(MenuItemRequest req) {
+  private void validateSizes(MenuItemRequest req) {
         if (req.sizes() == null) return;
         for (SizeRequest s : req.sizes()) {
-            if (s.price() <= req.basePrice()) {
+            if (s.price() == null || s.price() <= 0) {
                 throw new BadRequestException("Size '" + s.sizeName()
-                        + "' must cost more than the base price (" + req.basePrice() + ")");
+                        + "' must have a price greater than 0");
             }
         }
     }

@@ -10,7 +10,7 @@
   </head>
   <body class="bg-light">
     <nav
-      class="navbar sticky-top bg-white border-bottom px-4 py-0"
+      class="navbar sticky-top bg-white border-bottom px-3 px-md-4 py-0"
       style="height: 64px"
     >
       <ul class="nav align-items-center gap-2 gap-lg-4 w-100">
@@ -20,9 +20,11 @@
           >
         </li>
         <li class="nav-item">
-          <span class="nav-link branch-name text-dark p-0">Branch Name</span>
+          <span id="navbarBranchName" class="nav-link branch-name text-dark p-0"
+            >Branch Name</span
+          >
         </li>
-        <li class="nav-item">
+        <li class="nav-item ms-auto ms-md-0">
           <div
             id="storeStatusPill"
             class="status-pill d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill"
@@ -42,9 +44,11 @@
             </div>
           </div>
         </li>
-        <li class="nav-item ms-auto d-flex align-items-center gap-2">
+        <li class="nav-item ms-md-auto d-flex align-items-center gap-2">
           <div class="username d-none d-md-block text-end lh-sm">
-            <div class="fs-6 fw-medium text-dark">Username</div>
+            <div id="navbarOwnerName" class="fs-6 fw-medium text-dark">
+              Username
+            </div>
             <small class="text-secondary" style="font-size: 0.75rem"
               >Owner</small
             >
@@ -61,6 +65,7 @@
         </li>
       </ul>
     </nav>
+
     <aside
       class="position-fixed start-0 d-none d-md-block bg-white border-end px-3 py-4"
       style="top: 64px; height: calc(100vh - 64px); width: 92px"
@@ -70,9 +75,9 @@
       >
         <li class="nav-item">
           <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
+            class="nav-link text-dark fw-medium d-flex flex-column align-items-center gap-1 p-0"
             aria-current="page"
-            href="#"
+            href="Owner_Orders.html"
           >
             <i class="fa-solid fa-receipt fs-5"></i>
             <span class="small">Orders</span>
@@ -121,9 +126,9 @@
       <ul class="nav nav-pills nav-fill w-100 align-items-center">
         <li class="nav-item">
           <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
+            class="nav-link text-dark fw-medium d-flex flex-column align-items-center gap-1 py-1 px-0"
             aria-current="page"
-            href="#"
+            href="Owner_Orders.html"
           >
             <i class="fa-solid fa-receipt fs-6"></i>
             <span style="font-size: 0.75rem">Orders</span>
@@ -168,7 +173,262 @@
       </ul>
     </nav>
 
-    <main class="p-4" style="margin-left: 92px"></main>
+    <main class="ps-md-5 ms-md-5 py-3 py-md-4 px-3 px-md-4 pb-5 mb-5 mb-md-0">
+      <div class="container px-0 px-md-2 py-2" style="max-width: 680px">
+        <div
+          class="d-none d-md-flex align-items-center justify-content-between rounded-3 px-3 py-2 mb-4 text-secondary"
+          style="background-color: #f3f3f3; font-size: 0.8rem"
+        >
+          <div class="d-flex align-items-center gap-2">
+            <span
+              id="connectionDot"
+              class="rounded-circle d-inline-block"
+              style="width: 8px; height: 8px; background-color: #1e7e3e"
+            ></span>
+            <span id="connectionText"
+              >All systems online · Connected to live order feed</span
+            >
+          </div>
+          <div id="lastSyncedText">
+            <i class="fa-solid fa-rotate-right me-1"></i> Syncing...
+          </div>
+        </div>
+
+        <div class="d-flex align-items-end justify-content-between mb-3">
+          <div>
+            <div
+              class="d-md-none text-uppercase fw-semibold text-secondary mb-1"
+              style="font-size: 0.7rem; letter-spacing: 0.5px"
+            >
+              Kitchen Dispatch
+            </div>
+            <h1 class="h3 fw-bold text-dark mb-0">
+              <span class="d-none d-md-inline">Orders</span>
+              <span class="d-md-none">Incoming queue</span>
+            </h1>
+          </div>
+          <span
+            class="d-none d-md-inline small text-secondary"
+            id="activeOrdersCount"
+            >0 active orders</span
+          >
+          <span
+            class="d-md-none badge rounded-pill text-dark px-2 py-1 fw-medium"
+            style="background-color: #f3f3f3"
+          >
+            <span
+              class="rounded-circle me-1 d-inline-block"
+              style="width: 7px; height: 7px; background-color: #1e7e3e"
+            ></span>
+            Auto-refreshing
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-4 border-bottom mb-4">
+          <button
+            type="button"
+            class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab active"
+            data-tab="new"
+          >
+            New
+            <span
+              class="badge rounded-pill text-white ms-1"
+              style="background-color: #d91400"
+              id="badgeNew"
+              >0</span
+            >
+          </button>
+          <button
+            type="button"
+            class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab"
+            data-tab="in_progress"
+          >
+            In progress
+            <span
+              class="badge rounded-pill text-secondary ms-1"
+              style="background-color: #eeeeee"
+              id="badgeProgress"
+              >0</span
+            >
+          </button>
+          <button
+            type="button"
+            class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab"
+            data-tab="history"
+          >
+            History
+          </button>
+        </div>
+
+        <div id="ordersListContainer" class="d-flex flex-column gap-3">
+          <div class="text-center py-5 text-secondary">
+            <div
+              class="spinner-border spinner-border-sm mb-2"
+              style="color: #d91400"
+              role="status"
+            ></div>
+            <div class="small">Loading orders...</div>
+          </div>
+        </div>
+
+        <section id="kitchenTerminalSection" class="mt-5 d-none d-md-block">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <h2 class="h5 fw-bold text-dark mb-0">In Progress</h2>
+              <span
+                class="badge rounded-pill text-secondary fw-medium"
+                style="background-color: #eeeeee"
+                id="terminalCountBadge"
+                >0 orders</span
+              >
+            </div>
+            <span class="small text-secondary">Kitchen terminal view</span>
+          </div>
+          <div
+            id="kitchenTerminalContainer"
+            class="d-flex flex-column gap-3"
+          ></div>
+        </section>
+
+        <div
+          id="historyPagination"
+          class="d-none justify-content-between align-items-center mt-4 pt-2"
+        >
+          <button
+            class="btn rounded-pill px-3 py-1 fw-medium text-dark border-0 small"
+            style="background-color: #eeeeee"
+            id="prevPageBtn"
+            disabled
+          >
+            <i class="fa-solid fa-chevron-left me-1"></i> Previous
+          </button>
+          <span class="small text-secondary" id="pageIndicator">Page 1</span>
+          <button
+            class="btn rounded-pill px-3 py-1 fw-medium text-dark border-0 small"
+            style="background-color: #eeeeee"
+            id="nextPageBtn"
+            disabled
+          >
+            Next <i class="fa-solid fa-chevron-right ms-1"></i>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <div class="modal fade" id="declineModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold">
+              Decline Order
+              <span id="declineModalOrderId" style="color: #d91400"></span>
+            </h5>
+            <button
+              type="button"
+              class="btn-close shadow-none"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-secondary mb-3">
+              Select a reason to notify the customer:
+            </p>
+            <div class="d-flex flex-column gap-2 mb-3">
+              <label
+                class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2"
+              >
+                <input
+                  type="radio"
+                  name="declineReason"
+                  value="OUT_OF_STOCK"
+                  checked
+                />
+                <span>Item out of stock</span>
+              </label>
+              <label
+                class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2"
+              >
+                <input type="radio" name="declineReason" value="TOO_BUSY" />
+                <span>Kitchen too busy</span>
+              </label>
+              <label
+                class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2"
+              >
+                <input type="radio" name="declineReason" value="OTHER" />
+                <span>Other reason (requires note below)</span>
+              </label>
+            </div>
+            <textarea
+              id="declineNotesInput"
+              class="form-control rounded-4 shadow-none bg-light border-0 px-3 py-2"
+              rows="2"
+              placeholder="Optional note for customer..."
+            ></textarea>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button
+              type="button"
+              class="btn rounded-pill px-4 py-2 fw-medium text-dark border-0"
+              style="background-color: #eeeeee"
+              data-bs-dismiss="modal"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn rounded-pill px-4 py-2 fw-medium text-white border-0"
+              style="background-color: #d91400"
+              id="confirmDeclineBtn"
+            >
+              Confirm Decline
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="modal fade"
+      id="orderDetailsModal"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+          <div class="modal-header border-bottom">
+            <div>
+              <h5 class="modal-title fw-bold mb-0" id="detailOrderId"></h5>
+              <small class="text-secondary" id="detailOrderMeta"></small>
+            </div>
+            <button
+              type="button"
+              class="btn-close shadow-none"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body" id="orderDetailsBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="undoToast"
+      class="undo-toast bg-dark text-white px-4 py-2 rounded-pill shadow-lg d-flex align-items-center gap-3 small"
+    >
+      <div>
+        <i class="fa-solid fa-circle-check text-success me-1"></i>
+        <span id="undoToastText"></span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-link text-white fw-semibold p-0 text-decoration-underline"
+        id="undoReadyBtn"
+      >
+        Undo
+      </button>
+    </div>
 
     <script src="../Javascript/owner_Globaljs.js"></script>
     <script src="../Javascript/bootstrap.bundle.js"></script>
