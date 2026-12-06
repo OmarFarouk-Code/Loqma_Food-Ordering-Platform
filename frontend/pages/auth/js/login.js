@@ -6,7 +6,7 @@
 const ROLE_HOME = {
   CUSTOMER: "../customer/home.html",
   RESTAURANT_OWNER: "../owner/HTML/Owner_Menu.html",
-  DRIVER: "../driver/available-orders.html",
+  DRIVER: "../driver/available.html",
   ADMIN: "../admin/dashboard.html",
 };
 
