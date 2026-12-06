@@ -1,98 +1,161 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your cart – Loqma</title>
-  <!-- Fonts and icons (same as home and restaurant) -->
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap" rel="stylesheet" />
-  <link href="css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/cart.css">
-</head>
-<body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your cart – Loqma</title>
+    <!-- Fonts and icons (same as home and restaurant) -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="css/navbar.css" />
+    <link rel="stylesheet" href="css/cart.css" />
+  </head>
+  <body>
+    <div id="site-header"></div>
 
-  <div id="site-header"></div>
+    <!-- Mobile header -->
+    <header class="mobile-bar">
+      <a
+        href="javascript:history.back()"
+        class="back-button"
+        id="mobile-back-link"
+        aria-label="Back"
+      >
+        <span class="material-symbols-outlined icon-24">arrow_back</span>
+      </a>
+      <span class="mobile-bar__title">Your cart</span>
+    </header>
 
-  <!-- Mobile header -->
-  <header class="mobile-bar">
-    <a href="javascript:history.back()" class="back-button" id="mobile-back-link" aria-label="Back">
-      <span class="material-symbols-outlined icon-24">arrow_back</span>
-    </a>
-    <span class="mobile-bar__title">Your cart</span>
-  </header>
-
-  <main class="page-content">
-    <div class="page-container">
-      <div class="cart-page">
-
-        <div class="cart-page__header">
-          <a href="javascript:history.back()" class="back-button" id="back-link" aria-label="Back">
-            <span class="material-symbols-outlined icon-20">arrow_back</span>
-          </a>
-          <h1 class="cart-page__title">Your cart</h1>
-        </div>
-
-        <!-- Restaurant -->
-        <section class="cart-restaurant" id="cart-restaurant"></section>
-
-        <!-- Items: repeat <article class="cart-item"> per item, ids indexed 1, 2, … -->
-        <section id="cart-items" aria-label="Cart items"></section>
-
-        <!-- Minimum order -->
-        <section class="min-order-box" id="min-order-box"></section>
-
-        <!-- Order summary -->
-        <section class="order-summary">
-          <h2 class="order-summary__title">Order summary</h2>
-          <dl class="order-summary__list">
-            <div class="order-summary__row"><dt>Subtotal (<span id="items-count">0</span> items)</dt><dd id="subtotal">NA</dd></div>
-            <div class="order-summary__row"><dt>Delivery fee </dt><dd id="delivery-fee">NA</dd></div>
-            <div class="order-summary__row"><dt>Service fee <button type="button" class="info-button" id="service-fee-info" aria-label="About service fee"><span class="material-symbols-outlined icon-14">info</span></button></dt><dd id="service-fee">NA</dd></div>
-            <div class="order-summary__row"><dt>Tax <button type="button" class="info-button" id="tax-info" aria-label="About tax"><span class="material-symbols-outlined icon-14">info</span></button></dt><dd id="tax">NA</dd></div>
-            <div class="order-summary__row order-summary__row--total"><dt>Total</dt><dd id="total">NA</dd></div>
-          </dl>
-        </section>
-
-        <!-- Points -->
-        <p class="points-note" id="points-box">
-          <span class="material-symbols-outlined icon-18 points-note__icon">auto_awesome</span>
-          <span>You’ll earn <strong id="points-earned">NA</strong> points with this order</span>
-        </p>
-
-        <!-- Checkout bar -->
-        <div class="checkout-bar">
-          <div>
-            <span class="checkout-bar__label"><span class="desktop-only">Total amount</span><span class="mobile-only">Total to pay</span></span>
-            <strong class="checkout-bar__total" id="checkout-total">NA</strong>
+    <main class="page-content">
+      <div class="page-container">
+        <div class="cart-page">
+          <div class="cart-page__header">
+            <a
+              href="javascript:history.back()"
+              class="back-button"
+              id="back-link"
+              aria-label="Back"
+            >
+              <span class="material-symbols-outlined icon-20">arrow_back</span>
+            </a>
+            <h1 class="cart-page__title">Your cart</h1>
           </div>
-          <a href="checkout.html" class="button-primary" id="checkout-btn">Go to checkout</a>
+
+          <!-- Restaurant -->
+          <section class="cart-restaurant" id="cart-restaurant"></section>
+
+          <!-- Items: repeat <article class="cart-item"> per item, ids indexed 1, 2, … -->
+          <section id="cart-items" aria-label="Cart items"></section>
+
+          <!-- Minimum order -->
+          <section class="min-order-box" id="min-order-box"></section>
+
+          <!-- Order summary -->
+          <section class="order-summary">
+            <h2 class="order-summary__title">Order summary</h2>
+            <dl class="order-summary__list">
+              <div class="order-summary__row">
+                <dt>Subtotal (<span id="items-count">0</span> items)</dt>
+                <dd id="subtotal">NA</dd>
+              </div>
+              <div class="order-summary__row">
+                <dt>Delivery fee</dt>
+                <dd id="delivery-fee">NA</dd>
+              </div>
+              <div class="order-summary__row">
+                <dt>
+                  Service fee
+                  <button
+                    type="button"
+                    class="info-button"
+                    id="service-fee-info"
+                    aria-label="About service fee"
+                  >
+                    <span class="material-symbols-outlined icon-14">info</span>
+                  </button>
+                </dt>
+                <dd id="service-fee">NA</dd>
+              </div>
+              <div class="order-summary__row">
+                <dt>
+                  Tax
+                  <button
+                    type="button"
+                    class="info-button"
+                    id="tax-info"
+                    aria-label="About tax"
+                  >
+                    <span class="material-symbols-outlined icon-14">info</span>
+                  </button>
+                </dt>
+                <dd id="tax">NA</dd>
+              </div>
+              <div class="order-summary__row order-summary__row--total">
+                <dt>Total</dt>
+                <dd id="total">NA</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- Points -->
+          <p class="points-note" id="points-box">
+            <span class="material-symbols-outlined icon-18 points-note__icon"
+              >auto_awesome</span
+            >
+            <span
+              >You’ll earn <strong id="points-earned">NA</strong> points with
+              this order</span
+            >
+          </p>
+
+          <!-- Checkout bar -->
+          <div class="checkout-bar">
+            <div>
+              <span class="checkout-bar__label"
+                ><span class="desktop-only">Total amount</span
+                ><span class="mobile-only">Total to pay</span></span
+              >
+              <strong class="checkout-bar__total" id="checkout-total"
+                >NA</strong
+              >
+            </div>
+            <a href="checkout.html" class="button-primary" id="checkout-btn"
+              >Go to checkout</a
+            >
+          </div>
         </div>
-
       </div>
-    </div>
-  </main>
+    </main>
 
-  <footer class="site-footer">
-    <div class="site-footer__inner page-container">
-      <a href="/help" class="site-footer__link">Help</a>
-      <a href="/about" class="site-footer__link">About Loqma</a>
-      <a href="/terms" class="site-footer__link">Terms</a>
-      <a href="/privacy" class="site-footer__link">Privacy</a>
-      <span>© <span id="footer-year">2026</span> Loqma</span>
-    </div>
-  </footer>
+    <footer class="site-footer">
+      <div class="site-footer__inner page-container">
+        <a href="../owner/HTML/Help.html" class="site-footer__link">Help</a>
+        <a href="/about" class="site-footer__link">About Loqma</a>
+        <a href="/terms" class="site-footer__link">Terms</a>
+        <a href="/privacy" class="site-footer__link">Privacy</a>
+        <span>© <span id="footer-year">2026</span> Loqma</span>
+      </div>
+    </footer>
 
-  <div id="site-bottom-nav"></div>
+    <div id="site-bottom-nav"></div>
 
-  <script src="js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="../../assets/js/config.js"></script>
-  <script src="../../assets/js/auth.js"></script>
-  <script src="js/navbar.js"></script>
-  <script src="js/address-picker.js"></script>
-  <script src="js/cart.js"></script>
-</body>
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/address-picker.js"></script>
+    <script src="js/cart.js"></script>
+  </body>
 </html>

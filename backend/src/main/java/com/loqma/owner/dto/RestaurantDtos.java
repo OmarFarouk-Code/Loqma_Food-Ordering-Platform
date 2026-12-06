@@ -30,6 +30,7 @@ public final class RestaurantDtos {
             String id,
             String ownerName,
             String ownerPhone,
+            String ownerEmail,
             String name,
             String branch,
             String cuisine,
@@ -42,6 +43,7 @@ public final class RestaurantDtos {
             Double prepTime,
             Double maxDeliveryDistance,
             Double averageRating,
-            boolean open,
-            String gpsLocation) {}
+            boolean isOpen,
+            String gpsLocation
+    ) {}
 }
