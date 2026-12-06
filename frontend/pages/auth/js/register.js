@@ -96,6 +96,23 @@ async function serverMessage(res) {
   }
 }
 
+// Drivers and owners wait for an admin. Log in once with the details they just typed:
+// the 403 answer carries a short-lived review token, which pending.html uses to show the
+// status and the "Try again" button. Returns true when we redirected.
+async function openPendingPage(email, password) {
+  try {
+    const res = await postRequest("/api/auth/login", { email, password });
+    if (res.status !== 403) return false;
+    const body = await res.json();
+    if (!body.reviewToken) return false;
+    sessionStorage.setItem("loqma_review_token", body.reviewToken);
+    window.location.href = "pending.html";
+    return true;
+  } catch (_) {
+    return false; // fall back to the "Request submitted" message below
+  }
+}
+
 const selectedRole = () =>
   form.querySelector('input[name="role"]:checked').value;
 
@@ -640,9 +657,17 @@ form.addEventListener("submit", async (e) => {
         showNotice(
           "success",
           "Request submitted",
-          "Your registration is waiting for admin approval. You can log in once an admin has accepted it.",
+          "Taking you to your review status...",
         );
         window.scrollTo({ top: 0, behavior: "smooth" });
+        const moved = await openPendingPage(payload.email, payload.password);
+        if (!moved) {
+          showNotice(
+            "success",
+            "Request submitted",
+            "Your registration is waiting for admin approval. Log in to see where it stands.",
+          );
+        }
       }
       return;
     }
