@@ -113,7 +113,7 @@
         <li class="nav-item mt-auto">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="#"
+            href="Help.html"
           >
             <i class="fa-regular fa-circle-question fs-5"></i>
             <span class="small">Help</span>
@@ -164,7 +164,7 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="#"
+            href="Help.html"
           >
             <i class="fa-regular fa-circle-question fs-6"></i>
             <span style="font-size: 0.75rem">Help</span>
@@ -174,7 +174,11 @@
     </nav>
 
     <main class="ps-md-5 ms-md-5 py-3 py-md-4 px-3 px-md-4 pb-5 mb-5 mb-md-0">
-      <div class="container px-0 px-md-2 py-2" style="max-width: 680px">
+      <div
+        id="ordersListView"
+        class="container px-0 px-md-2 py-2"
+        style="max-width: 680px"
+      >
         <div
           class="d-none d-md-flex align-items-center justify-content-between rounded-3 px-3 py-2 mb-4 text-secondary"
           style="background-color: #f3f3f3; font-size: 0.8rem"
@@ -232,7 +236,7 @@
           >
             New
             <span
-              class="badge rounded-pill text-white ms-1"
+              class="badge rounded-pill text-white ms-1 d-none"
               style="background-color: #d91400"
               id="badgeNew"
               >0</span
@@ -245,7 +249,7 @@
           >
             In progress
             <span
-              class="badge rounded-pill text-secondary ms-1"
+              class="badge rounded-pill text-secondary ms-1 d-none"
               style="background-color: #eeeeee"
               id="badgeProgress"
               >0</span
@@ -271,7 +275,7 @@
           </div>
         </div>
 
-        <section id="kitchenTerminalSection" class="mt-5 d-none d-md-block">
+        <section id="kitchenTerminalSection" class="mt-5 d-none">
           <div class="d-flex align-items-center justify-content-between mb-3">
             <div class="d-flex align-items-center gap-2">
               <h2 class="h5 fw-bold text-dark mb-0">In Progress</h2>
@@ -313,6 +317,12 @@
           </button>
         </div>
       </div>
+
+      <div
+        id="orderDetailsView"
+        class="container px-0 px-md-2 py-2 d-none"
+        style="max-width: 680px"
+      ></div>
     </main>
 
     <div class="modal fade" id="declineModal" tabindex="-1" aria-hidden="true">
@@ -384,31 +394,6 @@
               Confirm Decline
             </button>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <div
-      class="modal fade"
-      id="orderDetailsModal"
-      tabindex="-1"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow">
-          <div class="modal-header border-bottom">
-            <div>
-              <h5 class="modal-title fw-bold mb-0" id="detailOrderId"></h5>
-              <small class="text-secondary" id="detailOrderMeta"></small>
-            </div>
-            <button
-              type="button"
-              class="btn-close shadow-none"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body" id="orderDetailsBody"></div>
         </div>
       </div>
     </div>

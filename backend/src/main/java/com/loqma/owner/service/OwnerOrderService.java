@@ -35,8 +35,8 @@ public class OwnerOrderService {
     private static final long CANCELLED_CARD_MINUTES = 2;
 
     private static final List<OrderStatus> NEW = List.of(OrderStatus.PLACED);
-    private static final List<OrderStatus> IN_KITCHEN =
-            List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY);
+ private static final List<OrderStatus> IN_KITCHEN =
+List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.PICKED_UP);
     private static final List<OrderStatus> FINISHED =
             List.of(OrderStatus.DELIVERED, OrderStatus.REJECTED, OrderStatus.CANCELLED);
 
@@ -83,11 +83,12 @@ public class OwnerOrderService {
                 result.getNumber(), result.getSize(), result.getTotalPages(), result.getTotalElements());
     }
 
-    @Transactional(readOnly = true)
+@Transactional(readOnly = true)
     public OrderDetails details(String id) {
         Order o = findOwned(id);
         Set<String> outOfStock = outOfStockNames(o.getRestaurant().getId());
         Payment p = o.getPayment();
+        DriverView driverView = buildDriverView(o);
         return new OrderDetails(
                 toCard(o, outOfStock),
                 o.getCustomer().getName(),
@@ -97,7 +98,7 @@ public class OwnerOrderService {
                 p == null ? null : p.getStatus().name(),
                 new Timeline(o.getOrderDate(), o.getAcceptedAt(), o.getReadyAt(),
                         o.getPickedUpAt(), o.getDeliveredAt()),
-                new DriverView(o.getDriver() == null ? null : o.getDriver().getName(), driverStatus(o)),
+                driverView,
                 o.getDeclineOrCancellationReason());
     }
 
@@ -221,7 +222,7 @@ public class OwnerOrderService {
         return s == null ? "" : s.trim().toLowerCase();
     }
 
-    private OrderCard toCard(Order o, Set<String> outOfStock) {
+   private OrderCard toCard(Order o, Set<String> outOfStock) {
         OrderStatus s = o.getStatus();
         boolean placed = s == OrderStatus.PLACED;
         List<String> blocked = placed ? blockedItems(o, outOfStock) : List.of();
@@ -240,9 +241,22 @@ public class OwnerOrderService {
                 blocked,
                 s == OrderStatus.ACCEPTED || s == OrderStatus.PREPARING,
                 s == OrderStatus.READY && o.getDriver() == null,
-                s == OrderStatus.CANCELLED && o.getCancelledByAdmin() == null);
+                s == OrderStatus.CANCELLED && o.getCancelledByAdmin() == null,
+                buildDriverView(o));
     }
 
+    private DriverView buildDriverView(Order o) {
+        var d = o.getDriver();
+        if (d == null) {
+            return new DriverView(null, null, null, null, driverStatus(o));
+        }
+        return new DriverView(
+                d.getName(),
+                d.getPhone(),
+                d.getPlateNumber(),
+                d.getAverageRating(),
+                driverStatus(o));
+    }
     private OrderItemView toItemView(OrderItem i) {
         return new OrderItemView(
                 i.getItemName(),

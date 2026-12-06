@@ -18,6 +18,13 @@ public final class OrderDtos {
     public record OrderItemView(String name, String size, List<String> extras,
                                 int quantity, String note, Double priceAtPlacement) {}
 
+    public record DriverView(
+            String name,
+            String phone,
+            String plateNumber,
+            Double averageRating,
+            String status) {}
+
     /** One card on the Orders screen. */
     public record OrderCard(
             String id,
@@ -33,12 +40,11 @@ public final class OrderDtos {
             List<String> outOfStockItems,
             boolean canMarkReady,
             boolean canUndoReady,
-            boolean cancelledByCustomer) {}
+            boolean cancelledByCustomer,
+            DriverView driver) {}
 
     public record Timeline(LocalDateTime received, LocalDateTime accepted, LocalDateTime ready,
                            LocalDateTime pickedUp, LocalDateTime delivered) {}
-
-    public record DriverView(String name, String status) {}
 
     public record OrderDetails(
             OrderCard order,
