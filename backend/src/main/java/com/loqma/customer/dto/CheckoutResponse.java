@@ -20,6 +20,9 @@ public class CheckoutResponse {
     private Double subtotal;
     private String couponCode;
     private Double discount;
+    private Integer pointsRedeemed;
+    private Double pointsDiscount;
+    private Boolean freeDelivery;
     private Double tax;
     private Double deliveryFee;
     private Double serviceFee;

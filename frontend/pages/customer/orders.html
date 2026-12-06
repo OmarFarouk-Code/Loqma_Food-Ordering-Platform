@@ -19,70 +19,16 @@
 
     <!-- Bootstrap -->
     <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 
     <!-- Loqma styles -->
+    <link href="css/navbar.css" rel="stylesheet" />
     <link href="css/home.css" rel="stylesheet" />
     <link href="css/orders.css" rel="stylesheet" />
   </head>
 
   <body>
-    <!-- HEADER (same as home.html & restaurant-list.html) -->
-    <header class="site-header">
-      <div
-        class="page-container site-header__inner d-flex align-items-center justify-content-between"
-      >
-        <!-- Logo + main navigation -->
-        <div class="site-header__left d-flex align-items-center flex-shrink-0">
-          <a class="brand-logo" href="home.html">Loqma</a>
-
-          <nav class="main-nav d-none d-md-flex align-items-center">
-            <a class="main-nav__link" href="home.html">Home</a>
-            <a
-              class="main-nav__link main-nav__link--active"
-              aria-current="page"
-              href="orders.html"
-              >Orders</a
-            >
-            <a class="main-nav__link" href="promotions.html">Promotions</a>
-          </nav>
-        </div>
-
-        <!-- Search -->
-        <form
-          class="header-search d-none d-md-flex align-items-center"
-          role="search"
-          action="restaurant-list.html"
-          method="get"
-        >
-          <div class="header-search__box d-flex align-items-center">
-            <span class="material-symbols-outlined header-search__icon"
-              >search</span
-            >
-            <input
-              class="header-search__input"
-              type="search"
-              name="search"
-              placeholder="Search restaurants or dishes"
-              aria-label="Search restaurants or dishes"
-            />
-          </div>
-        </form>
-
-        <!-- Cart and user menu -->
-        <div class="header-actions d-flex align-items-center flex-shrink-0">
-          <a href="cart.html" class="icon-button" aria-label="Shopping Cart">
-            <span class="material-symbols-outlined icon-24">shopping_bag</span>
-          </a>
-
-          <!-- Dynamic: logged-in user menu OR log in / register links -->
-          <div
-            id="header-user-area"
-            class="d-flex align-items-center"
-            style="position: relative"
-          ></div>
-        </div>
-      </div>
-    </header>
+    <div id="site-header"></div>
 
     <!-- MAIN CONTENT -->
     <main class="page-content orders-page">
@@ -139,22 +85,7 @@
       </div>
     </footer>
 
-    <!-- Mobile bottom navigation -->
-    <nav class="bottom-nav d-md-none" aria-label="Primary">
-      <a href="home.html" class="bottom-nav__item"
-        ><span class="material-symbols-outlined">home</span>Home</a
-      >
-      <a href="orders.html" class="bottom-nav__item active"
-        ><span class="material-symbols-outlined">shopping_bag</span>Orders</a
-      >
-      <a href="promotions.html" class="bottom-nav__item"
-        ><span class="material-symbols-outlined">confirmation_number</span
-        >Promotions</a
-      >
-      <a href="/account" class="bottom-nav__item"
-        ><span class="material-symbols-outlined">person</span>Account</a
-      >
-    </nav>
+    <div id="site-bottom-nav"></div>
 
     <!-- Order Details Modal -->
     <div
@@ -184,16 +115,11 @@
 
     <!-- Scripts -->
     <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="../../assets/js/config.js"></script>
     <script src="../../assets/js/auth.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/address-picker.js"></script>
     <script src="js/orders.js"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        Auth.renderHeaderUserArea({
-          loginUrl: "../../pages/auth/login.html",
-          registerUrl: "../../pages/auth/register.html",
-        });
-      });
-    </script>
   </body>
 </html>

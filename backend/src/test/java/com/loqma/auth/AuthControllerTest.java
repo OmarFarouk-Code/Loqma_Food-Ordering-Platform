@@ -97,7 +97,7 @@ class AuthControllerTest {
     @Test
     void loginReturnsTokenAndRole() throws Exception {
         when(authService.login(any(LoginRequest.class)))
-                .thenReturn(new LoginResponse("jwt-token", "CUSTOMER"));
+                .thenReturn(new LoginResponse("jwt-token", "CUSTOMER", "user-123"));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

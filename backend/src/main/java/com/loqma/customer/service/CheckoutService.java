@@ -4,12 +4,17 @@ import com.loqma.common.enums.OrderOption;
 import com.loqma.common.enums.OrderStatus;
 import com.loqma.common.enums.PaymentMethod;
 import com.loqma.common.enums.PaymentStatus;
+import com.loqma.common.enums.TransactionType;
 import com.loqma.customer.dto.CheckoutRequest;
 import com.loqma.customer.dto.CheckoutResponse;
 import com.loqma.customer.entity.Address;
 import com.loqma.customer.entity.Cart;
 import com.loqma.customer.entity.CartItem;
+import com.loqma.customer.entity.RewardAccount;
+import com.loqma.customer.entity.RewardTransaction;
 import com.loqma.customer.repository.CheckoutCartRepository;
+import com.loqma.customer.repository.CustomerRewardAccountRepository;
+import com.loqma.customer.repository.CustomerRewardTransactionRepository;
 import com.loqma.notification.service.NotificationService;
 import com.loqma.order.repository.OrderRepository;
 import com.loqma.customer.repository.CustomerAddressRepository;
@@ -39,12 +44,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CheckoutService {
 
-    private static final double TAX_RATE = 0.14;   // applied to (subtotal - discount)
+    private static final double TAX_RATE = CartService.TAX_RATE;   // applied to the subtotal only
 
     private final CheckoutCartRepository cartRepository;
     private final OrderRepository orderRepository;
     private final NotificationService notificationService;
     private final CustomerAddressRepository addressRepository;
+    private final CustomerRewardAccountRepository rewardAccountRepository;
+    private final CustomerRewardTransactionRepository rewardTransactionRepository;
     private final CheckoutCouponChecker couponChecker;
     private final CurrentCustomerProvider currentCustomer;
     private final DeliveryTimeCalculator calculator;
@@ -55,7 +62,9 @@ public class CheckoutService {
         String customerId = currentCustomer.getCurrentCustomerId();
         Cart cart = cartRepository.findByCustomer(customerId).orElseThrow(this::emptyCart);
         Address address = isBlank(req.getAddressId()) ? null : findAddress(req.getAddressId(), customerId);
-        Quote q = quote(cart, address, req.getCouponCode());
+        RewardAccount rewardAccount = isBlank(req.getRewardOption()) ? null
+                : rewardAccountRepository.findByCustomerId(customerId).orElse(null);
+        Quote q = quote(cart, address, req.getCouponCode(), req.getRewardOption(), rewardAccount);
                 return toResponse(q, null, null, null, null, null);
     }
 
@@ -74,7 +83,9 @@ public class CheckoutService {
         String masked = method == PaymentMethod.Bank_CARD ? fakeCardCharge(req) : null;
         List<OrderOption> options = parseOptions(req.getOptions());
 
-        Quote q = quote(cart, address, req.getCouponCode());
+        RewardAccount rewardAccount = isBlank(req.getRewardOption()) ? null
+                : rewardAccountRepository.findByCustomerIdForUpdate(customerId).orElse(null);
+        Quote q = quote(cart, address, req.getCouponCode(), req.getRewardOption(), rewardAccount);
 
         Order order = Order.builder()
                 .orderNumber(newOrderNumber())
@@ -84,11 +95,12 @@ public class CheckoutService {
                 .status(OrderStatus.PLACED)
                 .orderDate(LocalDateTime.now())
                 .subtotal(q.subtotal())
-                .discount(q.discount())
+                .discount(round2(q.discount() + q.pointsDiscount()))
                 .tax(q.tax())
                 .deliveryFee(q.deliveryFee())
                 .serviceFee(CartService.SERVICE_FEE)
                 .totalAmount(q.total())
+                .pointsRedeemed(q.pointsRedeemed())
                 .contactPhone(isBlank(req.getContactPhone()) ? address.getPhone() : req.getContactPhone().trim())
                 .deliveryInstructions(isBlank(req.getDeliveryInstructions())
                         ? address.getDeliveryInstructions() : req.getDeliveryInstructions().trim())
@@ -120,6 +132,22 @@ public class CheckoutService {
         if (q.coupon() != null) {
             q.coupon().incrementUsage();               // counted only when an order really goes through
         }
+        if (q.pointsRedeemed() > 0 && rewardAccount != null) {
+            int newBalance = Math.max(0, rewardAccount.getBalance() - q.pointsRedeemed());
+            rewardAccount.setBalance(newBalance);
+            rewardAccount.setEgpValue(round2(newBalance * CustomerRewardsService.EGP_PER_POINT));
+            rewardAccountRepository.save(rewardAccount);
+
+            rewardTransactionRepository.save(RewardTransaction.builder()
+                    .account(rewardAccount)
+                    .order(saved)
+                    .orderNumber(saved.getOrderNumber())
+                    .restaurantName(q.restaurant().getName())
+                    .date(LocalDateTime.now())
+                    .pointsChange(-q.pointsRedeemed())
+                    .type(TransactionType.REDEEMED)
+                    .build());
+        }
         clearCart(cart);
 
                return toResponse(q, saved.getId(), saved.getOrderNumber(), method.name(),
@@ -132,10 +160,12 @@ public class CheckoutService {
                         int quantity, double unitPrice, double lineTotal) {}
 
     private record Quote(Restaurant restaurant, List<Line> lines, double subtotal, Coupon coupon,
-                         double discount, double tax, double deliveryFee, double total,
+                         double discount, int pointsRedeemed, double pointsDiscount, boolean freeDelivery,
+                         double tax, double deliveryFee, double total,
                          Double distanceKm, Integer etaMinutes, String paymentMethod) {}
 
-    private Quote quote(Cart cart, Address address, String requestedCoupon) {
+    private Quote quote(Cart cart, Address address, String requestedCoupon,
+                        String rewardOption, RewardAccount rewardAccount) {
         Restaurant r = cart.getRestaurant();
         if (r == null || cart.getItems().isEmpty()) {
             throw emptyCart();
@@ -193,16 +223,45 @@ public class CheckoutService {
             throw conflict("Minimum order for " + r.getName() + " is EGP " + String.format("%.2f", minOrder));
         }
 
-        String code = !isBlank(requestedCoupon) ? requestedCoupon
+        String code = requestedCoupon != null
+                ? (isBlank(requestedCoupon) ? null : requestedCoupon)
                 : (cart.getAppliedCoupon() == null ? null : cart.getAppliedCoupon().getCode());
         Coupon coupon = code == null ? null : couponChecker.check(code, subtotal);
         double discount = coupon == null ? 0 : round2(Math.min(coupon.getDiscountAmount(), subtotal));
 
-        double tax = round2((subtotal - discount) * TAX_RATE);
-        double deliveryFee = r.getDeliveryFee() == null ? 0 : r.getDeliveryFee();
-        double total = round2(subtotal - discount + tax + deliveryFee + CartService.SERVICE_FEE);
+        int pointsRedeemed = 0;
+        double pointsDiscount = 0.0;
+        boolean freeDelivery = false;
+        if (!isBlank(rewardOption)) {
+            String opt = rewardOption.trim().toUpperCase();
+            int balance = rewardAccount == null || rewardAccount.getBalance() == null ? 0 : rewardAccount.getBalance();
+            switch (opt) {
+                case "DISCOUNT_10", "100" -> {
+                    if (balance < 100) {
+                        throw conflict("You need at least 100 points to redeem the EGP 10 discount");
+                    }
+                    pointsRedeemed = 100;
+                    pointsDiscount = round2(Math.min(10.0, Math.max(0.0, subtotal - discount)));
+                }
+                case "FREE_DELIVERY", "150" -> {
+                    if (balance < 150) {
+                        throw conflict("You need at least 150 points to redeem free delivery");
+                    }
+                    pointsRedeemed = 150;
+                    freeDelivery = true;
+                }
+                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid reward option");
+            }
+        }
 
-        return new Quote(r, lines, subtotal, coupon, discount, tax, deliveryFee, total, km, eta, null);
+        double tax = round2(subtotal * TAX_RATE);
+        double baseDeliveryFee = r.getDeliveryFee() == null ? 0 : r.getDeliveryFee();
+        double deliveryFee = freeDelivery ? 0.0 : baseDeliveryFee;
+        double total = round2(Math.max(0.0, subtotal - discount - pointsDiscount)
+                + tax + deliveryFee + CartService.SERVICE_FEE);
+
+        return new Quote(r, lines, subtotal, coupon, discount, pointsRedeemed, pointsDiscount, freeDelivery,
+                tax, deliveryFee, total, km, eta, null);
     }
 
     // ---------- helpers ----------
@@ -225,6 +284,9 @@ public class CheckoutService {
                 .subtotal(q.subtotal())
                 .couponCode(q.coupon() == null ? null : q.coupon().getCode())
                 .discount(q.discount())
+                .pointsRedeemed(q.pointsRedeemed())
+                .pointsDiscount(q.pointsDiscount())
+                .freeDelivery(q.freeDelivery())
                 .tax(q.tax())
                 .deliveryFee(q.deliveryFee())
                 .serviceFee(CartService.SERVICE_FEE)

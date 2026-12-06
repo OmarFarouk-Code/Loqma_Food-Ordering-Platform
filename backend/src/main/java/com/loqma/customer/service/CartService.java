@@ -33,7 +33,9 @@ import com.loqma.owner.entity.ItemSize;
 public class CartService {
     private final UserRepository userRepository;
 
-    static final double SERVICE_FEE = 5.0;
+    static final double SERVICE_FEE = 5.0;      // flat EGP per order
+    static final double TAX_RATE = 0.14;        // 14% of the subtotal only (not of fees)
+    static final int EGP_PER_POINT = 10;        // 1 point for every EGP 10 of subtotal
 
     private final CouponRepository couponRepository;
     private final CartItemRepository cartItemRepository;
@@ -80,6 +82,8 @@ public class CartService {
 
         if (cart.getRestaurant() == null) {
             cart.setRestaurant(persistedMenuItem.getRestaurant());
+        } else if (!cart.getRestaurant().getId().equals(persistedMenuItem.getRestaurant().getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cart items must come from the same restaurant");
         }
 
         ItemSize persistedSize = null;
@@ -175,6 +179,9 @@ public class CartService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
         List<CartItem> items = cartItemRepository.findByCartId(cartId);
         cartItemRepository.deleteAll(items);
+        cart.setRestaurant(null);
+        cart.setAppliedCoupon(null);
+        cart.setItemCount(0);
         calculateTotals(cart);
     }
 
@@ -201,7 +208,7 @@ public class CartService {
             subtotal += item.getLinePrice();
         }
 
-        double tax = 0.14 * subtotal;
+        double tax = round2(TAX_RATE * subtotal);
         double deliveryFee = items.isEmpty() || cart.getRestaurant() == null
             || cart.getRestaurant().getDeliveryFee() == null
             ? 0.0
@@ -238,7 +245,21 @@ public class CartService {
                 cart.getRestaurant() == null ? 0.0 : cart.getRestaurant().getMinimumOrderAmount()
             )
             .itemCount(cart.getItemCount())
+            .pointsToEarn(pointsFor(cart.getSubtotal()))
+            .taxRate(TAX_RATE)
             .build();
+    }
+
+    /** 1 point per EGP 10 of subtotal, rounded down. Shared with checkout so both agree. */
+    static int pointsFor(Double subtotal) {
+        if (subtotal == null || subtotal <= 0) {
+            return 0;
+        }
+        return (int) Math.floor(subtotal / EGP_PER_POINT);
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100) / 100.0;
     }
 
     private CartItemResponse toResponse(CartItem item) {
