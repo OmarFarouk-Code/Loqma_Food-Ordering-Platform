@@ -80,3 +80,30 @@ body {
     font-size: small;
   }
 }
+.order-tab {
+  border-bottom: 2.5px solid transparent;
+  color: #6c757d;
+}
+.order-tab.active {
+  border-bottom-color: #d91400;
+  color: #212529;
+  font-weight: 700;
+}
+.undo-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  z-index: 1080;
+  opacity: 0;
+  transition: all 0.25s ease;
+}
+.undo-toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+@media (max-width: 767.98px) {
+  .undo-toast {
+    bottom: 76px;
+  }
+}
