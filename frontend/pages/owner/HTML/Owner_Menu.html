@@ -93,15 +93,47 @@
               >Owner</small
             >
           </div>
-          <a
-            class="d-inline-flex align-items-center text-decoration-none m-0 p-0"
-            href="Owner_Account.html"
-          >
-            <i
-              class="fa-solid fa-circle-user fs-3"
-              style="color: rgb(178, 28, 28)"
-            ></i>
-          </a>
+
+          <div class="dropdown">
+            <button
+              class="btn p-0 border-0 bg-transparent d-inline-flex align-items-center"
+              type="button"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Account menu"
+            >
+              <i
+                class="fa-solid fa-circle-user fs-3"
+                style="color: rgb(178, 28, 28)"
+              ></i>
+            </button>
+
+            <ul
+              class="dropdown-menu dropdown-menu-end border shadow rounded-4 p-2 mt-2"
+              style="min-width: 210px"
+            >
+              <li>
+                <a
+                  class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 fw-medium"
+                  href="Owner_Account.html"
+                >
+                  <i class="fa-solid fa-gear text-secondary"></i>
+                  <span>Account settings</span>
+                </a>
+              </li>
+              <li><hr class="dropdown-divider my-1" /></li>
+              <li>
+                <button
+                  type="button"
+                  class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 fw-medium text-danger"
+                  data-nav-logout
+                >
+                  <i class="fa-solid fa-right-from-bracket"></i>
+                  <span>Log out</span>
+                </button>
+              </li>
+            </ul>
+          </div>
         </li>
       </ul>
     </nav>
@@ -120,6 +152,7 @@
           >
             <i class="fa-solid fa-receipt fs-5"></i>
             <span class="small">Orders</span>
+            <span class="orders-nav-dot d-none" aria-label="New orders"></span>
           </a>
         </li>
         <li class="nav-item">
@@ -173,6 +206,7 @@
           >
             <i class="fa-solid fa-receipt fs-6"></i>
             <span style="font-size: 0.75rem">Orders</span>
+            <span class="orders-nav-dot d-none" aria-label="New orders"></span>
           </a>
         </li>
         <li class="nav-item">

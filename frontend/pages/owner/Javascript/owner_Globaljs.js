@@ -163,3 +163,260 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
+//pop-up messages
+window.showToast = function (msg, type = "") {
+  let box = document.querySelector(".loqma-toasts");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "loqma-toasts";
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
+  }
+  const el = document.createElement("div");
+  el.className = "loqma-toast " + type;
+
+  const iconClass =
+    type === "error"
+      ? "fa-solid fa-circle-exclamation"
+      : type === "success"
+        ? "fa-solid fa-circle-check"
+        : "fa-solid fa-circle-info";
+
+  el.innerHTML = `<i class="${iconClass}"></i><span></span>`;
+  el.querySelector("span").textContent = msg;
+  box.appendChild(el);
+
+  setTimeout(
+    () => {
+      el.remove();
+    },
+    type === "error" ? 5500 : 3200,
+  );
+};
+
+window.showConfirm = function (opts = {}) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement("dialog");
+    dlg.className = "loqma-dialog";
+
+    const esc = (str) =>
+      String(str ?? "").replace(
+        /[&<>"']/g,
+        (c) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[c],
+      );
+
+    const iconHTML = opts.icon
+      ? `<div class="loqma-dialog-ico ${opts.success ? "success" : ""}"><i class="${esc(opts.icon)}"></i></div>`
+      : "";
+
+    dlg.innerHTML = `
+      <div class="loqma-dialog-body">
+        ${iconHTML}
+        <h3>${esc(opts.title || "Are you sure?")}</h3>
+        <p>${esc(opts.text || "")}</p>
+      </div>
+      <div class="loqma-dialog-actions">
+        <button type="button" class="loqma-btn ghost" data-r="0">${esc(opts.cancel || "Cancel")}</button>
+        <button type="button" class="loqma-btn ${opts.danger ? "danger" : "primary"}" data-r="1">${esc(opts.confirm || "Confirm")}</button>
+      </div>
+    `;
+
+    document.body.appendChild(dlg);
+    let result = false;
+
+    dlg.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-r]");
+      if (btn) {
+        result = btn.dataset.r === "1";
+        dlg.close();
+      }
+    });
+
+    dlg.addEventListener("close", () => {
+      dlg.remove();
+      resolve(result);
+    });
+
+    dlg.showModal();
+  });
+};
+window.isWithinOperatingHours = function (hoursList, now = new Date()) {
+  if (!Array.isArray(hoursList) || hoursList.length === 0) return true;
+
+  const DAYS = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const yesterdayStr = `${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}`;
+
+  const todayDay = DAYS[now.getDay()];
+  const yesterdayDay = DAYS[yesterday.getDay()];
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const toMins = (t) => {
+    if (!t) return null;
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+
+  const getEntriesForDate = (dateStr, dayName) => {
+    const special = hoursList.filter(
+      (h) => h.isSpecialDay && h.specialDate === dateStr,
+    );
+    if (special.length > 0) return special;
+    return hoursList.filter(
+      (h) => !h.isSpecialDay && (h.dayOfWeek || "").toUpperCase() === dayName,
+    );
+  };
+
+  // 1. Check if an overnight shift from yesterday is still active (e.g., 14:00 -> 02:00)
+  const yesterdayEntries = getEntriesForDate(yesterdayStr, yesterdayDay);
+  for (const entry of yesterdayEntries) {
+    if (entry.isDayOff) continue;
+    if (entry.is24Hours) return true;
+    const start = toMins(entry.openingTime);
+    const end = toMins(entry.closingTime);
+    if (start != null && end != null && end <= start && nowMinutes < end) {
+      return true;
+    }
+  }
+
+  // 2. Check today's entries
+  const todayEntries = getEntriesForDate(todayStr, todayDay);
+  if (todayEntries.length === 0) return false;
+
+  for (const entry of todayEntries) {
+    if (entry.isDayOff) return false;
+    if (entry.is24Hours) return true;
+    const start = toMins(entry.openingTime);
+    const end = toMins(entry.closingTime);
+    if (start == null || end == null) continue;
+
+    if (end > start) {
+      if (nowMinutes >= start && nowMinutes < end) return true;
+    } else {
+      // Overnight shift starting today (e.g., 14:00 -> 02:00)
+      if (nowMinutes >= start) return true;
+    }
+  }
+
+  return false;
+};
+
+window.enforceScheduleStatusPill = function (hoursList, serverOpenState) {
+  const withinHours = window.isWithinOperatingHours(hoursList);
+  const effectiveOpen = withinHours ? Boolean(serverOpenState) : false;
+
+  document.querySelectorAll("#openStatusToggle").forEach((toggle) => {
+    toggle.checked = effectiveOpen;
+    toggle.disabled = !withinHours;
+    toggle.title = withinHours
+      ? "Toggle store open or closed"
+      : "Outside operating hours. Update your schedule to open the store.";
+    const label = toggle
+      .closest(".form-switch, .status-pill-wrapper")
+      ?.querySelector("label, .status-label");
+    if (label) {
+      label.textContent = effectiveOpen ? "Open now" : "Closed";
+    }
+  });
+
+  if (typeof syncStatus === "function") {
+    syncStatus(effectiveOpen);
+  }
+  if (!withinHours && serverOpenState === true) {
+    const token =
+      localStorage.getItem("loqma_token") || localStorage.getItem("token");
+    if (token) {
+      fetch("http://localhost:8080/api/owner/operating-hours/status", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ open: false }),
+      }).catch(() => {});
+    }
+  }
+
+  return withinHours;
+};
+
+async function syncGlobalOperatingHoursPill() {
+  const token =
+    localStorage.getItem("loqma_token") || localStorage.getItem("token");
+  if (!token) return;
+
+  try {
+    const res = await fetch("http://localhost:8080/api/owner/operating-hours", {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    window.enforceScheduleStatusPill(data.hours || [], data.open);
+  } catch (err) {}
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  syncGlobalOperatingHoursPill();
+  // Re-check every 30 seconds
+  setInterval(() => {
+    if (!document.hidden) syncGlobalOperatingHoursPill();
+  }, 30000);
+});
+document.addEventListener("click", async (e) => {
+  const navLogoutBtn = e.target.closest("[data-nav-logout]");
+  if (!navLogoutBtn) return;
+
+  const ok =
+    typeof window.showConfirm === "function"
+      ? await window.showConfirm({
+          title: "Log out?",
+          text: "You will need to sign in again to manage your restaurant.",
+          confirm: "Log out",
+          icon: "fa-solid fa-right-from-bracket",
+          danger: true,
+        })
+      : window.confirm("Are you sure you want to log out?");
+
+  if (!ok) return;
+
+  if (typeof logoutOwner === "function") {
+    logoutOwner();
+    return;
+  }
+
+  [
+    "loqma_token",
+    "token",
+    "accessToken",
+    "jwt",
+    "loqma_role",
+    "loqma_id",
+    "loqma_name",
+  ].forEach((k) => localStorage.removeItem(k));
+  window.location.replace("../../auth/login.html");
+});

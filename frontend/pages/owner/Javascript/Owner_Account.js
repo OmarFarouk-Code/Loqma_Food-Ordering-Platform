@@ -207,6 +207,7 @@ async function loadAccountData() {
     }
   } catch (error) {
     console.error("Error loading account data:", error);
+    showToast("Could not load account profile", "error");
   }
 }
 
@@ -323,22 +324,32 @@ async function saveAccountData() {
           : currentProfile.branch || currentProfile.name || "";
       applyGlobalNavbarProfile(currentProfile.ownerName, displayBranch);
     }
-    alert("Changes saved successfully!");
+    showToast("Changes saved successfully", "success");
   } catch (error) {
     console.error("Error saving changes:", error);
-    alert(error.message);
+    showToast(error.message, "error");
   } finally {
     saveChangesBtn.disabled = false;
     saveChangesBtn.innerHTML = originalHTML;
   }
 }
 
-function handleLogout() {
+async function handleLogout() {
+  const ok = await showConfirm({
+    title: "Log out?",
+    text: "You will need to sign in again to manage your restaurant.",
+    confirm: "Log out",
+    icon: "fa-solid fa-right-from-bracket",
+    danger: true,
+  });
+  if (!ok) return;
+
   if (typeof logoutOwner === "function") {
     logoutOwner();
     return;
   }
   localStorage.removeItem("loqma_token");
+  localStorage.removeItem("token");
   localStorage.removeItem("loqma_role");
   localStorage.removeItem("loqma_id");
   localStorage.removeItem("loqma_name");

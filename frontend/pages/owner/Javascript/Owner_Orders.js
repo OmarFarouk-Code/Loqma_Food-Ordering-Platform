@@ -903,10 +903,11 @@ document.addEventListener("DOMContentLoaded", () => {
       await apiRequest(`${API_BASE}/${encodeURIComponent(id)}/accept`, {
         method: "POST",
       });
+      showToast("Order accepted and moved to kitchen", "success");
       await loadAllViews();
     } catch (err) {
       btn.disabled = false;
-      alert(`Could not accept order: ${err.message}`);
+      showToast(`Could not accept order: ${err.message}`, "error");
     }
   }
 
@@ -927,7 +928,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const note = document.getElementById("declineNotesInput").value.trim();
 
       if (reason === "OTHER" && !note) {
-        alert("Please type a reason in the note box.");
+        showToast("Please type a reason in the note box.", "error");
         return;
       }
 
@@ -941,13 +942,14 @@ document.addEventListener("DOMContentLoaded", () => {
           },
         );
         pendingDeclineOrderId = null;
+        showToast("Order declined", "success");
         if (selectedOrderId) {
           closeOrderDetailsPage();
         } else {
           await loadAllViews();
         }
       } catch (err) {
-        alert(`Could not decline order: ${err.message}`);
+        showToast(`Could not decline order: ${err.message}`, "error");
       }
     });
 
@@ -962,7 +964,7 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadAllViews();
     } catch (err) {
       btn.disabled = false;
-      alert(`Could not mark order ready: ${err.message}`);
+      showToast(`Could not mark order ready: ${err.message}`, "error");
     }
   }
 
@@ -974,10 +976,11 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       undoToast.classList.remove("show");
       lastReadyOrder = null;
+      showToast("Order moved back to preparing", "success");
       await loadAllViews();
     } catch (err) {
       if (btn) btn.disabled = false;
-      alert(`Could not undo ready status: ${err.message}`);
+      showToast(`Could not undo ready status: ${err.message}`, "error");
     }
   }
 
