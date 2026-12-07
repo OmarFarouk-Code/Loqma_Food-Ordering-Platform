@@ -9,6 +9,7 @@ function buildHeaders(isJson = true) {
   if (token) headers["Authorization"] = `Bearer ${token}`;
   return headers;
 }
+
 document.addEventListener("DOMContentLoaded", () => {
   const MENU_API = "http://localhost:8080/api/owner/menu";
   const PHOTO_API = "http://localhost:8080/api/owner/menu-items";
@@ -61,17 +62,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const stockAlertText = document.getElementById("stockAlertText");
   const undoStockBtn = document.getElementById("undoStockBtn");
 
-  function buildHeaders(isJson = true) {
-    if (typeof getGlobalHeaders === "function") {
-      return getGlobalHeaders(isJson);
-    }
-    const headers = { Accept: "application/json" };
-    if (isJson) headers["Content-Type"] = "application/json";
-    const token = localStorage.getItem("token");
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    return headers;
-  }
-
   function getItemDiscount(item) {
     return Number(
       item.discountPercent ?? item.discountPercentage ?? item.discount ?? 0,
@@ -105,6 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (err) {
       console.error("Could not load menu:", err);
+      showToast("Could not load menu items", "error");
     } finally {
       const firstOutOfStock = allItems.find((i) => !i.available);
       if (firstOutOfStock && !lastToggledItem) {
@@ -423,9 +414,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const item = allItems.find((i) => String(i.id) === String(itemId));
       const itemName = item ? item.name : "this item";
 
-      if (!confirm(`Are you sure you want to delete "${itemName}"?`)) {
-        return;
-      }
+      const confirmed = await showConfirm({
+        title: `Delete "${itemName}"?`,
+        text: "This item will be permanently removed from your menu.",
+        confirm: "Delete item",
+        icon: "fa-solid fa-trash",
+        danger: true,
+      });
+      if (!confirmed) return;
 
       isSubmitting = true;
       deleteItemBtn.disabled = true;
@@ -451,9 +447,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         modalInstance.hide();
         renderAll();
+        showToast(`"${itemName}" deleted`, "success");
       } catch (err) {
         console.error("Could not delete item:", err);
-        alert(err.message);
+        showToast(err.message, "error");
       } finally {
         isSubmitting = false;
         deleteItemBtn.disabled = false;
@@ -658,9 +655,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       modalInstance.hide();
       renderAll();
+      showToast(isEdit ? "Menu item updated" : "Menu item added", "success");
     } catch (err) {
       console.error("Could not save item:", err);
-      alert(err.message);
+      showToast(err.message, "error");
     } finally {
       isSubmitting = false;
       if (submitBtn) submitBtn.disabled = false;
@@ -685,10 +683,15 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
           hideOutOfStockWarning();
         }
+        showToast(
+          `${item.name} is now ${available ? "in stock" : "out of stock"}`,
+          "success",
+        );
       }
       renderAll();
     } catch (err) {
       console.error("Could not update stock:", err);
+      showToast("Failed to update stock status", "error");
     }
   }
 
