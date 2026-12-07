@@ -107,3 +107,167 @@ body {
     bottom: 76px;
   }
 }
+/* ---------- Loqma Toast & Confirm Dialog (shared with Driver UI) ---------- */
+/* ---------- Loqma Toast & Confirm Dialog ---------- */
+.loqma-toasts {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1080;
+  max-width: min(380px, calc(100vw - 32px));
+}
+
+.loqma-toast {
+  background: #242020;
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  animation: loqmaToastIn 0.2s ease;
+}
+
+.loqma-toast.error {
+  background: #8f0d14;
+}
+
+.loqma-toast.success {
+  background: #14683a;
+}
+
+@keyframes loqmaToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+dialog.loqma-dialog {
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  background: #ffffff;
+  color: #201d1d;
+  box-shadow:
+    0 18px 48px -12px rgba(32, 29, 29, 0.28),
+    0 4px 12px rgba(32, 29, 29, 0.08);
+}
+
+dialog.loqma-dialog::backdrop {
+  background: rgba(20, 16, 16, 0.5);
+  backdrop-filter: blur(3px);
+}
+
+dialog.loqma-dialog[open] {
+  animation: loqmaModalIn 0.18s ease;
+}
+
+@keyframes loqmaModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.loqma-dialog-body {
+  padding: 22px;
+}
+
+.loqma-dialog-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fdecec;
+  color: #e0101a;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  margin-bottom: 14px;
+}
+
+.loqma-dialog-ico.success {
+  background: #e5f4ea;
+  color: #157a3f;
+}
+
+.loqma-dialog-body h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.loqma-dialog-body p {
+  color: #756f6d;
+  font-size: 14px;
+  margin: 0;
+}
+
+.loqma-dialog-actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 22px 22px;
+}
+
+.loqma-dialog-actions .loqma-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  border: 0;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.05s;
+}
+
+.loqma-btn.ghost {
+  background: #ffffff;
+  border: 1px solid #ebe7e5;
+  color: #201d1d;
+}
+
+.loqma-btn.ghost:hover {
+  background: #f3f0ee;
+}
+
+.loqma-btn.primary,
+.loqma-btn.danger {
+  background: linear-gradient(180deg, #ee1a22, #e0101a);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(224, 16, 26, 0.55);
+}
+
+.loqma-btn.primary:hover,
+.loqma-btn.danger:hover {
+  background: linear-gradient(180deg, #e0101a, #b80a13);
+}
+
+@media (max-width: 820px) {
+  .loqma-toasts {
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}

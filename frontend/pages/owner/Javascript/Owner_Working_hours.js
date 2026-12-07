@@ -21,11 +21,15 @@ let initialWeeklySnapshot = "";
 let initialSpecialSnapshot = "";
 
 function getHeaders() {
+  if (typeof getGlobalHeaders === "function") {
+    return getGlobalHeaders(true);
+  }
   const headers = {
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  const token = localStorage.getItem("token");
+  const token =
+    localStorage.getItem("loqma_token") || localStorage.getItem("token");
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
@@ -275,7 +279,6 @@ function createSpecialDayCard({ title, rawDate, isClosed, start, end }) {
   return card;
 }
 
-// 1. Load Operating Hours & Store Status from ScheduleResponse
 async function loadOperatingHours() {
   try {
     const response = await fetch(HOURS_API_URL, {
@@ -291,7 +294,14 @@ async function loadOperatingHours() {
     const data = await response.json();
 
     if (typeof data.open === "boolean" && typeof syncStatus === "function") {
-      syncStatus(data.open);
+      if (typeof window.enforceScheduleStatusPill === "function") {
+        window.enforceScheduleStatusPill(data.hours || [], data.open);
+      } else if (
+        typeof data.open === "boolean" &&
+        typeof syncStatus === "function"
+      ) {
+        syncStatus(data.open);
+      }
     }
 
     const allHours = Array.isArray(data.hours) ? data.hours : [];
@@ -367,7 +377,6 @@ async function loadOperatingHours() {
   }
 }
 
-// 2. Weekly Schedule Event Listeners
 weeklySchedule.addEventListener("input", (e) => {
   if (e.target.type === "time") {
     validateAllSchedules();
@@ -413,7 +422,6 @@ weeklySchedule.addEventListener("click", (e) => {
   }
 });
 
-// 3. Special Days Add / Edit / Delete
 function openSpecialDayForm(existingCard = null) {
   const existingForm = document.getElementById("inlineSpecialDayForm");
   if (existingForm) existingForm.remove();
@@ -475,7 +483,7 @@ function openSpecialDayForm(existingCard = null) {
       formCard.querySelector("#sdTitle").value.trim() || "Special Day";
     const rawDate = formCard.querySelector("#sdDate").value;
     if (!rawDate) {
-      alert("Please select a date.");
+      showToast("Please select a date.", "error");
       return;
     }
 
@@ -498,10 +506,18 @@ function openSpecialDayForm(existingCard = null) {
 
 addSpecialDayBtn.addEventListener("click", () => openSpecialDayForm());
 
-specialDaysList.addEventListener("click", (e) => {
+specialDaysList.addEventListener("click", async (e) => {
   const deleteBtn = e.target.closest('button[aria-label="Delete special day"]');
   if (deleteBtn) {
-    deleteBtn.closest(".special-day-item").remove();
+    const card = deleteBtn.closest(".special-day-item");
+    const ok = await showConfirm({
+      title: "Remove special day?",
+      text: `Remove "${card.dataset.title || "this special day"}" from your schedule?`,
+      confirm: "Remove",
+      icon: "fa-regular fa-trash-can",
+      danger: true,
+    });
+    if (ok) card.remove();
     return;
   }
 
@@ -511,7 +527,6 @@ specialDaysList.addEventListener("click", (e) => {
   }
 });
 
-// 4. Collect Payload Matching ScheduleUpdateRequest ({ hours: [...] })
 function collectSchedulePayload() {
   const hours = [];
 
@@ -596,19 +611,43 @@ saveScheduleBtn.addEventListener("click", async () => {
       throw new Error(errBody.message || `Save failed (${response.status})`);
     }
 
+    const updatedSchedule = await response.json();
+
     initialWeeklySnapshot = weeklySchedule.innerHTML;
     initialSpecialSnapshot = specialDaysList.innerHTML;
-    alert("Operating hours saved successfully!");
+
+    if (typeof window.enforceScheduleStatusPill === "function") {
+      window.enforceScheduleStatusPill(
+        updatedSchedule.hours || payload.hours,
+        updatedSchedule.open,
+      );
+    }
+
+    showToast("Operating hours saved successfully", "success");
+    if (typeof window.enforceScheduleStatusPill === "function") {
+      const currentToggleState =
+        document.querySelector("#openStatusToggle")?.checked ?? true;
+      window.enforceScheduleStatusPill(payload.hours, currentToggleState);
+    }
   } catch (err) {
     console.error("Error saving operating hours:", err);
-    alert(err.message);
+    showToast(err.message, "error");
   } finally {
     saveScheduleBtn.disabled = false;
     saveScheduleBtn.textContent = originalText;
   }
 });
 
-discardChangesBtn.addEventListener("click", () => {
+discardChangesBtn.addEventListener("click", async () => {
+  const ok = await showConfirm({
+    title: "Discard unsaved changes?",
+    text: "Your schedule will revert back to the last saved hours.",
+    confirm: "Discard",
+    icon: "fa-solid fa-rotate-left",
+    danger: true,
+  });
+  if (!ok) return;
+
   if (initialWeeklySnapshot) {
     weeklySchedule.innerHTML = initialWeeklySnapshot;
   }
@@ -616,17 +655,31 @@ discardChangesBtn.addEventListener("click", () => {
     specialDaysList.innerHTML = initialSpecialSnapshot;
   }
   validateAllSchedules();
+  showToast("Changes discarded");
 });
 
-// 5. Sync Live Store Status Switch with Backend
 document.querySelectorAll("#openStatusToggle").forEach((toggle) => {
   toggle.addEventListener("change", async function () {
+    if (this.disabled) {
+      this.checked = false;
+      return;
+    }
     try {
-      await fetch(`${HOURS_API_URL}/status`, {
+      const res = await fetch(`${HOURS_API_URL}/status`, {
         method: "PATCH",
         headers: getHeaders(),
         body: JSON.stringify({ open: this.checked }),
       });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        this.checked = !this.checked;
+        if (typeof showToast === "function") {
+          showToast(
+            errBody.message || "Cannot open outside operating hours",
+            "error",
+          );
+        }
+      }
     } catch (err) {
       console.warn("Could not update store status:", err.message);
     }
