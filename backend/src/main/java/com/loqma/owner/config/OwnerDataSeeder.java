@@ -24,6 +24,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OwnerDataSeeder implements CommandLineRunner {
 
+    private static final String DEMO_RESTAURANT_GPS = "30.0561,31.3301";
+
     private final OwnerRepository ownerRepository;
     private final OwnerRestaurantRepository restaurantRepository;
     private final OwnerMenuItemRepository menuItemRepository;
@@ -31,7 +33,14 @@ public class OwnerDataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (ownerRepository.findByEmail(CurrentOwnerProvider.FAKE_OWNER_EMAIL).isPresent()) {
+        var existingOwner = ownerRepository.findByEmail(CurrentOwnerProvider.FAKE_OWNER_EMAIL);
+        if (existingOwner.isPresent()) {
+            restaurantRepository.findByOwnerId(existingOwner.get().getId()).ifPresent(restaurant -> {
+                if (restaurant.getGpsLocation() == null || restaurant.getGpsLocation().isBlank()) {
+                    restaurant.setGpsLocation(DEMO_RESTAURANT_GPS);
+                    restaurantRepository.save(restaurant);
+                }
+            });
             return;
         }
 
@@ -55,6 +64,7 @@ public class OwnerDataSeeder implements CommandLineRunner {
                 .phone("01000000002")
                 .deliveryFee(20.0)
                 .minimumOrderAmount(50.0)
+                .gpsLocation(DEMO_RESTAURANT_GPS)
                 .build();
         restaurant = restaurantRepository.save(restaurant);
 
