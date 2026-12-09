@@ -28,6 +28,7 @@ public class PreparingScheduler {
         LocalDateTime cutoff = LocalDateTime.now().minusSeconds(delaySeconds);
         for (Order o : orderRepository.findByStatusAndAcceptedAtBefore(OrderStatus.ACCEPTED, cutoff)) {
             o.setStatus(OrderStatus.PREPARING);
+            o.setPreparingAt(LocalDateTime.now());
             orderRepository.save(o);
             notifier.statusChanged(o);
         }

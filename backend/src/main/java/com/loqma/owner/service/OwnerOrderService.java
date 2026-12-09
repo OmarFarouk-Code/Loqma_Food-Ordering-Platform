@@ -162,7 +162,11 @@ List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderSta
         requireStatus(o, "marked ready", OrderStatus.ACCEPTED, OrderStatus.PREPARING);
 
         o.setStatus(OrderStatus.READY);
-        o.setReadyAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        if (o.getPreparingAt() == null) {
+            o.setPreparingAt(now);
+        }
+        o.setReadyAt(now);
         orderRepository.save(o);
         notifier.statusChanged(o);
         return toCard(o, outOfStockNames(o.getRestaurant().getId()));
@@ -178,6 +182,9 @@ List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderSta
         }
 
         o.setStatus(OrderStatus.PREPARING);
+        if (o.getPreparingAt() == null) {
+            o.setPreparingAt(LocalDateTime.now());
+        }
         o.setReadyAt(null);
         orderRepository.save(o);
         notifier.statusChanged(o);

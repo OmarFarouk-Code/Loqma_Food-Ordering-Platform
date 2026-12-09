@@ -21,6 +21,10 @@ public class CustomerOrderDto {
     private String restaurantLogoUrl;
     private OrderStatus status;
     private LocalDateTime orderDate;
+    private LocalDateTime acceptedAt;
+    private LocalDateTime preparingAt;
+    private LocalDateTime readyAt;
+    private LocalDateTime pickedUpAt;
     private LocalDateTime deliveredAt;
     private LocalDateTime cancelledAt;
     private Double subtotal;
