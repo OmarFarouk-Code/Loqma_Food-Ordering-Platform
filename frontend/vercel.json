@@ -1,5 +1,9 @@
 {
-  "rewrites": [
-    { "source": "/", "destination": "/pages/customer/home.html" }
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/pages/customer/home.html",
+      "permanent": false
+    }
   ]
 }
