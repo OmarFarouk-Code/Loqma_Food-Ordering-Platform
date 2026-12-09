@@ -1,0 +1,408 @@
+diff --git a/backend/src/main/java/com/loqma/driver/config/DriverDataSeeder.java b/backend/src/main/java/com/loqma/driver/config/DriverDataSeeder.java
+deleted file mode 100644
+index 177f8d2..0000000
+--- a/backend/src/main/java/com/loqma/driver/config/DriverDataSeeder.java
++++ /dev/null
+@@ -1,37 +0,0 @@
+-package com.loqma.driver.config;
+-
+-import com.loqma.common.enums.AccountStatus;
+-import com.loqma.common.enums.UserRole;
+-import com.loqma.driver.entity.Driver;
+-import com.loqma.driver.repository.DriverRepository;
+-import com.loqma.driver.service.CurrentDriverProvider;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.boot.CommandLineRunner;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.stereotype.Component;
+-
+-@Component
+-@RequiredArgsConstructor
+-public class DriverDataSeeder implements CommandLineRunner {
+-
+-    private final DriverRepository driverRepository;
+-    private final PasswordEncoder passwordEncoder;
+-
+-    @Override
+-    public void run(String... args) {
+-        if (driverRepository.findByEmail(CurrentDriverProvider.FAKE_DRIVER_EMAIL).isPresent()) {
+-            return;
+-        }
+-        Driver driver = new Driver();
+-        driver.setName("Test Driver");
+-        driver.setEmail(CurrentDriverProvider.FAKE_DRIVER_EMAIL);
+-        driver.setPhone("01000000003");
+-        driver.setPassword(passwordEncoder.encode("Test1234!"));
+-        driver.setRole(UserRole.DRIVER);
+-        driver.setStatus(AccountStatus.ACTIVE);
+-        driver.setNationalId("29900000000001");
+-        driver.setPlateNumber("TEST-001");
+-        driver.setDrivingLicense("LIC-TEST-001");
+-        driverRepository.save(driver);
+-    }
+-}
+\ No newline at end of file
+diff --git a/backend/src/main/java/com/loqma/driver/service/CurrentDriverProvider.java b/backend/src/main/java/com/loqma/driver/service/CurrentDriverProvider.java
+index bb8bf5f..d9ef96f 100644
+--- a/backend/src/main/java/com/loqma/driver/service/CurrentDriverProvider.java
++++ b/backend/src/main/java/com/loqma/driver/service/CurrentDriverProvider.java
+@@ -15,8 +15,6 @@ import java.util.Optional;
+ @RequiredArgsConstructor
+ public class CurrentDriverProvider {
+ 
+-    public static final String FAKE_DRIVER_EMAIL = "driver@loqma.test";
+-
+     private final DriverRepository driverRepository;
+ 
+     public Driver getDriver() {
+@@ -29,8 +27,6 @@ public class CurrentDriverProvider {
+                 return driver.get();
+             }
+         }
+-        return driverRepository.findByEmail(FAKE_DRIVER_EMAIL)
+-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+-                        "Test driver not found. Restart the backend so the seeder runs."));
++        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in as a driver");
+     }
+ }
+\ No newline at end of file
+diff --git a/backend/src/main/java/com/loqma/owner/config/OwnerDataSeeder.java b/backend/src/main/java/com/loqma/owner/config/OwnerDataSeeder.java
+deleted file mode 100644
+index 9f5edc2..0000000
+--- a/backend/src/main/java/com/loqma/owner/config/OwnerDataSeeder.java
++++ /dev/null
+@@ -1,98 +0,0 @@
+-package com.loqma.owner.config;
+-
+-import com.loqma.common.enums.AccountStatus;
+-import com.loqma.common.enums.UserRole;
+-import com.loqma.owner.entity.ItemExtra;
+-import com.loqma.owner.entity.ItemSize;
+-import com.loqma.owner.entity.MenuItem;
+-import com.loqma.owner.entity.Restaurant;
+-import com.loqma.owner.entity.RestaurantOwner;
+-import com.loqma.owner.repository.OwnerMenuItemRepository;
+-import com.loqma.owner.repository.OwnerRepository;
+-import com.loqma.owner.repository.OwnerRestaurantRepository;
+-import com.loqma.owner.service.CurrentOwnerProvider;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.boot.CommandLineRunner;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.stereotype.Component;
+-
+-import java.util.List;
+-
+-/** Creates one test owner, one restaurant and a few menu items. Runs once (skips if already there). */
+-@org.springframework.core.annotation.Order(1)
+-@Component
+-@RequiredArgsConstructor
+-public class OwnerDataSeeder implements CommandLineRunner {
+-
+-    private static final String DEMO_RESTAURANT_GPS = "30.0561,31.3301";
+-
+-    private final OwnerRepository ownerRepository;
+-    private final OwnerRestaurantRepository restaurantRepository;
+-    private final OwnerMenuItemRepository menuItemRepository;
+-    private final PasswordEncoder passwordEncoder;
+-
+-    @Override
+-    public void run(String... args) {
+-        var existingOwner = ownerRepository.findByEmail(CurrentOwnerProvider.FAKE_OWNER_EMAIL);
+-        if (existingOwner.isPresent()) {
+-            restaurantRepository.findByOwnerId(existingOwner.get().getId()).ifPresent(restaurant -> {
+-                if (restaurant.getGpsLocation() == null || restaurant.getGpsLocation().isBlank()) {
+-                    restaurant.setGpsLocation(DEMO_RESTAURANT_GPS);
+-                    restaurantRepository.save(restaurant);
+-                }
+-            });
+-            return;
+-        }
+-
+-        RestaurantOwner owner = new RestaurantOwner();
+-        owner.setName("Test Owner");
+-        owner.setEmail(CurrentOwnerProvider.FAKE_OWNER_EMAIL);
+-        owner.setPhone("01000000001");
+-        owner.setPassword(passwordEncoder.encode("Test1234!"));
+-        owner.setRole(UserRole.RESTAURANT_OWNER);
+-        owner.setStatus(AccountStatus.ACTIVE);
+-        owner.setRestaurantName("Loqma Test Kitchen");
+-        owner.setBranch("Nasr City");
+-        owner = ownerRepository.save(owner);
+-
+-        Restaurant restaurant = Restaurant.builder()
+-                .owner(owner)
+-                .name("Loqma Test Kitchen")
+-                .branch("Nasr City")
+-                .cuisine("Egyptian")
+-                .address("12 Abbas El Akkad St, Nasr City")
+-                .phone("01000000002")
+-                .deliveryFee(20.0)
+-                .minimumOrderAmount(50.0)
+-                .gpsLocation(DEMO_RESTAURANT_GPS)
+-                .build();
+-        restaurant = restaurantRepository.save(restaurant);
+-
+-        MenuItem pizza = item(restaurant, "Mains", "Margherita Pizza", "Tomato, mozzarella, basil", 90.0, true);
+-        pizza.getSizes().add(ItemSize.builder().menuItem(pizza).sizeName("Large").price(130.0).build());
+-        pizza.getExtras().add(ItemExtra.builder().menuItem(pizza).name("Extra cheese").price(15.0).build());
+-
+-        menuItemRepository.saveAll(List.of(
+-                item(restaurant, "Starters", "Hummus", "Chickpea dip with tahini", 35.0, true),
+-                item(restaurant, "Starters", "Baba Ghanoush", "Smoked eggplant dip", 40.0, false),
+-                pizza,
+-                item(restaurant, "Mains", "Koshary", "Rice, lentils, pasta, tomato sauce", 45.0, true),
+-                item(restaurant, "Mains", "Grilled Chicken", "Half chicken with rice", 120.0, false),
+-                item(restaurant, "Drinks", "Fresh Orange Juice", "Squeezed to order", 30.0, true),
+-                item(restaurant, "Drinks", "Mint Lemonade", "Lemon and fresh mint", 28.0, true),
+-                item(restaurant, "Desserts", "Om Ali", "Warm milk and pastry dessert", 50.0, true)
+-        ));
+-    }
+-
+-    private MenuItem item(Restaurant r, String category, String name, String desc,
+-                          double price, boolean available) {
+-        return MenuItem.builder()
+-                .restaurant(r)
+-                .category(category)
+-                .name(name)
+-                .description(desc)
+-                .basePrice(price)
+-                .isAvailable(available)
+-                .build();
+-    }
+-}
+\ No newline at end of file
+diff --git a/backend/src/main/java/com/loqma/owner/config/OwnerOrderSeeder.java b/backend/src/main/java/com/loqma/owner/config/OwnerOrderSeeder.java
+deleted file mode 100644
+index a8a7d09..0000000
+--- a/backend/src/main/java/com/loqma/owner/config/OwnerOrderSeeder.java
++++ /dev/null
+@@ -1,177 +0,0 @@
+-package com.loqma.owner.config;
+-
+-import com.loqma.common.enums.AccountStatus;
+-import com.loqma.common.enums.AddressLabel;
+-import com.loqma.common.enums.OrderStatus;
+-import com.loqma.common.enums.PaymentMethod;
+-import com.loqma.common.enums.PaymentStatus;
+-import com.loqma.common.enums.UserRole;
+-import com.loqma.customer.entity.Address;
+-import com.loqma.customer.entity.Customer;
+-import com.loqma.order.entity.Order;
+-import com.loqma.order.entity.OrderItem;
+-import com.loqma.order.entity.Payment;
+-import com.loqma.owner.entity.Restaurant;
+-import com.loqma.owner.repository.OwnerOrderRepository;
+-import com.loqma.owner.repository.OwnerRepository;
+-import com.loqma.owner.repository.OwnerRestaurantRepository;
+-import com.loqma.owner.repository.OwnerTestCustomerRepository;
+-import com.loqma.owner.service.CurrentOwnerProvider;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.boot.CommandLineRunner;
+-import org.springframework.security.crypto.password.PasswordEncoder;
+-import org.springframework.stereotype.Component;
+-import org.springframework.transaction.annotation.Transactional;
+-
+-import java.time.LocalDateTime;
+-import java.util.ArrayList;
+-import java.util.List;
+-import java.util.Optional;
+-
+-/** Test orders in every status so the owner screens can be built before real ordering exists. */
+-@Component
+-@RequiredArgsConstructor
+-@org.springframework.core.annotation.Order(2)
+-public class OwnerOrderSeeder implements CommandLineRunner {
+-
+-    private final OwnerRepository ownerRepository;
+-    private final OwnerRestaurantRepository restaurantRepository;
+-    private final OwnerTestCustomerRepository customerRepository;
+-    private final OwnerOrderRepository orderRepository;
+-    private final PasswordEncoder passwordEncoder;
+-
+-    @Override
+-    @Transactional
+-    public void run(String... args) {
+-        Optional<Restaurant> found = ownerRepository.findByEmail(CurrentOwnerProvider.FAKE_OWNER_EMAIL)
+-                .flatMap(o -> restaurantRepository.findByOwnerId(o.getId()));
+-        if (found.isEmpty() || orderRepository.count() > 0) {
+-            return;
+-        }
+-        Restaurant r = found.get();
+-
+-        Customer c = customerRepository.findByEmail("customer@loqma.test").orElseGet(this::createCustomer);
+-        Address a = c.getAddresses().get(0);
+-        LocalDateTime now = LocalDateTime.now();
+-
+-        // 1) new, normal
+-        Order o1 = order(r, c, a, "LQ-1001", OrderStatus.PLACED, now.minusMinutes(3),
+-                "No onions please", PaymentMethod.Cash_On_Delivery, PaymentStatus.PENDING);
+-        item(o1, "Koshary", null, 2, 45.0, null);
+-        item(o1, "Mint Lemonade", null, 1, 28.0, "Less sugar");
+-        finish(o1, 118.0);
+-
+-        // 2) new, contains an out-of-stock item (Baba Ghanoush) -> Accept must be blocked
+-        Order o2 = order(r, c, a, "LQ-1002", OrderStatus.PLACED, now.minusMinutes(1),
+-                null, PaymentMethod.Bank_CARD, PaymentStatus.PAID);
+-        item(o2, "Baba Ghanoush", null, 1, 40.0, null);
+-        item(o2, "Hummus", null, 1, 35.0, null);
+-        finish(o2, 75.0);
+-
+-        // 3) preparing
+-        Order o3 = order(r, c, a, "LQ-1003", OrderStatus.PREPARING, now.minusMinutes(12),
+-                null, PaymentMethod.Cash_On_Delivery, PaymentStatus.PENDING);
+-        o3.setAcceptedAt(now.minusMinutes(11));
+-        item(o3, "Margherita Pizza", "Large", 1, 145.0, null, "Extra cheese");
+-        finish(o3, 145.0);
+-
+-        // 4) ready, no driver yet
+-        Order o4 = order(r, c, a, "LQ-1004", OrderStatus.READY, now.minusMinutes(30),
+-                null, PaymentMethod.Bank_CARD, PaymentStatus.PAID);
+-        o4.setAcceptedAt(now.minusMinutes(28));
+-        o4.setReadyAt(now.minusMinutes(5));
+-        item(o4, "Om Ali", null, 2, 50.0, null);
+-        finish(o4, 100.0);
+-
+-        // 5) history: delivered yesterday
+-        LocalDateTime y = now.minusDays(1);
+-        Order o5 = order(r, c, a, "LQ-0999", OrderStatus.DELIVERED, y,
+-                null, PaymentMethod.Cash_On_Delivery, PaymentStatus.PAID);
+-        o5.setAcceptedAt(y.plusMinutes(2));
+-        o5.setReadyAt(y.plusMinutes(20));
+-        o5.setPickedUpAt(y.plusMinutes(25));
+-        o5.setDeliveredAt(y.plusMinutes(45));
+-        item(o5, "Grilled Chicken", null, 1, 120.0, null);
+-        finish(o5, 120.0);
+-
+-        // 6) history: declined
+-        Order o6 = order(r, c, a, "LQ-0998", OrderStatus.REJECTED, y.minusHours(3),
+-                null, PaymentMethod.Bank_CARD, PaymentStatus.REFUNDED);
+-        o6.setDeclineOrCancellationReason("Out of stock");
+-        item(o6, "Grilled Chicken", null, 2, 120.0, null);
+-        finish(o6, 240.0);
+-
+-        orderRepository.saveAll(List.of(o1, o2, o3, o4, o5, o6));
+-    }
+-
+-    private Customer createCustomer() {
+-        Customer c = new Customer();
+-        c.setName("Test Customer");
+-        c.setEmail("customer@loqma.test");
+-        c.setPhone("01000000009");
+-        c.setPassword(passwordEncoder.encode("Test1234!"));
+-        c.setRole(UserRole.CUSTOMER);
+-        c.setStatus(AccountStatus.ACTIVE);
+-
+-        Address a = Address.builder()
+-                .customer(c)
+-                .label(AddressLabel.HOME)
+-                .area("Nasr City")
+-                .street("Abbas El Akkad St")
+-                .building("12")
+-                .floor("3")
+-                .apartment("5")
+-                .landmark("Next to the pharmacy")
+-                .phone("01000000009")
+-                .isDefault(true)
+-                .build();
+-        c.getAddresses().add(a);
+-        return customerRepository.save(c);
+-    }
+-
+-    private Order order(Restaurant r, Customer c, Address a, String number, OrderStatus status,
+-                        LocalDateTime placedAt, String instructions,
+-                        PaymentMethod method, PaymentStatus paymentStatus) {
+-        Order o = Order.builder()
+-                .orderNumber(number)
+-                .customer(c)
+-                .restaurant(r)
+-                .deliveryAddress(a)
+-                .status(status)
+-                .orderDate(placedAt)
+-                .deliveryFee(20.0)
+-                .tax(0.0)
+-                .subtotal(0.0)
+-                .totalAmount(0.0)
+-                .contactPhone("01000000009")
+-                .deliveryInstructions(instructions)
+-                .build();
+-        o.setPayment(Payment.builder()
+-                .order(o)
+-                .paymentMethod(method)
+-                .status(paymentStatus)
+-                .amount(0.0)
+-                .build());
+-        return o;
+-    }
+-
+-    private void item(Order o, String name, String size, int qty, double price,
+-                      String note, String... extras) {
+-        o.getItems().add(OrderItem.builder()
+-                .order(o)
+-                .itemName(name)
+-                .selectedSize(size)
+-                .selectedExtras(new ArrayList<>(List.of(extras)))
+-                .quantity(qty)
+-                .customerNote(note)
+-                .priceAtPlacement(price)
+-                .build());
+-    }
+-
+-    /** Fills the money fields once the items are known. */
+-    private void finish(Order o, double subtotal) {
+-        o.setSubtotal(subtotal);
+-        o.setTotalAmount(subtotal + o.getDeliveryFee());
+-        o.getPayment().setAmount(o.getTotalAmount());
+-    }
+-}
+\ No newline at end of file
+diff --git a/backend/src/main/java/com/loqma/owner/repository/OwnerTestCustomerRepository.java b/backend/src/main/java/com/loqma/owner/repository/OwnerTestCustomerRepository.java
+deleted file mode 100644
+index 9f8f07f..0000000
+--- a/backend/src/main/java/com/loqma/owner/repository/OwnerTestCustomerRepository.java
++++ /dev/null
+@@ -1,10 +0,0 @@
+-package com.loqma.owner.repository;
+-
+-import com.loqma.customer.entity.Customer;
+-import org.springframework.data.jpa.repository.JpaRepository;
+-
+-import java.util.Optional;
+-
+-public interface OwnerTestCustomerRepository extends JpaRepository<Customer, String> {
+-    Optional<Customer> findByEmail(String email);
+-}
+\ No newline at end of file
+diff --git a/backend/src/main/java/com/loqma/owner/service/CurrentOwnerProvider.java b/backend/src/main/java/com/loqma/owner/service/CurrentOwnerProvider.java
+index 94cd1a6..6f32b1a 100644
+--- a/backend/src/main/java/com/loqma/owner/service/CurrentOwnerProvider.java
++++ b/backend/src/main/java/com/loqma/owner/service/CurrentOwnerProvider.java
+@@ -2,6 +2,8 @@ package com.loqma.owner.service;
+ 
+ import com.loqma.owner.entity.Restaurant;
+ import com.loqma.owner.exception.ResourceNotFoundException;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.server.ResponseStatusException;
+ import com.loqma.owner.repository.OwnerRepository;
+ import com.loqma.owner.repository.OwnerRestaurantRepository;
+ import lombok.RequiredArgsConstructor;
+@@ -17,8 +19,6 @@ import org.springframework.stereotype.Component;
+ @RequiredArgsConstructor
+ public class CurrentOwnerProvider {
+ 
+-    public static final String FAKE_OWNER_EMAIL = "owner@loqma.test";
+-
+     private final OwnerRepository ownerRepository;
+     private final OwnerRestaurantRepository restaurantRepository;
+ 
+@@ -30,10 +30,7 @@ public class CurrentOwnerProvider {
+                 && ownerRepository.existsById(userId)) {
+             return userId;
+         }
+-        return ownerRepository.findByEmail(FAKE_OWNER_EMAIL)
+-                .orElseThrow(() -> new ResourceNotFoundException(
+-                        "Test owner not found. Restart the backend so the seeder runs."))
+-                .getId();
++        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in as a restaurant owner");
+     }
+ 
+     public Restaurant getRestaurant() {
