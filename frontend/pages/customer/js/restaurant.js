@@ -214,15 +214,17 @@ async function loadMenuItems(restaurantId) {
             (category.items || []).forEach((menuItem) => {
                 const count = itemCounter++;
                 const desc = escapeHtml(menuItem.description ?? "");
+                const available = menuItem.available !== false;
                 const photoAttr = menuItem.photo
                     ? ` src="${escapeHtml(menuItem.photo)}"`
                     : "";
                 categoryList.innerHTML += `
-                <article class="menu-card" id="menu-item-${count}" data-item-id="${escapeHtml(menuItem.id)}">
+                <article class="menu-card${available ? "" : " is-unavailable"}" id="menu-item-${count}" data-item-id="${escapeHtml(menuItem.id)}">
                 <div class="menu-card__body">
                     <div>
                     <div class="menu-card__name-row">
                         <h3 class="menu-card__name" id="menu-item-${count}-name">${escapeHtml(menuItem.name)}</h3>
+                        <span class="unavailable-badge">Out of stock</span>
                     </div>
                     <p class="menu-card__desc" id="menu-item-${count}-description">${desc}</p>
                     </div>

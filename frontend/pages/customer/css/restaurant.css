@@ -375,7 +375,8 @@ input {
 .menu-card__quantity-button:hover { background-color: var(--color-brand-red-dark); }
 .menu-card__quantity-value { min-width: 16px; text-align: center; font-size: 14px; font-weight: 700; }
 
-.unavailable-badge { padding: 0 var(--space-sm); border-radius: var(--radius-md); background-color: #fdf0d5; color: #a8670a; font-size: 11px; line-height: 18px; }
+.unavailable-badge { padding: 0 var(--space-sm); border-radius: var(--radius-md); background-color: #e5e7eb; color: #4b5563; font-size: 11px; line-height: 18px; }
+.menu-card.is-unavailable { background-color: #f3f4f6; }
 .menu-card.is-unavailable .menu-card__name,
 .menu-card.is-unavailable .menu-card__desc,
 .menu-card.is-unavailable .menu-card__price { color: var(--color-placeholder); }
