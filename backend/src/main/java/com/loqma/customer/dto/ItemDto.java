@@ -9,6 +9,7 @@ public class ItemDto {
     private String name;
     private String description;
     private Double price;
+    private Double discountPercent;
     private String photo;
     private Boolean available;
     private List<SizeDto> sizes;

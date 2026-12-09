@@ -86,12 +86,13 @@ class CartServiceTest {
                 .id("restaurant-1")
                 .deliveryFee(20.0)
                 .build();
-        ItemSize large = ItemSize.builder().id("sz-1").sizeName("Large").price(30.0).build();
+        ItemSize large = ItemSize.builder().id("sz-1").sizeName("Large").price(130.0).build();
         ItemExtra cheese = ItemExtra.builder().id("ex-1").name("Cheese").price(15.0).build();
         MenuItem burger = MenuItem.builder()
                 .id("item-1")
                 .name("Smash Burger")
                 .basePrice(100.0)
+                .discountPercent(10.0)
                 .restaurant(restaurant)
                 .sizes(List.of(large))
                 .extras(List.of(cheese))
@@ -113,14 +114,14 @@ class CartServiceTest {
                     .selectedSize(large)
                     .selectedExtras(List.of(cheese))
                     .quantity(2)
-                    .linePrice(290.0)
+                    .linePrice(264.0)
                     .build();
             return List.of(saved);
         });
 
         CartItemResponse response = cartService.addItem("cart-1", "item-1", "sz-1", List.of("ex-1"), 2, "No onions");
         assertEquals("generated-ci-1", response.getId());
-        assertEquals(290.0, response.getLinePrice());
+        assertEquals(264.0, response.getLinePrice());
 
         ArgumentCaptor<Cart> cartCaptor = ArgumentCaptor.forClass(Cart.class);
         verify(cartRepository).saveAndFlush(cartCaptor.capture());
@@ -128,9 +129,52 @@ class CartServiceTest {
         assertEquals(1, cartCaptor.getValue().getItemCount());
         assertEquals(20.0, cartCaptor.getValue().getDeliveryFee());
         assertEquals(5.0, cartCaptor.getValue().getServiceFee());
-        assertEquals(290.0, cartCaptor.getValue().getSubtotal());
-        assertEquals(290.0 * 0.14, cartCaptor.getValue().getTax(), 0.001);
-        assertEquals(290.0 + 20.0 + 5.0 + (290.0 * 0.14) - 10.0, cartCaptor.getValue().getTotalPrice(), 0.001);
+        assertEquals(264.0, cartCaptor.getValue().getSubtotal());
+        assertEquals(264.0 * 0.14, cartCaptor.getValue().getTax(), 0.001);
+        assertEquals(264.0 + 20.0 + 5.0 + (264.0 * 0.14) - 10.0, cartCaptor.getValue().getTotalPrice(), 0.001);
+    }
+
+    @Test
+    void updateQuantityRecalculatesDiscountedSizeAndExtraPrice() {
+        Restaurant restaurant = Restaurant.builder()
+                .id("restaurant-2")
+                .deliveryFee(20.0)
+                .build();
+        Cart cart = Cart.builder()
+                .id("cart-3")
+                .restaurant(restaurant)
+                .itemCount(1)
+                .build();
+        ItemSize large = ItemSize.builder().id("sz-2").sizeName("Large").price(130.0).build();
+        ItemExtra cheese = ItemExtra.builder().id("ex-2").name("Cheese").price(15.0).build();
+        MenuItem burger = MenuItem.builder()
+                .id("item-2")
+                .name("Smash Burger")
+                .basePrice(100.0)
+                .discountPercent(10.0)
+                .restaurant(restaurant)
+                .build();
+        CartItem cartItem = CartItem.builder()
+                .id("cart-item-2")
+                .cart(cart)
+                .menuItem(burger)
+                .selectedSize(large)
+                .selectedExtras(List.of(cheese))
+                .quantity(1)
+                .linePrice(132.0)
+                .build();
+
+        when(cartItemRepository.findById("cart-item-2")).thenReturn(Optional.of(cartItem));
+        when(cartItemRepository.findByCartId("cart-3")).thenReturn(List.of(cartItem));
+        when(cartRepository.findById("cart-3")).thenReturn(Optional.of(cart));
+
+        cartService.updateQuantity("cart-item-2", 3);
+
+        assertEquals(396.0, cartItem.getLinePrice());
+        assertEquals(396.0, cart.getSubtotal());
+        assertEquals(55.44, cart.getTax(), 0.001);
+        assertEquals(3, cart.getItemCount());
+        verify(cartItemRepository).saveAndFlush(cartItem);
     }
 
     @Test
