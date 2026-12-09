@@ -4,15 +4,16 @@ function buildHeaders(isJson = true) {
   }
   const headers = { Accept: "application/json" };
   if (isJson) headers["Content-Type"] = "application/json";
-  const token =
-    localStorage.getItem("loqma_token") || localStorage.getItem("token");
+  const token = localStorage.getItem("loqma_token") || localStorage.getItem("token");
   if (token) headers["Authorization"] = `Bearer ${token}`;
   return headers;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const MENU_API = "http://localhost:8080/api/owner/menu";
-  const PHOTO_API = "http://localhost:8080/api/owner/menu-items";
+  const BASE = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
+
+  const MENU_API = `${BASE}/api/owner/menu`;
+  const PHOTO_API = `${BASE}/api/owner/menu-items`;
 
   let allItems = [];
   let activeStockFilter = "all";
@@ -32,9 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const photoInput = document.getElementById("itemPhoto");
   const photoPreview = document.getElementById("photoPreview");
-  const photoPreviewContainer = document.getElementById(
-    "photoPreviewContainer",
-  );
+  const photoPreviewContainer = document.getElementById("photoPreviewContainer");
 
   const categorySelect = document.getElementById("categorySelect");
   const newCategoryContainer = document.getElementById("newCategoryContainer");
@@ -50,22 +49,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const extrasListContainer = document.getElementById("extrasListContainer");
 
   const sectionsContainer = document.getElementById("menuSectionsContainer");
-  const sectionPillsContainer = document.getElementById(
-    "sectionPillsContainer",
-  );
+  const sectionPillsContainer = document.getElementById("sectionPillsContainer");
   const searchInput = document.getElementById("menuSearchInput");
-  const stockFilterButtons = document.querySelectorAll(
-    "#stockFilterGroup button",
-  );
+  const stockFilterButtons = document.querySelectorAll("#stockFilterGroup button");
 
   const stockAlertBanner = document.getElementById("stockAlertBanner");
   const stockAlertText = document.getElementById("stockAlertText");
   const undoStockBtn = document.getElementById("undoStockBtn");
 
   function getItemDiscount(item) {
-    return Number(
-      item.discountPercent ?? item.discountPercentage ?? item.discount ?? 0,
-    );
+    return Number(item.discountPercent ?? item.discountPercentage ?? item.discount ?? 0);
   }
 
   function normalizeCategory(cat) {
@@ -133,12 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderAll() {
     updateCounts();
     const categories = getUniqueCategories();
-    if (
-      activeCategoryFilter !== "ALL" &&
-      !categories.some(
-        (c) => c.toLowerCase() === activeCategoryFilter.toLowerCase(),
-      )
-    ) {
+    if (activeCategoryFilter !== "ALL" && !categories.some((c) => c.toLowerCase() === activeCategoryFilter.toLowerCase())) {
       activeCategoryFilter = "ALL";
     }
     renderCategoryPills(categories);
@@ -156,18 +144,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderCategoryPills(categories) {
     sectionPillsContainer.innerHTML = categories
       .map((cat) => {
-        const isActive =
-          activeCategoryFilter.toLowerCase() === cat.toLowerCase();
-        const count = allItems.filter(
-          (i) =>
-            normalizeCategory(i.category).toLowerCase() === cat.toLowerCase(),
-        ).length;
+        const isActive = activeCategoryFilter.toLowerCase() === cat.toLowerCase();
+        const count = allItems.filter((i) => normalizeCategory(i.category).toLowerCase() === cat.toLowerCase()).length;
         return `
           <button
             type="button"
-            class="btn btn-sm rounded-pill px-3 border flex-shrink-0 ${
-              isActive ? "btn-dark text-white" : "bg-white text-dark"
-            }"
+            class="btn btn-sm rounded-pill px-3 border flex-shrink-0 ${isActive ? "btn-dark text-white" : "bg-white text-dark"}"
             data-category="${cat}"
           >${cat} <span class="text-secondary">(${count})</span></button>
         `;
@@ -176,20 +158,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     sectionPillsContainer.querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeCategoryFilter =
-          activeCategoryFilter.toLowerCase() ===
-          btn.dataset.category.toLowerCase()
-            ? "ALL"
-            : btn.dataset.category;
+        activeCategoryFilter = activeCategoryFilter.toLowerCase() === btn.dataset.category.toLowerCase() ? "ALL" : btn.dataset.category;
         renderAll();
       });
     });
   }
 
   function renderCategoryDropdown(categories) {
-    const opts = categories
-      .map((c) => `<option value="${c}">${c}</option>`)
-      .join("");
+    const opts = categories.map((c) => `<option value="${c}">${c}</option>`).join("");
 
     categorySelect.innerHTML = `
       <option value="" disabled ${categories.length > 0 ? "selected" : ""}>Select a category...</option>
@@ -210,17 +186,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const filtered = allItems.filter((item) => {
       const cat = normalizeCategory(item.category) || "Uncategorized";
       const matchesStock =
-        activeStockFilter === "all" ||
-        (activeStockFilter === "in" && item.available) ||
-        (activeStockFilter === "out" && !item.available);
-      const matchesCat =
-        activeCategoryFilter === "ALL" ||
-        cat.toLowerCase() === activeCategoryFilter.toLowerCase();
+        activeStockFilter === "all" || (activeStockFilter === "in" && item.available) || (activeStockFilter === "out" && !item.available);
+      const matchesCat = activeCategoryFilter === "ALL" || cat.toLowerCase() === activeCategoryFilter.toLowerCase();
       const matchesSearch =
-        !searchQuery ||
-        item.name.toLowerCase().includes(searchQuery) ||
-        (item.description &&
-          item.description.toLowerCase().includes(searchQuery));
+        !searchQuery || item.name.toLowerCase().includes(searchQuery) || (item.description && item.description.toLowerCase().includes(searchQuery));
       return matchesStock && matchesCat && matchesSearch;
     });
 
@@ -245,8 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .map(({ displayName: catName, items }) => {
         const rowsHtml = items
           .map((item) => {
-            const imgSrc =
-              item.photo || "https://placehold.co/64x64?text=Loqma";
+            const imgSrc = item.photo || "https://placehold.co/64x64?text=Loqma";
             const discount = getItemDiscount(item);
             const originalPrice = Number(item.basePrice || 0);
             const finalPrice = originalPrice * (1 - discount / 100);
@@ -273,18 +241,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     src="${imgSrc}"
                     alt="${item.name}"
                     class="rounded-3 border flex-shrink-0"
-                    style="width: 60px; height: 60px; object-fit: cover; ${
-                      !item.available ? "opacity: 0.65;" : ""
-                    }"
+                    style="width: 60px; height: 60px; object-fit: cover; ${!item.available ? "opacity: 0.65;" : ""}"
                   />
                   <div class="min-w-0">
                     <div class="fw-semibold text-dark d-flex align-items-center flex-wrap">
                       <span class="text-truncate">${item.name}</span>
                       ${discountBadge}
                     </div>
-                    <div class="text-secondary small d-none d-md-block text-truncate">${
-                      item.description || ""
-                    }</div>
+                    <div class="text-secondary small d-none d-md-block text-truncate">${item.description || ""}</div>
                     <div class="small d-flex align-items-center flex-wrap mt-1">
                       ${priceHtml}
                       ${outBadge}
@@ -330,9 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
 
     document.querySelectorAll(".stock-toggle").forEach((el) => {
-      el.addEventListener("change", (e) =>
-        updateItemStock(e.target.dataset.id, e.target.checked, true),
-      );
+      el.addEventListener("change", (e) => updateItemStock(e.target.dataset.id, e.target.checked, true));
     });
 
     document.querySelectorAll(".edit-item-btn").forEach((btn) => {
@@ -365,9 +327,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (item.category) {
       const normalizedItemCat = normalizeCategory(item.category);
-      const matchingOption = Array.from(categorySelect.options).find(
-        (opt) => opt.value.toLowerCase() === normalizedItemCat.toLowerCase(),
-      );
+      const matchingOption = Array.from(categorySelect.options).find((opt) => opt.value.toLowerCase() === normalizedItemCat.toLowerCase());
       if (matchingOption) {
         categorySelect.value = matchingOption.value;
       }
@@ -495,14 +455,10 @@ document.addEventListener("DOMContentLoaded", () => {
       <input type="number" step="0.01" min="0.01" class="form-control form-control-sm size-price" style="max-width: 110px;" placeholder="Price" value="${price}" required />
       <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn">&times;</button>
     `;
-    row
-      .querySelector(".remove-row-btn")
-      .addEventListener("click", () => row.remove());
+    row.querySelector(".remove-row-btn").addEventListener("click", () => row.remove());
     sizesListContainer.appendChild(row);
   }
-  document
-    .getElementById("addSizeRowBtn")
-    .addEventListener("click", () => addSizeRow());
+  document.getElementById("addSizeRowBtn").addEventListener("click", () => addSizeRow());
 
   function addExtraRow(id = "", name = "", price = "") {
     const row = document.createElement("div");
@@ -513,14 +469,10 @@ document.addEventListener("DOMContentLoaded", () => {
       <input type="number" step="0.01" min="0" class="form-control form-control-sm extra-price" style="max-width: 110px;" placeholder="Price" value="${price}" required />
       <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn">&times;</button>
     `;
-    row
-      .querySelector(".remove-row-btn")
-      .addEventListener("click", () => row.remove());
+    row.querySelector(".remove-row-btn").addEventListener("click", () => row.remove());
     extrasListContainer.appendChild(row);
   }
-  document
-    .getElementById("addExtraRowBtn")
-    .addEventListener("click", () => addExtraRow());
+  document.getElementById("addExtraRowBtn").addEventListener("click", () => addExtraRow());
 
   photoInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
@@ -542,30 +494,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const rawNewCat = normalizeCategory(newCategoryInput.value);
     const existingCats = getUniqueCategories();
-    const matchedExistingCat = existingCats.find(
-      (c) => c.toLowerCase() === rawNewCat.toLowerCase(),
-    );
+    const matchedExistingCat = existingCats.find((c) => c.toLowerCase() === rawNewCat.toLowerCase());
 
-    const chosenCategory =
-      categorySelect.value === "__NEW__"
-        ? matchedExistingCat || rawNewCat
-        : normalizeCategory(categorySelect.value);
+    const chosenCategory = categorySelect.value === "__NEW__" ? matchedExistingCat || rawNewCat : normalizeCategory(categorySelect.value);
 
-    const sizes = Array.from(document.querySelectorAll(".size-row")).map(
-      (row) => ({
-        id: row.dataset.id || null,
-        sizeName: row.querySelector(".size-name").value.trim(),
-        price: parseFloat(row.querySelector(".size-price").value),
-      }),
-    );
+    const sizes = Array.from(document.querySelectorAll(".size-row")).map((row) => ({
+      id: row.dataset.id || null,
+      sizeName: row.querySelector(".size-name").value.trim(),
+      price: parseFloat(row.querySelector(".size-price").value),
+    }));
 
-    const extras = Array.from(document.querySelectorAll(".extra-row")).map(
-      (row) => ({
-        id: row.dataset.id || null,
-        name: row.querySelector(".extra-name").value.trim(),
-        price: parseFloat(row.querySelector(".extra-price").value),
-      }),
-    );
+    const extras = Array.from(document.querySelectorAll(".extra-row")).map((row) => ({
+      id: row.dataset.id || null,
+      name: row.querySelector(".extra-name").value.trim(),
+      price: parseFloat(row.querySelector(".extra-price").value),
+    }));
 
     const discountVal = parseFloat(discountInput.value) || 0;
 
@@ -596,10 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(errBody.message || `Save failed (${res.status})`);
       }
       let savedItem = await res.json();
-      if (
-        savedItem.discountPercent == null &&
-        savedItem.discountPercentage == null
-      ) {
+      if (savedItem.discountPercent == null && savedItem.discountPercentage == null) {
         savedItem.discountPercent = discountVal;
       }
 
@@ -615,10 +555,7 @@ document.addEventListener("DOMContentLoaded", () => {
           savedItem = {
             ...savedItem,
             ...updatedStockItem,
-            discountPercent:
-              updatedStockItem.discountPercent ??
-              savedItem.discountPercent ??
-              discountVal,
+            discountPercent: updatedStockItem.discountPercent ?? savedItem.discountPercent ?? discountVal,
           };
         }
       }
@@ -683,10 +620,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
           hideOutOfStockWarning();
         }
-        showToast(
-          `${item.name} is now ${available ? "in stock" : "out of stock"}`,
-          "success",
-        );
+        showToast(`${item.name} is now ${available ? "in stock" : "out of stock"}`, "success");
       }
       renderAll();
     } catch (err) {
