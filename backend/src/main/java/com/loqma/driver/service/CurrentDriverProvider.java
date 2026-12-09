@@ -15,8 +15,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CurrentDriverProvider {
 
-    public static final String FAKE_DRIVER_EMAIL = "driver@loqma.test";
-
     private final DriverRepository driverRepository;
 
     public Driver getDriver() {
@@ -29,8 +27,6 @@ public class CurrentDriverProvider {
                 return driver.get();
             }
         }
-        return driverRepository.findByEmail(FAKE_DRIVER_EMAIL)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Test driver not found. Restart the backend so the seeder runs."));
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in as a driver");
     }
 }
