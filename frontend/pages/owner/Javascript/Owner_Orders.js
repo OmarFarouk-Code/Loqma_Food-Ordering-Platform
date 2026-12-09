@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const API_BASE = "http://localhost:8080/api/owner/orders";
+  const API_BASE = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
 
   function buildHeaders(isJson = true) {
     if (typeof getGlobalHeaders === "function") {
@@ -7,8 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const headers = { Accept: "application/json" };
     if (isJson) headers["Content-Type"] = "application/json";
-    const token =
-      localStorage.getItem("loqma_token") || localStorage.getItem("token");
+    const token = localStorage.getItem("loqma_token") || localStorage.getItem("token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
     return headers;
   }
@@ -37,12 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const ordersListView = document.getElementById("ordersListView");
   const orderDetailsView = document.getElementById("orderDetailsView");
   const ordersListContainer = document.getElementById("ordersListContainer");
-  const kitchenTerminalSection = document.getElementById(
-    "kitchenTerminalSection",
-  );
-  const kitchenTerminalContainer = document.getElementById(
-    "kitchenTerminalContainer",
-  );
+  const kitchenTerminalSection = document.getElementById("kitchenTerminalSection");
+  const kitchenTerminalContainer = document.getElementById("kitchenTerminalContainer");
   const historyPagination = document.getElementById("historyPagination");
   const badgeNew = document.getElementById("badgeNew");
   const badgeProgress = document.getElementById("badgeProgress");
@@ -52,9 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const connectionDot = document.getElementById("connectionDot");
   const connectionText = document.getElementById("connectionText");
 
-  const declineModal = new bootstrap.Modal(
-    document.getElementById("declineModal"),
-  );
+  const declineModal = new bootstrap.Modal(document.getElementById("declineModal"));
   const undoToast = document.getElementById("undoToast");
   const undoToastText = document.getElementById("undoToastText");
 
@@ -62,12 +55,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!connectionDot || !connectionText) return;
     if (online) {
       connectionDot.style.backgroundColor = "#1e7e3e";
-      connectionText.textContent =
-        "All systems online · Connected to live order feed";
+      connectionText.textContent = "All systems online · Connected to live order feed";
     } else {
       connectionDot.style.backgroundColor = "#c5221f";
-      connectionText.textContent =
-        "Connection issue · Unable to reach order server";
+      connectionText.textContent = "Connection issue · Unable to reach order server";
     }
   }
 
@@ -97,10 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const [newOrders, acceptedOrders] = await Promise.all([
-        apiRequest(`${API_BASE}?tab=new`),
-        apiRequest(`${API_BASE}?tab=accepted`),
-      ]);
+      const [newOrders, acceptedOrders] = await Promise.all([apiRequest(`${API_BASE}?tab=new`), apiRequest(`${API_BASE}?tab=accepted`)]);
 
       setConnectionStatus(true);
       updateCounters(newOrders.length, acceptedOrders.length);
@@ -120,11 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (acceptedOrders.length > 0) {
             kitchenTerminalSection.classList.remove("d-none");
             kitchenTerminalSection.classList.add("d-md-block");
-            renderOrderCards(
-              acceptedOrders,
-              kitchenTerminalContainer,
-              "in_progress",
-            );
+            renderOrderCards(acceptedOrders, kitchenTerminalContainer, "in_progress");
           } else {
             kitchenTerminalSection.classList.add("d-none");
             kitchenTerminalSection.classList.remove("d-md-block");
@@ -152,19 +136,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadHistory() {
-    const pageData = await apiRequest(
-      `${API_BASE}/history?page=${historyPage}&size=${historySize}`,
-    );
+    const pageData = await apiRequest(`${API_BASE}/history?page=${historyPage}&size=${historySize}`);
     const items = pageData.items || [];
     renderOrderCards(items, ordersListContainer, "history");
 
     const currentPageNum = (pageData.page ?? historyPage) + 1;
     const totalPages = Math.max(pageData.totalPages ?? 1, 1);
-    document.getElementById("pageIndicator").textContent =
-      `Page ${currentPageNum} of ${totalPages}`;
+    document.getElementById("pageIndicator").textContent = `Page ${currentPageNum} of ${totalPages}`;
     document.getElementById("prevPageBtn").disabled = historyPage === 0;
-    document.getElementById("nextPageBtn").disabled =
-      currentPageNum >= totalPages;
+    document.getElementById("nextPageBtn").disabled = currentPageNum >= totalPages;
   }
 
   function updateCounters(newCount, progressCount) {
@@ -190,9 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    container.innerHTML = orders
-      .map((order) => buildCardHTML(order, mode))
-      .join("");
+    container.innerHTML = orders.map((order) => buildCardHTML(order, mode)).join("");
     attachActionListeners(container);
   }
 
@@ -263,9 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const statusLabel = formatDriverStatusLabel(driver.status);
     const isOnTheWay = driver.status === "ON_THE_WAY";
-    const statusPillStyle = isOnTheWay
-      ? "background-color: #eaf5ee; color: #1e7e3e;"
-      : "background-color: #ffffff; color: #212529;";
+    const statusPillStyle = isOnTheWay ? "background-color: #eaf5ee; color: #1e7e3e;" : "background-color: #ffffff; color: #212529;";
 
     const metaParts = [];
     if (driver.plateNumber) metaParts.push(`Plate: ${driver.plateNumber}`);
@@ -300,13 +276,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function buildCardHTML(order, mode) {
     const rawId = String(order.id);
-    const displayNum = order.orderNumber
-      ? `#${String(order.orderNumber).replace(/^#/, "")}`
-      : `#${rawId}`;
+    const displayNum = order.orderNumber ? `#${String(order.orderNumber).replace(/^#/, "")}` : `#${rawId}`;
     const outOfStockList = order.outOfStockItems || [];
-    const blockedSet = new Set(
-      outOfStockList.map((n) => n.trim().toLowerCase()),
-    );
+    const blockedSet = new Set(outOfStockList.map((n) => n.trim().toLowerCase()));
     const hasBlocked = blockedSet.size > 0;
     const isCancelledByCustomer = Boolean(order.cancelledByCustomer);
 
@@ -327,11 +299,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } else {
       const finalStatus = order.finalStatus || "COMPLETED";
-      const isNegative =
-        finalStatus === "DECLINED" || finalStatus === "CANCELLED";
-      const statusStyle = isNegative
-        ? "background-color: #fce8e6; color: #c5221f;"
-        : "background-color: #eaf5ee; color: #1e7e3e;";
+      const isNegative = finalStatus === "DECLINED" || finalStatus === "CANCELLED";
+      const statusStyle = isNegative ? "background-color: #fce8e6; color: #c5221f;" : "background-color: #eaf5ee; color: #1e7e3e;";
       badgeHTML = `
         <span class="badge rounded-pill fw-semibold" style="${statusStyle}">${escapeHtml(formatFulfillment(finalStatus))}</span>
       `;
@@ -352,9 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((item) => {
         const itemName = item.name || "";
         const isItemBlocked = blockedSet.has(itemName.trim().toLowerCase());
-        const unavailClass = isItemBlocked
-          ? "text-secondary text-decoration-line-through"
-          : "text-dark";
+        const unavailClass = isItemBlocked ? "text-secondary text-decoration-line-through" : "text-dark";
 
         const modifiersList = [];
         if (item.size) modifiersList.push(item.size);
@@ -363,27 +330,17 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (item.note) modifiersList.push(`"${item.note}"`);
 
-        const modifiersText = isItemBlocked
-          ? "Unavailable in menu"
-          : modifiersList.join(", ");
-        const subClass = isItemBlocked
-          ? "text-warning-emphasis small"
-          : "text-secondary small";
+        const modifiersText = isItemBlocked ? "Unavailable in menu" : modifiersList.join(", ");
+        const subClass = isItemBlocked ? "text-warning-emphasis small" : "text-secondary small";
 
         const qty = Number(item.quantity || 1);
-        const lineTotal =
-          item.priceAtPlacement != null
-            ? Number(item.priceAtPlacement) * qty
-            : null;
+        const lineTotal = item.priceAtPlacement != null ? Number(item.priceAtPlacement) * qty : null;
 
         if (lineTotal != null) {
           itemsSubtotal += lineTotal;
         }
 
-        const rightSide =
-          lineTotal != null
-            ? `<span class="fw-semibold ${unavailClass}">EGP ${lineTotal.toFixed(2)}</span>`
-            : "";
+        const rightSide = lineTotal != null ? `<span class="fw-semibold ${unavailClass}">EGP ${lineTotal.toFixed(2)}</span>` : "";
 
         return `
           <div class="d-flex justify-content-between align-items-start py-1">
@@ -400,10 +357,7 @@ document.addEventListener("DOMContentLoaded", () => {
       })
       .join("");
 
-    const displayTotal =
-      order.total != null && Number(order.total) > 0
-        ? Number(order.total)
-        : itemsSubtotal;
+    const displayTotal = order.total != null && Number(order.total) > 0 ? Number(order.total) : itemsSubtotal;
 
     let calloutHTML = "";
     if (hasBlocked) {
@@ -435,19 +389,14 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
     }
 
-    const driverHTML =
-      mode === "in_progress"
-        ? buildDriverSectionHTML(order.driver, order.status)
-        : "";
+    const driverHTML = mode === "in_progress" ? buildDriverSectionHTML(order.driver, order.status) : "";
 
     let actionsHTML = "";
     if (mode === "new" && !isCancelledByCustomer) {
       const acceptLabel = hasBlocked
         ? `<i class="fa-solid fa-ban me-1"></i> Accept (item unavailable)`
         : `<i class="fa-solid fa-check me-1"></i> Accept order`;
-      const acceptStyle = hasBlocked
-        ? "background-color: #eeeeee; color: #6c757d;"
-        : "background-color: #d91400; color: #ffffff;";
+      const acceptStyle = hasBlocked ? "background-color: #eeeeee; color: #6c757d;" : "background-color: #d91400; color: #ffffff;";
 
       actionsHTML = `
         <div class="row g-2 mt-3">
@@ -516,10 +465,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function attachActionListeners(container) {
     container.querySelectorAll("[data-card-id]").forEach((card) => {
       card.addEventListener("click", async (e) => {
-        if (
-          e.target.closest("[data-action]") ||
-          e.target.closest("[data-stop-card-click]")
-        ) {
+        if (e.target.closest("[data-action]") || e.target.closest("[data-stop-card-click]")) {
           return;
         }
         const orderId = card.getAttribute("data-card-id");
@@ -532,16 +478,12 @@ document.addEventListener("DOMContentLoaded", () => {
         e.stopPropagation();
         const action = e.currentTarget.getAttribute("data-action");
         const orderId = e.currentTarget.getAttribute("data-id");
-        const displayNum =
-          e.currentTarget.getAttribute("data-num") || `#${orderId}`;
+        const displayNum = e.currentTarget.getAttribute("data-num") || `#${orderId}`;
 
-        if (action === "accept")
-          await handleAcceptOrder(orderId, e.currentTarget);
+        if (action === "accept") await handleAcceptOrder(orderId, e.currentTarget);
         if (action === "decline") openDeclineModal(orderId, displayNum);
-        if (action === "ready")
-          await handleMarkReady(orderId, displayNum, e.currentTarget);
-        if (action === "undo-ready")
-          await handleUndoReady(orderId, e.currentTarget);
+        if (action === "ready") await handleMarkReady(orderId, displayNum, e.currentTarget);
+        if (action === "undo-ready") await handleUndoReady(orderId, e.currentTarget);
         if (action === "back-to-orders") closeOrderDetailsPage();
       });
     });
@@ -576,16 +518,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const timeline = details.timeline || {};
       const driver = details.driver || {};
       const rawId = String(card.id || id);
-      const displayNum = card.orderNumber
-        ? `#${String(card.orderNumber).replace(/^#/, "")}`
-        : `#${rawId}`;
+      const displayNum = card.orderNumber ? `#${String(card.orderNumber).replace(/^#/, "")}` : `#${rawId}`;
 
       const statusText =
-        card.status === "PICKED_UP"
-          ? "OUT FOR DELIVERY"
-          : card.status === "READY"
-            ? "READY FOR PICKUP"
-            : (card.status || "").toUpperCase();
+        card.status === "PICKED_UP" ? "OUT FOR DELIVERY" : card.status === "READY" ? "READY FOR PICKUP" : (card.status || "").toUpperCase();
 
       const steps = [
         {
@@ -613,9 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         {
           title: "Picked up by driver",
-          desc: driver.name
-            ? `Assigned to ${driver.name}`
-            : "Pending driver pickup",
+          desc: driver.name ? `Assigned to ${driver.name}` : "Pending driver pickup",
           time: timeline.pickedUp,
         },
       ];
@@ -632,8 +566,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (card.status === "DELIVERED") currentIndex = 5;
       else if (card.status === "PICKED_UP") currentIndex = 4;
       else if (card.status === "READY") currentIndex = 3;
-      else if (card.status === "PREPARING" || card.status === "ACCEPTED")
-        currentIndex = 2;
+      else if (card.status === "PREPARING" || card.status === "ACCEPTED") currentIndex = 2;
 
       const completedCount = Math.min(currentIndex + 1, steps.length);
 
@@ -649,11 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const iconHTML = isDone
             ? `<i class="fa-solid fa-check" style="font-size: 0.65rem"></i>`
             : `<span class="rounded-circle bg-white d-inline-block" style="width: 6px; height: 6px"></span>`;
-          const timeLabel = step.time
-            ? formatTimeOnly(step.time)
-            : isCurrent
-              ? "Current"
-              : "Pending";
+          const timeLabel = step.time ? formatTimeOnly(step.time) : isCurrent ? "Current" : "Pending";
 
           return `
             <div class="d-flex justify-content-between align-items-start py-2 ${idx < steps.length - 1 ? "border-bottom" : ""}">
@@ -700,10 +629,7 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .join("");
 
-      const finalTotal =
-        card.total != null && Number(card.total) > 0
-          ? Number(card.total)
-          : itemsSubtotal;
+      const finalTotal = card.total != null && Number(card.total) > 0 ? Number(card.total) : itemsSubtotal;
       const deliveryAndFees = Math.max(finalTotal - itemsSubtotal, 0);
 
       const noteHTML = card.customerNotes
@@ -918,40 +844,33 @@ document.addEventListener("DOMContentLoaded", () => {
     declineModal.show();
   }
 
-  document
-    .getElementById("confirmDeclineBtn")
-    .addEventListener("click", async () => {
-      if (!pendingDeclineOrderId) return;
-      const reason =
-        document.querySelector('input[name="declineReason"]:checked')?.value ||
-        "OTHER";
-      const note = document.getElementById("declineNotesInput").value.trim();
+  document.getElementById("confirmDeclineBtn").addEventListener("click", async () => {
+    if (!pendingDeclineOrderId) return;
+    const reason = document.querySelector('input[name="declineReason"]:checked')?.value || "OTHER";
+    const note = document.getElementById("declineNotesInput").value.trim();
 
-      if (reason === "OTHER" && !note) {
-        showToast("Please type a reason in the note box.", "error");
-        return;
-      }
+    if (reason === "OTHER" && !note) {
+      showToast("Please type a reason in the note box.", "error");
+      return;
+    }
 
-      declineModal.hide();
-      try {
-        await apiRequest(
-          `${API_BASE}/${encodeURIComponent(pendingDeclineOrderId)}/decline`,
-          {
-            method: "POST",
-            body: JSON.stringify({ reason, note }),
-          },
-        );
-        pendingDeclineOrderId = null;
-        showToast("Order declined", "success");
-        if (selectedOrderId) {
-          closeOrderDetailsPage();
-        } else {
-          await loadAllViews();
-        }
-      } catch (err) {
-        showToast(`Could not decline order: ${err.message}`, "error");
+    declineModal.hide();
+    try {
+      await apiRequest(`${API_BASE}/${encodeURIComponent(pendingDeclineOrderId)}/decline`, {
+        method: "POST",
+        body: JSON.stringify({ reason, note }),
+      });
+      pendingDeclineOrderId = null;
+      showToast("Order declined", "success");
+      if (selectedOrderId) {
+        closeOrderDetailsPage();
+      } else {
+        await loadAllViews();
       }
-    });
+    } catch (err) {
+      showToast(`Could not decline order: ${err.message}`, "error");
+    }
+  });
 
   async function handleMarkReady(id, displayNum, btn) {
     btn.disabled = true;
@@ -994,21 +913,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 6000);
   }
 
-  document
-    .getElementById("undoReadyBtn")
-    .addEventListener("click", async () => {
-      if (!lastReadyOrder) return;
-      const { id } = lastReadyOrder;
-      undoToast.classList.remove("show");
-      clearTimeout(undoTimeout);
-      await handleUndoReady(id, null);
-    });
+  document.getElementById("undoReadyBtn").addEventListener("click", async () => {
+    if (!lastReadyOrder) return;
+    const { id } = lastReadyOrder;
+    undoToast.classList.remove("show");
+    clearTimeout(undoTimeout);
+    await handleUndoReady(id, null);
+  });
 
   document.querySelectorAll(".order-tab").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      document
-        .querySelectorAll(".order-tab")
-        .forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".order-tab").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       updateTabBadgeStyles();
       currentTab = btn.getAttribute("data-tab");
@@ -1047,11 +962,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function escapeHtml(str) {
     if (!str) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   updateTabBadgeStyles();

@@ -1,8 +1,8 @@
-const API_BASE_URL = "http://localhost:8080";
+const GLOBAL_BASE = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
 const LOGIN_PAGE_URL = "../../auth/login.html";
 
-const GLOBAL_HOURS_API = `${API_BASE_URL}/api/owner/operating-hours`;
-const GLOBAL_RESTAURANT_API = `${API_BASE_URL}/api/owner/restaurant`;
+const GLOBAL_HOURS_API = `${GLOBAL_BASE}/api/owner/operating-hours`;
+const GLOBAL_RESTAURANT_API = `${GLOBAL_BASE}/api/owner/restaurant`;
 const STORE_STATUS_STORAGE_KEY = "loqma_store_open";
 const OWNER_NAME_STORAGE_KEY = "loqma_owner_name";
 const BRANCH_NAME_STORAGE_KEY = "loqma_branch_name";
@@ -47,11 +47,9 @@ function applyGlobalNavbarProfile(ownerName, branchName) {
   if (ownerName) {
     localStorage.setItem(OWNER_NAME_STORAGE_KEY, ownerName);
     localStorage.setItem("loqma_name", ownerName);
-    document
-      .querySelectorAll("#navbarOwnerName, .username .fs-6")
-      .forEach((el) => {
-        el.textContent = ownerName;
-      });
+    document.querySelectorAll("#navbarOwnerName, .username .fs-6").forEach((el) => {
+      el.textContent = ownerName;
+    });
   }
   if (branchName) {
     localStorage.setItem(BRANCH_NAME_STORAGE_KEY, branchName);
@@ -62,9 +60,7 @@ function applyGlobalNavbarProfile(ownerName, branchName) {
 }
 
 async function loadGlobalOwnerProfile() {
-  const cachedOwner =
-    localStorage.getItem(OWNER_NAME_STORAGE_KEY) ||
-    localStorage.getItem("loqma_name");
+  const cachedOwner = localStorage.getItem(OWNER_NAME_STORAGE_KEY) || localStorage.getItem("loqma_name");
   const cachedBranch = localStorage.getItem(BRANCH_NAME_STORAGE_KEY);
   if (cachedOwner || cachedBranch) {
     applyGlobalNavbarProfile(cachedOwner, cachedBranch);
@@ -84,10 +80,7 @@ async function loadGlobalOwnerProfile() {
     if (!response.ok) return;
 
     const data = await response.json();
-    const displayBranch =
-      data.name && data.branch
-        ? `${data.name} - ${data.branch}`
-        : data.branch || data.name || "";
+    const displayBranch = data.name && data.branch ? `${data.name} - ${data.branch}` : data.branch || data.name || "";
     applyGlobalNavbarProfile(data.ownerName || "Owner", displayBranch);
   } catch (err) {
     console.warn("Global profile fetch skipped:", err.message);
@@ -175,12 +168,7 @@ window.showToast = function (msg, type = "") {
   const el = document.createElement("div");
   el.className = "loqma-toast " + type;
 
-  const iconClass =
-    type === "error"
-      ? "fa-solid fa-circle-exclamation"
-      : type === "success"
-        ? "fa-solid fa-circle-check"
-        : "fa-solid fa-circle-info";
+  const iconClass = type === "error" ? "fa-solid fa-circle-exclamation" : type === "success" ? "fa-solid fa-circle-check" : "fa-solid fa-circle-info";
 
   el.innerHTML = `<i class="${iconClass}"></i><span></span>`;
   el.querySelector("span").textContent = msg;
@@ -212,9 +200,7 @@ window.showConfirm = function (opts = {}) {
           })[c],
       );
 
-    const iconHTML = opts.icon
-      ? `<div class="loqma-dialog-ico ${opts.success ? "success" : ""}"><i class="${esc(opts.icon)}"></i></div>`
-      : "";
+    const iconHTML = opts.icon ? `<div class="loqma-dialog-ico ${opts.success ? "success" : ""}"><i class="${esc(opts.icon)}"></i></div>` : "";
 
     dlg.innerHTML = `
       <div class="loqma-dialog-body">
@@ -250,15 +236,7 @@ window.showConfirm = function (opts = {}) {
 window.isWithinOperatingHours = function (hoursList, now = new Date()) {
   if (!Array.isArray(hoursList) || hoursList.length === 0) return true;
 
-  const DAYS = [
-    "SUNDAY",
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-  ];
+  const DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 
   const pad = (n) => String(n).padStart(2, "0");
   const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -277,13 +255,9 @@ window.isWithinOperatingHours = function (hoursList, now = new Date()) {
   };
 
   const getEntriesForDate = (dateStr, dayName) => {
-    const special = hoursList.filter(
-      (h) => h.isSpecialDay && h.specialDate === dateStr,
-    );
+    const special = hoursList.filter((h) => h.isSpecialDay && h.specialDate === dateStr);
     if (special.length > 0) return special;
-    return hoursList.filter(
-      (h) => !h.isSpecialDay && (h.dayOfWeek || "").toUpperCase() === dayName,
-    );
+    return hoursList.filter((h) => !h.isSpecialDay && (h.dayOfWeek || "").toUpperCase() === dayName);
   };
 
   // 1. Check if an overnight shift from yesterday is still active (e.g., 14:00 -> 02:00)
@@ -327,12 +301,8 @@ window.enforceScheduleStatusPill = function (hoursList, serverOpenState) {
   document.querySelectorAll("#openStatusToggle").forEach((toggle) => {
     toggle.checked = effectiveOpen;
     toggle.disabled = !withinHours;
-    toggle.title = withinHours
-      ? "Toggle store open or closed"
-      : "Outside operating hours. Update your schedule to open the store.";
-    const label = toggle
-      .closest(".form-switch, .status-pill-wrapper")
-      ?.querySelector("label, .status-label");
+    toggle.title = withinHours ? "Toggle store open or closed" : "Outside operating hours. Update your schedule to open the store.";
+    const label = toggle.closest(".form-switch, .status-pill-wrapper")?.querySelector("label, .status-label");
     if (label) {
       label.textContent = effectiveOpen ? "Open now" : "Closed";
     }
@@ -342,8 +312,7 @@ window.enforceScheduleStatusPill = function (hoursList, serverOpenState) {
     syncStatus(effectiveOpen);
   }
   if (!withinHours && serverOpenState === true) {
-    const token =
-      localStorage.getItem("loqma_token") || localStorage.getItem("token");
+    const token = localStorage.getItem("loqma_token") || localStorage.getItem("token");
     if (token) {
       fetch("http://localhost:8080/api/owner/operating-hours/status", {
         method: "PATCH",
@@ -361,8 +330,7 @@ window.enforceScheduleStatusPill = function (hoursList, serverOpenState) {
 };
 
 async function syncGlobalOperatingHoursPill() {
-  const token =
-    localStorage.getItem("loqma_token") || localStorage.getItem("token");
+  const token = localStorage.getItem("loqma_token") || localStorage.getItem("token");
   if (!token) return;
 
   try {
@@ -409,14 +377,6 @@ document.addEventListener("click", async (e) => {
     return;
   }
 
-  [
-    "loqma_token",
-    "token",
-    "accessToken",
-    "jwt",
-    "loqma_role",
-    "loqma_id",
-    "loqma_name",
-  ].forEach((k) => localStorage.removeItem(k));
+  ["loqma_token", "token", "accessToken", "jwt", "loqma_role", "loqma_id", "loqma_name"].forEach((k) => localStorage.removeItem(k));
   window.location.replace("../../auth/login.html");
 });

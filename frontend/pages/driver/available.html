@@ -1,70 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Available orders · Loqma Driver</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/available.css">
-</head>
-<body>
-
-<header class="topbar">
-  <a class="brand" href="available.html" aria-label="Loqma Driver home">
-    <span class="brand-mark">Loqma</span><span class="brand-tag">Driver</span>
-  </a>
-  <div class="topbar-right">
-    <button class="status-switch" id="onlineSwitch" role="switch" aria-checked="false" aria-label="Online status">
-      <span class="dot"></span><span class="label">Offline</span>
-      <span class="track"><span class="thumb"></span></span>
-    </button>
-    <a class="bell" href="notifications.html" aria-label="Notifications">
-      <i data-icon="bell"></i><span class="badge" id="bellBadge" hidden>0</span>
-    </a>
-    <div class="who"><span class="name" id="driverName">Driver</span><span class="avatar"><i data-icon="user"></i></span></div>
-  </div>
-</header>
-
-<nav class="side" aria-label="Driver navigation">
-    <a class="nav-link" href="available.html" aria-current="page"><i data-icon="inbox"></i><span>Available</span></a>
-    <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
-    <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
-</nav>
-
-<main class="page">
-
-  <div class="wrap">
-    <div class="page-head">
-      <div>
-        <h1>Available orders</h1>
-        <p id="subtitle">Looking for orders near you…</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Available orders · Loqma Driver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/common.css" />
+    <link rel="stylesheet" href="css/available.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="available.html" aria-label="Loqma Driver home">
+        <span class="brand-mark">Loqma</span><span class="brand-tag">Driver</span>
+      </a>
+      <div class="topbar-right">
+        <button class="status-switch" id="onlineSwitch" role="switch" aria-checked="false" aria-label="Online status">
+          <span class="dot"></span><span class="label">Offline</span>
+          <span class="track"><span class="thumb"></span></span>
+        </button>
+        <a class="bell" href="notifications.html" aria-label="Notifications">
+          <i data-icon="bell"></i><span class="badge" id="bellBadge" hidden>0</span>
+        </a>
+        <div class="who">
+          <span class="name" id="driverName">Driver</span><span class="avatar"><i data-icon="user"></i></span>
+        </div>
       </div>
-      <span class="pill green" id="countPill" hidden></span>
-    </div>
+    </header>
 
-    <div id="banner"></div>
-    <div id="list" class="order-list" aria-live="polite">
-      <div class="card skeleton" style="height:190px"></div>
-      <div class="card skeleton" style="height:190px"></div>
-    </div>
+    <nav class="side" aria-label="Driver navigation">
+      <a class="nav-link" href="available.html" aria-current="page"><i data-icon="inbox"></i><span>Available</span></a>
+      <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
+      <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
+    </nav>
 
-    <div class="note foot"><i data-icon="info"></i>
-      <span>You earn 60% of each delivery fee. Finish your active delivery to accept a new order.</span>
-    </div>
-  </div>
+    <main class="page">
+      <div class="wrap">
+        <div class="page-head">
+          <div>
+            <h1>Available orders</h1>
+            <p id="subtitle">Looking for orders near you…</p>
+          </div>
+          <span class="pill green" id="countPill" hidden></span>
+        </div>
 
-</main>
+        <div id="banner"></div>
+        <div id="list" class="order-list" aria-live="polite">
+          <div class="card skeleton" style="height: 190px"></div>
+          <div class="card skeleton" style="height: 190px"></div>
+        </div>
 
-<nav class="tabbar" aria-label="Driver navigation">
-    <a class="nav-link" href="available.html" aria-current="page"><i data-icon="inbox"></i><span>Available</span></a>
-    <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
-    <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
-</nav>
+        <div class="note foot">
+          <i data-icon="info"></i>
+          <span>You earn 60% of each delivery fee. Finish your active delivery to accept a new order.</span>
+        </div>
+      </div>
+    </main>
 
-<script src="js/common.js"></script>
-<script src="js/available.js"></script>
-</body>
+    <nav class="tabbar" aria-label="Driver navigation">
+      <a class="nav-link" href="available.html" aria-current="page"><i data-icon="inbox"></i><span>Available</span></a>
+      <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
+      <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
+    </nav>
+
+    <script src="../../assets/js/config.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/available.js"></script>
+  </body>
 </html>

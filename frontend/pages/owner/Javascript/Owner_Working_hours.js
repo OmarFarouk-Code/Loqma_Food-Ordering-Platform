@@ -1,14 +1,7 @@
-const HOURS_API_URL = "http://localhost:8080/api/owner/operating-hours";
+const BASE = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
+const HOURS_API_URL = `${BASE}/api/owner/operating-hours`;
 
-const DAYS_ORDER = [
-  "MONDAY",
-  "TUESDAY",
-  "WEDNESDAY",
-  "THURSDAY",
-  "FRIDAY",
-  "SATURDAY",
-  "SUNDAY",
-];
+const DAYS_ORDER = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 
 const weeklySchedule = document.querySelector(".Weekly-Schedule");
 const specialDaysList = document.getElementById("specialDaysList");
@@ -28,8 +21,7 @@ function getHeaders() {
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  const token =
-    localStorage.getItem("loqma_token") || localStorage.getItem("token");
+  const token = localStorage.getItem("loqma_token") || localStorage.getItem("token");
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
@@ -61,9 +53,7 @@ function validateAllSchedules() {
   let hasAnyError = false;
 
   document.querySelectorAll(".day-schedule-row").forEach((row) => {
-    const selectedMode = row.querySelector(
-      'input[type="radio"]:checked',
-    )?.value;
+    const selectedMode = row.querySelector('input[type="radio"]:checked')?.value;
     const container = row.querySelector(".periods-container");
     if (!container) return;
 
@@ -79,8 +69,7 @@ function validateAllSchedules() {
       const startMins = toComparableMinutes(startInput.value, false);
       const endMins = toComparableMinutes(endInput.value, true);
 
-      const isInvalid =
-        startMins === null || endMins === null || endMins <= startMins;
+      const isInvalid = startMins === null || endMins === null || endMins <= startMins;
 
       [startInput, endInput].forEach((input) => {
         if (isInvalid) {
@@ -102,8 +91,7 @@ function validateAllSchedules() {
 
     if (dayHasError) {
       const errorDiv = document.createElement("div");
-      errorDiv.className =
-        "period-error-msg w-100 text-danger d-flex align-items-center gap-1 mt-1";
+      errorDiv.className = "period-error-msg w-100 text-danger d-flex align-items-center gap-1 mt-1";
       errorDiv.style.fontSize = "0.75rem";
       errorDiv.innerHTML = `
         <i class="fa-solid fa-circle-exclamation"></i>
@@ -129,8 +117,7 @@ function validateAllSchedules() {
 function renderPeriods(container, periods) {
   if (periods.length <= 1) {
     const p = periods[0] || { start: "11:00", end: "23:30" };
-    container.className =
-      "periods-container d-flex flex-wrap align-items-center gap-2 gap-sm-3 ps-md-5 ms-md-5";
+    container.className = "periods-container d-flex flex-wrap align-items-center gap-2 gap-sm-3 ps-md-5 ms-md-5";
     container.innerHTML = `
       <input
         type="time"
@@ -153,8 +140,7 @@ function renderPeriods(container, periods) {
       </button>
     `;
   } else {
-    container.className =
-      "periods-container d-flex flex-column gap-2 ps-md-5 ms-md-5";
+    container.className = "periods-container d-flex flex-column gap-2 ps-md-5 ms-md-5";
     container.innerHTML = periods
       .map(
         (p, idx) => `
@@ -241,8 +227,7 @@ function formatDisplayDate(isoDate) {
 
 function createSpecialDayCard({ title, rawDate, isClosed, start, end }) {
   const card = document.createElement("div");
-  card.className =
-    "special-day-item rounded-3 px-3 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2";
+  card.className = "special-day-item rounded-3 px-3 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2";
   card.style.backgroundColor = "#f7f7f7";
   card.dataset.title = title || "Holiday / Special Hours";
   card.dataset.rawDate = rawDate;
@@ -250,9 +235,7 @@ function createSpecialDayCard({ title, rawDate, isClosed, start, end }) {
   card.dataset.start = start || "14:00";
   card.dataset.end = end || "02:00";
 
-  const iconClass = isClosed
-    ? "fa-regular fa-calendar"
-    : "fa-solid fa-wand-magic-sparkles";
+  const iconClass = isClosed ? "fa-regular fa-calendar" : "fa-solid fa-wand-magic-sparkles";
 
   const badgeHtml = isClosed
     ? `<span class="badge rounded-2 fw-normal text-secondary px-2 py-1" style="background-color: #e9e9e9; font-size: 0.75rem">Closed all day</span>`
@@ -296,10 +279,7 @@ async function loadOperatingHours() {
     if (typeof data.open === "boolean" && typeof syncStatus === "function") {
       if (typeof window.enforceScheduleStatusPill === "function") {
         window.enforceScheduleStatusPill(data.hours || [], data.open);
-      } else if (
-        typeof data.open === "boolean" &&
-        typeof syncStatus === "function"
-      ) {
+      } else if (typeof data.open === "boolean" && typeof syncStatus === "function") {
         syncStatus(data.open);
       }
     }
@@ -310,9 +290,7 @@ async function loadOperatingHours() {
 
     if (regularHours.length === 0) {
       DAYS_ORDER.forEach((day) => {
-        const row = document.querySelector(
-          `.day-schedule-row[data-day="${day}"]`,
-        );
+        const row = document.querySelector(`.day-schedule-row[data-day="${day}"]`);
         if (row) setDayState(row, "open", [{ start: "11:00", end: "23:30" }]);
       });
     } else {
@@ -324,9 +302,7 @@ async function loadOperatingHours() {
       });
 
       DAYS_ORDER.forEach((day) => {
-        const row = document.querySelector(
-          `.day-schedule-row[data-day="${day}"]`,
-        );
+        const row = document.querySelector(`.day-schedule-row[data-day="${day}"]`);
         if (!row) return;
 
         const entries = groupedByDay[day];
@@ -365,9 +341,7 @@ async function loadOperatingHours() {
   } catch (err) {
     console.warn("Could not load saved hours from backend:", err.message);
     DAYS_ORDER.forEach((day) => {
-      const row = document.querySelector(
-        `.day-schedule-row[data-day="${day}"]`,
-      );
+      const row = document.querySelector(`.day-schedule-row[data-day="${day}"]`);
       if (row) setDayState(row, "open", [{ start: "11:00", end: "23:30" }]);
     });
   } finally {
@@ -479,8 +453,7 @@ function openSpecialDayForm(existingCard = null) {
   });
 
   formCard.querySelector("#sdSaveBtn").addEventListener("click", () => {
-    const title =
-      formCard.querySelector("#sdTitle").value.trim() || "Special Day";
+    const title = formCard.querySelector("#sdTitle").value.trim() || "Special Day";
     const rawDate = formCard.querySelector("#sdDate").value;
     if (!rawDate) {
       showToast("Please select a date.", "error");
@@ -532,8 +505,7 @@ function collectSchedulePayload() {
 
   document.querySelectorAll(".day-schedule-row").forEach((row) => {
     const dayOfWeek = row.dataset.day;
-    const mode =
-      row.querySelector('input[type="radio"]:checked')?.value || "open";
+    const mode = row.querySelector('input[type="radio"]:checked')?.value || "open";
     const container = row.querySelector(".periods-container");
 
     if (mode === "dayoff") {
@@ -617,16 +589,12 @@ saveScheduleBtn.addEventListener("click", async () => {
     initialSpecialSnapshot = specialDaysList.innerHTML;
 
     if (typeof window.enforceScheduleStatusPill === "function") {
-      window.enforceScheduleStatusPill(
-        updatedSchedule.hours || payload.hours,
-        updatedSchedule.open,
-      );
+      window.enforceScheduleStatusPill(updatedSchedule.hours || payload.hours, updatedSchedule.open);
     }
 
     showToast("Operating hours saved successfully", "success");
     if (typeof window.enforceScheduleStatusPill === "function") {
-      const currentToggleState =
-        document.querySelector("#openStatusToggle")?.checked ?? true;
+      const currentToggleState = document.querySelector("#openStatusToggle")?.checked ?? true;
       window.enforceScheduleStatusPill(payload.hours, currentToggleState);
     }
   } catch (err) {
@@ -674,10 +642,7 @@ document.querySelectorAll("#openStatusToggle").forEach((toggle) => {
         const errBody = await res.json().catch(() => ({}));
         this.checked = !this.checked;
         if (typeof showToast === "function") {
-          showToast(
-            errBody.message || "Cannot open outside operating hours",
-            "error",
-          );
+          showToast(errBody.message || "Cannot open outside operating hours", "error");
         }
       }
     } catch (err) {
