@@ -314,7 +314,7 @@ window.enforceScheduleStatusPill = function (hoursList, serverOpenState) {
   if (!withinHours && serverOpenState === true) {
     const token = localStorage.getItem("loqma_token") || localStorage.getItem("token");
     if (token) {
-      fetch("http://localhost:8080/api/owner/operating-hours/status", {
+      fetch(`${GLOBAL_BASE}/api/owner/operating-hours/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -334,7 +334,7 @@ async function syncGlobalOperatingHoursPill() {
   if (!token) return;
 
   try {
-    const res = await fetch("http://localhost:8080/api/owner/operating-hours", {
+    const res = await fetch(`${GLOBAL_BASE}/api/owner/operating-hours`, {
       method: "GET",
       headers: {
         Accept: "application/json",
