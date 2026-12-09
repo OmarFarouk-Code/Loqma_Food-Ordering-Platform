@@ -67,6 +67,9 @@ public class Order {
     @Column(name = "accepted_at")
     private LocalDateTime acceptedAt;
 
+    @Column(name = "preparing_at")
+    private LocalDateTime preparingAt;
+
     @Column(name = "ready_at")
     private LocalDateTime readyAt;
 

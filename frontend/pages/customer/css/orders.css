@@ -176,6 +176,120 @@
   border: none;
 }
 
+.order-tracking {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f9fafb;
+}
+
+.order-tracking__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-tracking__refresh {
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.order-tracking__refresh:hover {
+  background: #f3f4f6;
+}
+
+.order-timeline {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+
+.order-timeline__step {
+  display: flex;
+  position: relative;
+  gap: 12px;
+  min-height: 46px;
+  color: #9ca3af;
+}
+
+.order-timeline__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 16px;
+  bottom: 0;
+  width: 2px;
+  background: #e5e7eb;
+}
+
+.order-timeline__step--complete,
+.order-timeline__step--current {
+  color: #15803d;
+}
+
+.order-timeline__step--complete:not(:last-child)::before {
+  background: #86efac;
+}
+
+.order-timeline__step--current {
+  color: #b45309;
+}
+
+.order-timeline__marker {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 2px solid #d1d5db;
+  border-radius: 50%;
+  background: #fff;
+  flex: 0 0 16px;
+  z-index: 1;
+}
+
+.order-timeline__step--complete .order-timeline__marker {
+  border-color: #16a34a;
+  background: #16a34a;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.order-timeline__step--current .order-timeline__marker {
+  border-color: #f59e0b;
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px #fef3c7;
+}
+
+.order-timeline__content {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.order-timeline__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.order-timeline__time,
+.order-tracking__updated {
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.order-tracking__updated {
+  margin-top: 8px;
+}
+
 @media (max-width: 767.98px) {
   .orders-page {
     padding-top: calc(var(--header-height, 80px) + 16px);
@@ -188,5 +302,14 @@
 
   .order-card {
     padding: 16px;
+  }
+
+  .order-timeline__content {
+    display: block;
+  }
+
+  .order-timeline__time {
+    display: block;
+    margin-top: 2px;
   }
 }

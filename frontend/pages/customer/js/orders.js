@@ -6,9 +6,21 @@
     "READY",
     "PICKED_UP",
   ]);
+  const TRACKING_REFRESH_MS = 10000;
+  const TRACKING_STEPS = [
+    { status: "PLACED", title: "Order placed", timestamp: "orderDate" },
+    { status: "ACCEPTED", title: "Restaurant accepted", timestamp: "acceptedAt" },
+    { status: "PREPARING", title: "Preparing your order", timestamp: "preparingAt" },
+    { status: "READY", title: "Ready for pickup", timestamp: "readyAt" },
+    { status: "PICKED_UP", title: "On the way", timestamp: "pickedUpAt" },
+    { status: "DELIVERED", title: "Delivered", timestamp: "deliveredAt" },
+  ];
 
   let allOrders = [];
   let currentFilter = "all";
+  let trackingOrderId = null;
+  let trackingTimer = null;
+  let trackingRefreshInProgress = false;
 
   function formatCurrency(amount) {
     return `${Number(amount || 0).toFixed(2)} EGP`;
@@ -108,7 +120,7 @@
               </div>
               <div class="d-flex align-items-center gap-2">
                 <button type="button" class="order-btn-outline" data-order-id="${order.id}">
-                  View details
+                  ${ACTIVE_STATUSES.has(order.status) ? "Track order" : "View details"}
                 </button>
                 <a href="restaurant.html?id=${encodeURIComponent(order.restaurantId)}" class="order-btn-primary">
                   Visit restaurant
@@ -129,6 +141,85 @@
     const order = allOrders.find((o) => o.id === orderId);
     if (!order) return;
 
+    renderOrderDetails(order);
+    const modal = bootstrap.Modal.getOrCreateInstance(
+      document.getElementById("orderDetailsModal")
+    );
+    modal.show();
+
+    stopTracking();
+    if (ACTIVE_STATUSES.has(order.status)) {
+      trackingOrderId = orderId;
+      refreshTrackedOrder();
+      trackingTimer = window.setInterval(
+        refreshTrackedOrder,
+        TRACKING_REFRESH_MS
+      );
+    }
+  }
+
+  function renderTracking(order) {
+    const currentIndex = TRACKING_STEPS.findIndex(
+      (step) => step.status === order.status
+    );
+    const isTerminal = order.status === "CANCELLED" || order.status === "REJECTED";
+    const terminalTime =
+      order.status === "CANCELLED" ? order.cancelledAt : null;
+    const terminalText =
+      order.status === "CANCELLED"
+        ? `This order was cancelled${terminalTime ? ` on ${formatDate(terminalTime)}` : ""}.`
+        : "The restaurant could not accept this order.";
+    const statusText = {
+      PLACED: "Your order has been sent to the restaurant.",
+      ACCEPTED: "The restaurant has accepted your order.",
+      PREPARING: "The restaurant is preparing your order.",
+      READY: "Your order is ready for driver pickup.",
+      PICKED_UP: "Your order is on the way.",
+      DELIVERED: "Your order has been delivered.",
+    };
+
+    const steps = TRACKING_STEPS.map((step, index) => {
+      const timestamp = order[step.timestamp];
+      const isCurrent = step.status === order.status;
+      const isComplete =
+        Boolean(timestamp) ||
+        index < currentIndex ||
+        order.status === "DELIVERED";
+      const state = isCurrent
+        ? "order-timeline__step--current"
+        : isComplete
+          ? "order-timeline__step--complete"
+          : "";
+
+      return `
+        <li class="order-timeline__step ${state}">
+          <span class="order-timeline__marker" aria-hidden="true"></span>
+          <div class="order-timeline__content">
+            <span class="order-timeline__title">${step.title}</span>
+            ${timestamp ? `<time class="order-timeline__time">${formatDate(timestamp)}</time>` : ""}
+          </div>
+        </li>
+      `;
+    }).join("");
+
+    return `
+      <section class="order-tracking mb-4" aria-live="polite">
+        <div class="order-tracking__header">
+          <div>
+            <h3 class="h6 fw-bold mb-1">Order tracking</h3>
+            <p class="small text-muted mb-0">
+              ${isTerminal ? terminalText : statusText[order.status] || "Tracking status unavailable."}
+            </p>
+          </div>
+          ${ACTIVE_STATUSES.has(order.status) ? '<button type="button" class="order-tracking__refresh" id="order-tracking-refresh">Refresh</button>' : ""}
+        </div>
+        <ol class="order-timeline">${steps}</ol>
+        ${ACTIVE_STATUSES.has(order.status) ? '<div class="order-tracking__updated" id="order-tracking-updated">Updates automatically every 10 seconds.</div>' : ""}
+      </section>
+    `;
+  }
+
+  function renderOrderDetails(order) {
     const body = document.getElementById("order-details-body");
     const itemsHtml = (order.items || [])
       .map(
@@ -147,6 +238,7 @@
       .join("");
 
     body.innerHTML = `
+      ${renderTracking(order)}
       <div class="mb-3">
         <div class="d-flex justify-content-between align-items-center mb-1">
           <span class="fw-bold fs-5">${order.restaurantName}</span>
@@ -169,11 +261,61 @@
         </div>
       </div>
     `;
+  }
 
-    const modal = new bootstrap.Modal(
-      document.getElementById("orderDetailsModal")
-    );
-    modal.show();
+  function stopTracking() {
+    if (trackingTimer !== null) {
+      window.clearInterval(trackingTimer);
+      trackingTimer = null;
+    }
+    trackingOrderId = null;
+  }
+
+  async function refreshTrackedOrder() {
+    const orderId = trackingOrderId;
+    if (!orderId || trackingRefreshInProgress) return;
+
+    const token =
+      typeof Auth !== "undefined" && Auth.getToken ? Auth.getToken() : null;
+    if (!token) return;
+
+    trackingRefreshInProgress = true;
+    const BASE =
+      typeof API_BASE_URL !== "undefined"
+        ? API_BASE_URL
+        : "http://localhost:8080";
+
+    try {
+      const res = await fetch(
+        `${BASE}/api/customer/orders/${encodeURIComponent(orderId)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const updatedOrder = await res.json();
+      if (trackingOrderId !== orderId) return;
+
+      const orderIndex = allOrders.findIndex((order) => order.id === orderId);
+      const statusChanged =
+        orderIndex >= 0 && allOrders[orderIndex].status !== updatedOrder.status;
+      if (orderIndex >= 0) allOrders[orderIndex] = updatedOrder;
+      if (statusChanged) renderOrders();
+      renderOrderDetails(updatedOrder);
+      const updatedEl = document.getElementById("order-tracking-updated");
+      if (updatedEl) {
+        updatedEl.textContent = `Updated ${new Date().toLocaleTimeString()}. Refreshes automatically every 10 seconds.`;
+      }
+
+      if (!ACTIVE_STATUSES.has(updatedOrder.status) && trackingTimer !== null) {
+        window.clearInterval(trackingTimer);
+        trackingTimer = null;
+      }
+    } catch {
+      const updatedEl = document.getElementById("order-tracking-updated");
+      if (updatedEl) updatedEl.textContent = "Could not refresh tracking. Retrying automatically.";
+    } finally {
+      trackingRefreshInProgress = false;
+    }
   }
 
   async function loadOrders() {
@@ -218,6 +360,17 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    document
+      .getElementById("order-details-body")
+      .addEventListener("click", (event) => {
+        if (event.target.closest("#order-tracking-refresh")) {
+          refreshTrackedOrder();
+        }
+      });
+    document
+      .getElementById("orderDetailsModal")
+      .addEventListener("hidden.bs.modal", stopTracking);
+
     document.querySelectorAll(".orders-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
         document

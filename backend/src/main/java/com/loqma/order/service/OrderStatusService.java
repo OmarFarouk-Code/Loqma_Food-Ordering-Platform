@@ -36,6 +36,7 @@ public class OrderStatusService {
         order.setStatus(newStatus);
         switch (newStatus) {
             case ACCEPTED -> order.setAcceptedAt(now);
+            case PREPARING -> order.setPreparingAt(now);
             case READY -> order.setReadyAt(now);
             case PICKED_UP -> order.setPickedUpAt(now);
             case DELIVERED -> order.setDeliveredAt(now);
