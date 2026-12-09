@@ -104,14 +104,7 @@ public class CartService {
                 .toList());
         }
 
-        Double linePrice = persistedMenuItem.getBasePrice();
-        if (persistedSize != null) {
-            linePrice += persistedSize.getPrice();
-        }
-        for (ItemExtra extra : persistedExtras) {
-            linePrice += extra.getPrice();
-        }
-        linePrice *= quantity;
+        double linePrice = round2(unitPrice(persistedMenuItem, persistedSize, persistedExtras) * quantity);
 
 
         CartItem cartItem = CartItem.builder()
@@ -142,19 +135,10 @@ public class CartService {
         int delta = newQuantity - cartItem.getQuantity();
 
         cartItem.setQuantity(newQuantity);
-        Double linePrice = cartItem.getMenuItem().getBasePrice();
-
-        if (cartItem.getSelectedSize() != null) {
-            linePrice += cartItem.getSelectedSize().getPrice();
-        }
-
-        if (cartItem.getSelectedExtras() != null) {
-            for (ItemExtra extra : cartItem.getSelectedExtras()) {
-                linePrice += extra.getPrice();
-            }
-        }
-
-        linePrice *= newQuantity;
+        double linePrice = round2(unitPrice(
+                cartItem.getMenuItem(),
+                cartItem.getSelectedSize(),
+                cartItem.getSelectedExtras()) * newQuantity);
         cartItem.setLinePrice(linePrice);
         cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cartItem.getCart());
@@ -260,6 +244,18 @@ public class CartService {
 
     private static double round2(double value) {
         return Math.round(value * 100) / 100.0;
+    }
+
+    private double unitPrice(MenuItem menuItem, ItemSize size, List<ItemExtra> extras) {
+        double price = size == null ? menuItem.getBasePrice() : size.getPrice();
+        double discountPercent = menuItem.getDiscountPercent() == null
+                ? 0
+                : Math.max(0, Math.min(100, menuItem.getDiscountPercent()));
+        price *= 1 - discountPercent / 100;
+        if (extras != null) {
+            price += extras.stream().mapToDouble(ItemExtra::getPrice).sum();
+        }
+        return round2(price);
     }
 
     private CartItemResponse toResponse(CartItem item) {

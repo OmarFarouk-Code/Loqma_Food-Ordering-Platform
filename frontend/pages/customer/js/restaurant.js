@@ -30,6 +30,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 let cart;
 let isOutOfRange = false;
+let currentMenuItem = null;
+const menuItemsById = new Map();
 const baseUrl = "http://localhost:8080";
 const restaurantURL = `${baseUrl}/api/customer/restaurants`;
 const menuURL = `${baseUrl}/api/restaurants`;
@@ -167,6 +169,34 @@ function formatAmount(value) {
     return Number.isFinite(amount) ? amount.toLocaleString() : "—";
 }
 
+function formatMoney(value) {
+    const amount = Number(value);
+    return `EGP ${currencyFormatter.format(Number.isFinite(amount) ? amount : 0)}`;
+}
+
+function getDiscountPercent(menuItem) {
+    const discount = Number(menuItem?.discountPercent ?? 0);
+    return Number.isFinite(discount) ? Math.max(0, Math.min(100, discount)) : 0;
+}
+
+function discountedPrice(price, discountPercent) {
+    return Math.round(Number(price) * (1 - discountPercent / 100) * 100) / 100;
+}
+
+function renderPrice(price, discountPercent, className = "") {
+    const originalPrice = Number(price) || 0;
+    const priceClass = className ? ` ${className}` : "";
+    if (discountPercent <= 0) {
+        return `<strong class="menu-price__current${priceClass}">${formatMoney(originalPrice)}</strong>`;
+    }
+
+    return `
+        <span class="menu-price__original">${formatMoney(originalPrice)}</span>
+        <strong class="menu-price__current${priceClass}">${formatMoney(discountedPrice(originalPrice, discountPercent))}</strong>
+        <span class="menu-price__discount">-${discountPercent}%</span>
+    `;
+}
+
 function createRestaurantLogoFallback() {
     const icon = document.createElement("span");
     icon.className = "material-symbols-outlined icon-24";
@@ -179,6 +209,7 @@ async function loadMenuItems(restaurantId) {
     const menuSections = document.getElementById("menu-sections");
     categoryTabs.innerHTML = "";
     menuSections.innerHTML = "";
+    menuItemsById.clear();
 
     try {
         const response = await fetch(
@@ -213,20 +244,41 @@ async function loadMenuItems(restaurantId) {
             const categoryList = document.getElementById(`${catSlug}-grid`);
             (category.items || []).forEach((menuItem) => {
                 const count = itemCounter++;
+                menuItemsById.set(menuItem.id, menuItem);
                 const desc = escapeHtml(menuItem.description ?? "");
+                const available = menuItem.available !== false;
+                const discountPercent = getDiscountPercent(menuItem);
+                const sizes = Array.isArray(menuItem.sizes) ? menuItem.sizes : [];
+                const extras = Array.isArray(menuItem.extras) ? menuItem.extras : [];
+                const optionSummaries = [];
+                if (sizes.length) {
+                    optionSummaries.push(`Sizes: ${sizes.map((size) =>
+                        `${escapeHtml(size.name)} (${formatMoney(size.price)})`
+                    ).join(", ")}`);
+                }
+                if (extras.length) {
+                    optionSummaries.push(`Extras: ${extras.map((extra) =>
+                        `${escapeHtml(extra.name)} (+${formatMoney(extra.price)})`
+                    ).join(", ")}`);
+                }
+                const optionsSummary = optionSummaries.length
+                    ? `<p class="menu-card__options">${optionSummaries.join(" &middot; ")}</p>`
+                    : "";
                 const photoAttr = menuItem.photo
                     ? ` src="${escapeHtml(menuItem.photo)}"`
                     : "";
                 categoryList.innerHTML += `
-                <article class="menu-card" id="menu-item-${count}" data-item-id="${escapeHtml(menuItem.id)}">
+                <article class="menu-card${available ? "" : " is-unavailable"}" id="menu-item-${count}" data-item-id="${escapeHtml(menuItem.id)}">
                 <div class="menu-card__body">
                     <div>
                     <div class="menu-card__name-row">
                         <h3 class="menu-card__name" id="menu-item-${count}-name">${escapeHtml(menuItem.name)}</h3>
+                        <span class="unavailable-badge">Out of stock</span>
                     </div>
                     <p class="menu-card__desc" id="menu-item-${count}-description">${desc}</p>
+                    ${optionsSummary}
                     </div>
-                    <p class="menu-card__price" id="menu-item-${count}-price">${escapeHtml(menuItem.price)} EGP</p>
+                    <p class="menu-card__price" id="menu-item-${count}-price">${renderPrice(menuItem.price, discountPercent)}</p>
                 </div>
                 <div class="menu-card__image-box">
                     <img class="menu-card__image" id="menu-item-${count}-image"${photoAttr} alt="${escapeHtml(menuItem.name)}">
@@ -359,17 +411,20 @@ async function clearCart() {
     await updateDataFromCart();
 }
 
-function promptReplaceCart(menuItemId) {
+function promptReplaceCart(menuItemId, selectedSizeId = null, selectedExtraIds = [], optionsModal = null) {
     const modalEl = document.getElementById("replace-cart-modal");
     const confirmBtn = document.getElementById("replace-cart-confirm");
     if (!modalEl || !confirmBtn) return;
 
     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    if (optionsModal) {
+        optionsModal.hide();
+    }
     confirmBtn.onclick = async () => {
         confirmBtn.disabled = true;
         try {
             await clearCart();
-            await addItem(menuItemId);
+            await addItem(menuItemId, selectedSizeId, selectedExtraIds);
             modal.hide();
         } catch (error) {
             console.error("[Loqma] Could not replace cart:", error);
@@ -390,6 +445,13 @@ function watchButtons() {
         const menuItemId = menuCard?.dataset.itemId;
         if (!menuItemId) return;
 
+        const action = actionButton.dataset.cartAction;
+        const menuItem = menuItemsById.get(menuItemId);
+        if ((action === "add" || action === "increment") && hasMenuItemOptions(menuItem)) {
+            openItemOptions(menuItemId);
+            return;
+        }
+
         try {
             if (!Array.isArray(cart?.items)) {
                 await updateDataFromCart();
@@ -404,7 +466,7 @@ function watchButtons() {
                 && (item.selectedExtras?.length ?? 0) === 0
             );
 
-            switch (actionButton.dataset.cartAction) {
+            switch (action) {
                 case "add":
                 case "increment":
                     if (baseItem) {
@@ -433,6 +495,133 @@ function watchButtons() {
             console.error("[Loqma] Could not update cart:", error);
         }
     });
+
+    const optionsContent = document.getElementById("item-options-content");
+    optionsContent?.addEventListener("change", updateItemOptionsTotal);
+    document.getElementById("item-options-add")?.addEventListener("click", async () => {
+        if (!currentMenuItem) return;
+
+        const modalEl = document.getElementById("item-options-modal");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        const selectedSizeId = optionsContent.querySelector('input[name="item-size"]:checked')?.value || null;
+        const selectedExtraIds = Array.from(
+            optionsContent.querySelectorAll('input[name="item-extra"]:checked'),
+            (input) => input.value,
+        );
+        const addButton = document.getElementById("item-options-add");
+        const errorMessage = document.getElementById("item-options-error");
+        addButton.disabled = true;
+        errorMessage.textContent = "";
+        try {
+            const addedToCart = await addConfiguredItem(
+                currentMenuItem.id,
+                selectedSizeId,
+                selectedExtraIds,
+                modal,
+            );
+            if (addedToCart) modal.hide();
+        } catch (error) {
+            console.error("[Loqma] Could not add configured item:", error);
+            errorMessage.textContent = "Could not add this item. Please try again.";
+        } finally {
+            addButton.disabled = false;
+        }
+    });
+}
+
+function hasMenuItemOptions(menuItem) {
+    return Boolean(
+        menuItem
+        && ((Array.isArray(menuItem.sizes) && menuItem.sizes.length)
+            || (Array.isArray(menuItem.extras) && menuItem.extras.length)),
+    );
+}
+
+function openItemOptions(menuItemId) {
+    const menuItem = menuItemsById.get(menuItemId);
+    const modalEl = document.getElementById("item-options-modal");
+    const content = document.getElementById("item-options-content");
+    if (!menuItem || !modalEl || !content) return;
+
+    currentMenuItem = menuItem;
+    const discountPercent = getDiscountPercent(menuItem);
+    const sizes = Array.isArray(menuItem.sizes) ? menuItem.sizes : [];
+    const extras = Array.isArray(menuItem.extras) ? menuItem.extras : [];
+    document.getElementById("item-options-title").textContent = menuItem.name || "Choose options";
+    document.getElementById("item-options-description").textContent = menuItem.description || "";
+    document.getElementById("item-options-error").textContent = "";
+
+    const sizeOptions = sizes.length
+        ? `
+            <fieldset class="menu-options__group">
+                <legend>Size</legend>
+                <label class="menu-option">
+                    <input type="radio" name="item-size" value="" checked>
+                    <span class="menu-option__name">Regular</span>
+                    <span class="menu-option__price">${renderPrice(menuItem.price, discountPercent)}</span>
+                </label>
+                ${sizes.map((size) => `
+                    <label class="menu-option">
+                        <input type="radio" name="item-size" value="${escapeHtml(size.id)}">
+                        <span class="menu-option__name">${escapeHtml(size.name)}</span>
+                        <span class="menu-option__price">${renderPrice(size.price, discountPercent)}</span>
+                    </label>
+                `).join("")}
+            </fieldset>
+        `
+        : "";
+    const extraOptions = extras.length
+        ? `
+            <fieldset class="menu-options__group">
+                <legend>Extras</legend>
+                ${extras.map((extra) => `
+                    <label class="menu-option">
+                        <input type="checkbox" name="item-extra" value="${escapeHtml(extra.id)}">
+                        <span class="menu-option__name">${escapeHtml(extra.name)}</span>
+                        <span class="menu-option__price">+${formatMoney(extra.price)}</span>
+                    </label>
+                `).join("")}
+            </fieldset>
+        `
+        : "";
+
+    content.innerHTML = `${sizeOptions}${extraOptions}`;
+    updateItemOptionsTotal();
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function updateItemOptionsTotal() {
+    if (!currentMenuItem) return;
+    const content = document.getElementById("item-options-content");
+    const selectedSizeId = content.querySelector('input[name="item-size"]:checked')?.value;
+    const size = currentMenuItem.sizes?.find((option) => option.id === selectedSizeId);
+    const discountPercent = getDiscountPercent(currentMenuItem);
+    let total = discountedPrice(
+        size ? size.price : currentMenuItem.price,
+        discountPercent,
+    );
+    content.querySelectorAll('input[name="item-extra"]:checked').forEach((input) => {
+        const extra = currentMenuItem.extras?.find((option) => option.id === input.value);
+        if (extra) total += Number(extra.price) || 0;
+    });
+    document.getElementById("item-options-total").textContent = formatMoney(total);
+}
+
+async function addConfiguredItem(menuItemId, selectedSizeId, selectedExtraIds, optionsModal) {
+    if (!Array.isArray(cart?.items)) {
+        await updateDataFromCart();
+    }
+
+    if (
+        !cart.items.length
+        || await fromSameRestaurant(menuItemId, cart.items[0].menuItemId)
+    ) {
+        await addItem(menuItemId, selectedSizeId, selectedExtraIds);
+        return true;
+    } else {
+        promptReplaceCart(menuItemId, selectedSizeId, selectedExtraIds, optionsModal);
+        return false;
+    }
 }
 
 function updateMenuItemControls() {
@@ -446,6 +635,14 @@ function updateMenuItemControls() {
             .filter((item) => item.menuItemId === menuItemId)
             .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
         const itemName = menuCard.querySelector(".menu-card__name")?.textContent ?? "item";
+        if (hasMenuItemOptions(menuItemsById.get(menuItemId))) {
+            controls.innerHTML = `
+                <button type="button" class="menu-card__add" data-cart-action="add" aria-label="Choose options for ${escapeHtml(itemName)}">
+                    <span class="material-symbols-outlined icon-20">add</span>
+                </button>
+            `;
+            return;
+        }
 
         if (quantity === 0) {
             controls.innerHTML = `
@@ -470,7 +667,7 @@ function updateMenuItemControls() {
     });
 }
 
-async function addItem(menuItemId) {
+async function addItem(menuItemId, selectedSizeId = null, selectedExtraIds = []) {
     if (!cart?.id) {
         throw new Error("Cart is not available");
     }
@@ -478,7 +675,12 @@ async function addItem(menuItemId) {
     const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cart.id)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ menuItemId, quantity: 1 })
+        body: JSON.stringify({
+            menuItemId,
+            quantity: 1,
+            selectedSizeId,
+            selectedExtraIds,
+        })
     });
 
     if (!res.ok) {

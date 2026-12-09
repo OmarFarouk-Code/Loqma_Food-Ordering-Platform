@@ -431,6 +431,39 @@
       </div>
     </div>
 
+    <div
+      class="modal fade"
+      id="item-options-modal"
+      tabindex="-1"
+      aria-labelledby="item-options-title"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none">
+          <div class="modal-header border-0 pb-0">
+            <div>
+              <h5 class="modal-title fw-bold" id="item-options-title">Choose options</h5>
+              <p class="text-muted small mt-1" id="item-options-description"></p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div id="item-options-content"></div>
+            <div class="menu-options__total">
+              <span>Item price</span>
+              <span id="item-options-total">EGP 0.00</span>
+            </div>
+            <p class="menu-options__error" id="item-options-error" role="alert"></p>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-danger w-100" id="item-options-add">
+              Add to cart
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script>
       document.addEventListener("DOMContentLoaded", () => {
         Auth.renderHeaderUserArea({
