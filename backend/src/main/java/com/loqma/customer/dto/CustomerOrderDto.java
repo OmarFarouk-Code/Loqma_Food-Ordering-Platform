@@ -19,6 +19,7 @@ public class CustomerOrderDto {
     private String restaurantId;
     private String restaurantName;
     private String restaurantLogoUrl;
+    private String driverName;
     private OrderStatus status;
     private LocalDateTime orderDate;
     private LocalDateTime acceptedAt;
@@ -27,6 +28,9 @@ public class CustomerOrderDto {
     private LocalDateTime pickedUpAt;
     private LocalDateTime deliveredAt;
     private LocalDateTime cancelledAt;
+    private boolean hasReview;
+    private Integer restaurantRating;
+    private Integer driverRating;
     private Double subtotal;
     private Double deliveryFee;
     private Double serviceFee;

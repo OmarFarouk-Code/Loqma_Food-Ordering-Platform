@@ -1,9 +1,12 @@
 package com.loqma.customer.service;
 
+import com.loqma.customer.dto.CustomerOrderReviewRequest;
 import com.loqma.customer.dto.PagedResponse;
 import com.loqma.customer.dto.RestaurantReviewsResponse;
 import com.loqma.customer.dto.ReviewDto;
 import com.loqma.customer.entity.Review;
+import com.loqma.common.enums.OrderStatus;
+import com.loqma.customer.repository.CustomerOrderRepository;
 import com.loqma.customer.repository.CustomerRestaurantRepository;
 import com.loqma.customer.repository.CustomerReviewRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +32,41 @@ public class CustomerReviewService {
 
     private final CustomerReviewRepository reviewRepository;
     private final CustomerRestaurantRepository restaurantRepository;
+    private final CustomerOrderRepository orderRepository;
+    private final CurrentCustomerProvider currentCustomer;
+
+    @Transactional
+    public void submitOrderReview(String orderId, CustomerOrderReviewRequest request) {
+        String customerId = currentCustomer.getCurrentCustomerId();
+        var order = orderRepository.findByIdAndCustomerIdWithDetails(orderId, customerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You can review an order after it is delivered");
+        }
+        if (reviewRepository.existsByOrder_Id(orderId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This order has already been reviewed");
+        }
+        if (order.getDriver() != null && request.getDriverRating() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A driver rating is required for this order");
+        }
+        if (order.getDriver() == null && request.getDriverRating() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This order has no assigned driver");
+        }
+
+        Review review = Review.builder()
+                .order(order)
+                .customer(order.getCustomer())
+                .restaurant(order.getRestaurant())
+                .driver(order.getDriver())
+                .customerName(order.getCustomer().getName())
+                .restaurantRating(request.getRestaurantRating())
+                .driverRating(request.getDriverRating())
+                .restaurantComment(trimToNull(request.getRestaurantComment()))
+                .driverComment(trimToNull(request.getDriverComment()))
+                .createdAt(LocalDateTime.now())
+                .build();
+        reviewRepository.save(review);
+    }
 
     @Transactional(readOnly = true)
     public RestaurantReviewsResponse getReviews(String restaurantId, int page, int size) {
@@ -97,5 +136,9 @@ public class CustomerReviewService {
             return parts[0];
         }
         return parts[0] + " " + Character.toUpperCase(parts[parts.length - 1].charAt(0)) + ".";
+    }
+
+    private String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }
