@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orders – Loqma</title>
+
+    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap -->
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <!-- Loqma styles -->
+    <link href="css/navbar.css" rel="stylesheet" />
+    <link href="css/home.css" rel="stylesheet" />
+    <link href="css/orders.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <div id="site-header"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="page-content orders-page">
+      <div class="page-container orders-container">
+        <div
+          class="orders-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+        >
+          <div>
+            <h1 class="orders-title">Your Orders</h1>
+            <p class="orders-subtitle mb-0">
+              Track active deliveries and review your past order history.
+            </p>
+          </div>
+
+          <div
+            class="orders-tabs d-flex align-items-center gap-2"
+            role="tablist"
+          >
+            <button
+              type="button"
+              class="orders-tab orders-tab--active"
+              data-filter="all"
+            >
+              All
+            </button>
+            <button type="button" class="orders-tab" data-filter="active">
+              Active
+            </button>
+            <button type="button" class="orders-tab" data-filter="past">
+              Past
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading / Empty / Auth states -->
+        <div id="orders-state" class="orders-state d-none"></div>
+
+        <!-- Orders list -->
+        <div
+          id="orders-list"
+          class="orders-list d-flex flex-column gap-3"
+        ></div>
+      </div>
+    </main>
+
+    <!-- SITE FOOTER (same as home.html & restaurant-list.html) -->
+    <footer class="site-footer">
+      <div
+        class="page-container site-footer__inner d-flex flex-wrap align-items-center justify-content-center"
+      >
+        <a class="site-footer__link" href="../owner/HTML/Help.html">Help</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">About Loqma</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Terms</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Privacy</a>
+        <span>•</span>
+        <span>© 2026 Loqma</span>
+      </div>
+    </footer>
+
+    <div id="site-bottom-nav"></div>
+
+    <!-- Order Details Modal -->
+    <div
+      class="modal fade"
+      id="orderDetailsModal"
+      tabindex="-1"
+      aria-labelledby="orderDetailsModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content orders-modal">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold" id="orderDetailsModalLabel">
+              Order Details
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body" id="order-details-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/address-picker.js"></script>
+    <script src="js/orders.js"></script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+.appr-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+.appr-search { max-width: 300px; background: #f1f1f1; }
+.appr-tabs { border-bottom: 1px solid #dee2e6; }
+.appr-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .6rem 1rem; font-weight: 600; color: #6c757d; }
+.appr-tabs button.on { color: #e11d2e; border-bottom-color: #e11d2e; }
+.badge-count { background: #e11d2e; color: #fff; border-radius: 999px; font-size: .65rem; padding: .1rem .4rem; }
+.appr-note { background: #f1f1f1; border-radius: 8px; font-size: .8rem; color: #495057; padding: .75rem 1rem; }
+.appr-table th { font-size: .68rem; letter-spacing: .05em; color: #6c757d; background: #fff; font-weight: 600; }
+.appr-table td { font-size: .82rem; vertical-align: middle; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: #eee; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 600; flex: none; }
+.role-chip { display: inline-block; background: #eee; border-radius: 4px; font-size: .65rem; padding: .05rem .4rem; margin-top: .15rem; }
+.attempt-warn { background: #fdecc8; color: #9a5b0b; border-radius: 4px; padding: .1rem .4rem; font-size: .75rem; }
+.btn-loqma { background: #e11d2e; border-color: #e11d2e; color: #fff; border-radius: 999px; font-weight: 600; }
+.btn-loqma:hover, .btn-loqma:disabled { background: #c4101f; border-color: #c4101f; color: #fff; }
+.btn-reject { background: #f1f1f1; border-radius: 999px; font-weight: 600; color: #212529; }
+.st { font-size: .72rem; }
+.st-active { color: #198754; } .st-pending { color: #b45309; } .st-rejected { color: #dc3545; } .st-deactivated { color: #6c757d; }
+.appr-mcard { border: 1px solid #e5e7eb; border-radius: 12px; padding: .9rem; margin-bottom: .75rem; }
+.appr-mcard .info { background: #f7f7f7; border-radius: 8px; padding: .5rem .7rem; font-size: .78rem; }
+.appr-mcard .info div { display: flex; justify-content: space-between; gap: 1rem; }
+.appr-mcard .info span:first-child { color: #6c757d; }
+.reason-option { background: #f1f1f1; border-radius: 8px; padding: .7rem .9rem; margin-bottom: .5rem; font-size: .85rem; }
+.reason-option label { display: block; cursor: pointer; }
+.err-text { color: #dc3545; font-size: .75rem; }
+/* Reject popup sits at the bottom of the screen on phones */
+@media (max-width: 991.98px) {
+  .appr-modal .modal-dialog { margin: 0; align-items: flex-end; min-height: 100%; max-width: none; }
+  .appr-modal .modal-content { border-radius: 16px 16px 0 0; }
+}

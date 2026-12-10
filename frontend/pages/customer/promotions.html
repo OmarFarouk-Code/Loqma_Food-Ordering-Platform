@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Promotions – Loqma</title>
+
+    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap (local copy shared by all customer pages) -->
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <!-- Loqma styles -->
+    <link href="css/navbar.css" rel="stylesheet" />
+    <link href="css/home.css" rel="stylesheet" />
+    <link href="css/promotions.css" rel="stylesheet" />
+  </head>
+  <body class="loqma-body">
+    <div id="site-header"></div>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="page-content">
+      <div class="promo-container container px-3 px-md-4 py-4 py-md-5">
+        <h1 class="page-title mb-4">Promotions</h1>
+
+        <!-- Underline tabs (Bootstrap nav-tabs, no custom switch code needed) -->
+        <ul class="nav nav-tabs promo-tabs mb-4" id="promo-tabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button
+              class="nav-link active"
+              id="tab-points"
+              data-bs-toggle="tab"
+              data-bs-target="#panel-points"
+              type="button"
+              role="tab"
+              aria-controls="panel-points"
+              aria-selected="true"
+            >
+              <span class="material-symbols-outlined">monetization_on</span
+              >Points
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button
+              class="nav-link"
+              id="tab-coupons"
+              data-bs-toggle="tab"
+              data-bs-target="#panel-coupons"
+              type="button"
+              role="tab"
+              aria-controls="panel-coupons"
+              aria-selected="false"
+            >
+              <span class="material-symbols-outlined">local_activity</span
+              >Coupons
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button
+              class="nav-link"
+              id="tab-deals"
+              data-bs-toggle="tab"
+              data-bs-target="#panel-deals"
+              type="button"
+              role="tab"
+              aria-controls="panel-deals"
+              aria-selected="false"
+            >
+              <span class="material-symbols-outlined">percent</span>Today's
+              Deals
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- ================= TAB 1: POINTS ================= -->
+          <section
+            class="tab-pane fade show active"
+            id="panel-points"
+            role="tabpanel"
+            aria-labelledby="tab-points"
+            tabindex="0"
+          >
+            <!-- Balance -->
+            <div class="card promo-card mb-3">
+              <div
+                class="card-body p-4 d-flex align-items-center justify-content-between"
+              >
+                <div>
+                  <div class="text-muted-loqma small fw-medium mb-1">
+                    Current balance
+                  </div>
+                  <div class="d-flex align-items-baseline gap-2">
+                    <span class="balance-number" id="points-balance">—</span>
+                    <span class="balance-unit">points</span>
+                  </div>
+                  <p
+                    class="mb-0 mt-1 fw-medium text-muted-loqma"
+                    id="points-egp-value"
+                  >
+                    &nbsp;
+                  </p>
+                </div>
+                <span class="icon-circle icon-circle--lg"
+                  ><span
+                    class="material-symbols-outlined icon-fill text-primary-loqma"
+                    >toll</span
+                  ></span
+                >
+              </div>
+            </div>
+
+            <!-- Redemption options (rendered from JS config or API) -->
+            <div class="row g-3 mb-3" id="redeem-options"></div>
+
+            <!-- Rules -->
+            <div class="card promo-card mb-4">
+              <div class="card-body p-3 d-flex flex-column gap-2">
+                <div class="d-flex align-items-start gap-2">
+                  <span class="material-symbols-outlined info-icon">info</span>
+                  <p class="mb-0 small text-muted-loqma" id="points-earn-rule">
+                    Earn 1 point for every EGP 10 you spend. Redeem at checkout.
+                  </p>
+                </div>
+                <div class="d-flex align-items-start gap-2">
+                  <span class="material-symbols-outlined info-icon"
+                    >lock_clock</span
+                  >
+                  <p class="mb-0 small text-muted-loqma">
+                    Points don't expire. They are removed if an order is
+                    cancelled or refunded.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- History -->
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h2 class="section-title mb-0">Points history</h2>
+              <span class="small text-muted-loqma">Recent activity</span>
+            </div>
+
+            <div class="card promo-card overflow-hidden">
+              <ul
+                class="list-group list-group-flush"
+                id="points-history"
+                aria-live="polite"
+              ></ul>
+            </div>
+            <div class="text-center mt-3">
+              <button
+                type="button"
+                class="btn btn-soft rounded-pill px-4 d-none"
+                id="history-load-more"
+              >
+                Load more
+              </button>
+            </div>
+          </section>
+
+          <!-- ================= TAB 2: COUPONS ================= -->
+          <section
+            class="tab-pane fade"
+            id="panel-coupons"
+            role="tabpanel"
+            aria-labelledby="tab-coupons"
+            tabindex="0"
+          >
+            <div class="card promo-card mb-3">
+              <div
+                class="card-body p-3 d-flex align-items-center justify-content-between gap-2"
+              >
+                <div class="d-flex align-items-center gap-2">
+                  <span class="material-symbols-outlined info-icon"
+                    >confirmation_number</span
+                  >
+                  <span class="small text-gray-subtle"
+                    >Copy any coupon code below to apply at checkout.</span
+                  >
+                </div>
+                <span
+                  class="small text-muted-loqma text-nowrap"
+                  id="coupons-count"
+                  >—</span
+                >
+              </div>
+            </div>
+
+            <div
+              class="d-flex flex-column gap-3"
+              id="coupons-list"
+              aria-live="polite"
+            ></div>
+          </section>
+
+          <!-- ================= TAB 3: TODAY'S DEALS ================= -->
+          <section
+            class="tab-pane fade"
+            id="panel-deals"
+            role="tabpanel"
+            aria-labelledby="tab-deals"
+            tabindex="0"
+          >
+            <div
+              class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-3"
+            >
+              <span class="small text-muted-loqma"
+                >Handpicked discounts from top Cairo spots</span
+              >
+              <span class="small text-muted-loqma"
+                >Updated daily at 11:00 AM</span
+              >
+            </div>
+
+            <div
+              class="d-flex flex-column gap-3"
+              id="deals-list"
+              aria-live="polite"
+            ></div>
+            <div class="text-center mt-3">
+              <button
+                type="button"
+                class="btn btn-soft rounded-pill px-4 d-none"
+                id="deals-load-more"
+              >
+                Load more
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== FOOTER (same as home.html & restaurant-list.html) ===================== -->
+    <footer class="site-footer">
+      <div
+        class="page-container site-footer__inner d-flex flex-wrap align-items-center justify-content-center"
+      >
+        <a class="site-footer__link" href="../owner/HTML/Help.html">Help</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">About Loqma</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Terms</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Privacy</a>
+        <span>•</span>
+        <span>© <span id="footer-year">2026</span> Loqma</span>
+      </div>
+    </footer>
+
+    <div id="site-bottom-nav"></div>
+
+    <!-- Copy-confirmation toast -->
+    <div
+      class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3 promo-toast-wrap"
+    >
+      <div
+        id="copy-toast"
+        class="toast align-items-center border-0"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div class="d-flex">
+          <div class="toast-body" id="copy-toast-text">Copied</div>
+          <button
+            type="button"
+            class="btn-close btn-close-white me-2 m-auto"
+            data-bs-dismiss="toast"
+            aria-label="Close"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/api.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/address-picker.js"></script>
+    <script src="js/promotions.js"></script>
+  </body>
+</html>

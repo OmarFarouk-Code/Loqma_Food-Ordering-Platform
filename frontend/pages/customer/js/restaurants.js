@@ -116,11 +116,17 @@ function buildRestaurantCard(r) {
        </div>`
       : "";
 
+  const outOfRange = r.isInDeliveryRange === false;
   let badgeHtml = "";
   if (r.isOpen === false) {
     badgeHtml = `<div class="restaurant-card__badge restaurant-card__badge--closed">
          <span class="material-symbols-outlined icon-14">schedule</span>
          <span>Closed</span>
+       </div>`;
+  } else if (outOfRange) {
+    badgeHtml = `<div class="restaurant-card__badge restaurant-card__badge--out-of-range">
+         <span class="material-symbols-outlined icon-14">location_off</span>
+         <span>Outside delivery range</span>
        </div>`;
   } else if (r.hasDeals === true) {
     badgeHtml = `<div class="restaurant-card__badge restaurant-card__badge--deal">Deal</div>`;
@@ -154,7 +160,7 @@ function buildRestaurantCard(r) {
         : "https://placehold.co/400x240?text=Loqma";
 
   const imgClass =
-    r.isOpen === false
+    r.isOpen === false || outOfRange
       ? "restaurant-card__image restaurant-card__image--closed"
       : "restaurant-card__image";
 
@@ -164,7 +170,7 @@ function buildRestaurantCard(r) {
 
   return `
     <div class="col-12 col-sm-6 col-lg-3">
-      <div class="restaurant-card" data-id="${escapeHtml(r.id ?? "")}">
+      <div class="restaurant-card${outOfRange ? " restaurant-card--out-of-range" : ""}" data-id="${escapeHtml(r.id ?? "")}" data-name="${escapeHtml(r.name ?? "")}" data-out-of-range="${outOfRange}">
         <div class="restaurant-card__image-box">
           <img class="${imgClass}" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(r.name)}" loading="lazy" />
           <button
@@ -217,12 +223,54 @@ function renderRestaurants(container, restaurants, { append = false } = {}) {
   attachCardClickListeners(container);
 }
 
+function showOutOfRangePopup(restaurantName) {
+  let modalEl = document.getElementById("outOfRangeModal");
+  if (!modalEl) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="modal fade" id="outOfRangeModal" tabindex="-1" aria-labelledby="outOfRangeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-body text-center p-4">
+              <span class="material-symbols-outlined" style="font-size:48px;color:#6b7280;margin-bottom:12px;display:block;">location_off</span>
+              <h5 class="fw-bold mb-2" id="outOfRangeModalLabel">Outside delivery range</h5>
+              <p class="text-muted mb-4" id="outOfRangeModalText"></p>
+              <div class="d-flex flex-column gap-2">
+                <button type="button" id="outOfRangeChangeAddrBtn" class="btn btn-danger rounded-pill fw-semibold">Change delivery address</button>
+                <button type="button" class="btn btn-light rounded-pill fw-semibold" data-bs-dismiss="modal">Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    modalEl = document.getElementById("outOfRangeModal");
+    document.getElementById("outOfRangeChangeAddrBtn")?.addEventListener("click", () => {
+      bootstrap.Modal.getInstance(modalEl)?.hide();
+      window.LoqmaAddressPicker?.openListModal();
+    });
+  }
+  const textEl = document.getElementById("outOfRangeModalText");
+  if (textEl) {
+    textEl.textContent = `${restaurantName || "This restaurant"} doesn't deliver to your current default address.`;
+  }
+  if (typeof bootstrap !== "undefined") {
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  } else {
+    alert(`${restaurantName || "This restaurant"} is outside your delivery range.`);
+  }
+}
+
 function attachCardClickListeners(scope) {
   scope.querySelectorAll(".restaurant-card").forEach((card) => {
     if (card.dataset.clickWired === "true") return;
     card.dataset.clickWired = "true";
     card.addEventListener("click", (e) => {
       if (e.target.closest("button, a")) return;
+      if (card.dataset.outOfRange === "true") {
+        showOutOfRangePopup(card.dataset.name);
+        return;
+      }
       const id = card.dataset.id;
       if (id)
         window.location.href = `restaurant.html?id=${encodeURIComponent(id)}`;
@@ -393,7 +441,15 @@ async function loadRestaurantsIntoPage({
   containers.forEach((c) => renderSkeletons(c));
 
   try {
-    const paged = await fetchRestaurants({ page: 0, size: 12 });
+    const coords = window.LoqmaCustomerLocation
+      ? await window.LoqmaCustomerLocation.getCoords()
+      : null;
+    const paged = await fetchRestaurants({
+      page: 0,
+      size: 12,
+      lat: coords?.lat,
+      lng: coords?.lng,
+    });
     const all = paged.items;
 
     if (containers.length === 1) {

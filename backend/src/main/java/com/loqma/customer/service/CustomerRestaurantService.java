@@ -148,9 +148,22 @@ public class CustomerRestaurantService {
                 .prepTime(r.getPrepTime())
                 .deliveryTimeMinutes(deliveryTimeCalculator.estimateMinutes(
                         r.getGpsLocation(), r.getPrepTime(), lat, lng))
+                        .isInDeliveryRange(computeInRange(r, lat, lng))
+
                 .isOpen(r.getIsOpen())
                 .isFavorite(isFavorite)
                 .hasDeals(hasDeals)
                 .build();
+    }
+
+        private Boolean computeInRange(Restaurant r, Double lat, Double lng) {
+        if (lat == null || lng == null) {
+            return null;
+        }
+        Double km = deliveryTimeCalculator.roadDistanceKm(r.getGpsLocation(), lat + "," + lng);
+        if (km == null) {
+            return null;
+        }
+        return km <= r.getMaxDeliveryDistance();
     }
 }

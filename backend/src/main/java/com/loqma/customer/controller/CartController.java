@@ -13,30 +13,49 @@ import com.loqma.customer.dto.AddCartItemRequest;
 import com.loqma.customer.dto.CartItemResponse;
 import com.loqma.customer.dto.CartReceiptResponse;
 import com.loqma.customer.dto.CartResponse;
+import com.loqma.customer.dto.RestaurantDetailsDto;
 import com.loqma.customer.service.CartService;
+
+import lombok.AllArgsConstructor;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 
 
 @RestController
+@AllArgsConstructor 
 @RequestMapping("/api/carts")
 public class CartController {
     private final CartService cartService;
-
-    public CartController(CartService cartService) {
-        this.cartService = cartService;
-    }
 
     @GetMapping("/{cartId}")
     public CartResponse getCartItems(@PathVariable String cartId) {
         return cartService.getCartItems(cartId);
     }
 
+    @GetMapping("/user/{userId}/receipt")
+    public CartReceiptResponse getCartId(@PathVariable String userId) {
+        return cartService.getCartFromUserId(userId);
+    }
+
     @GetMapping("/{cartId}/receipt")
     public CartReceiptResponse getReceipt(@PathVariable String cartId) {
         return cartService.getCart(cartId);
     }
+
+    @GetMapping("/items/compare/restaurant")
+    public boolean itemsBelongToSameRestaurant(@RequestParam String item1Id, @RequestParam String item2Id) {
+        return cartService.itemsBelongToSameRestaurant(item1Id, item2Id);
+    }
+    
+    @GetMapping("/items/restaurant")
+    public RestaurantDetailsDto restaurantIdFromItemId(@RequestParam String itemId) {
+        return cartService.getRestaurantFromCartItemId(itemId);
+    }
+    
 
     @PostMapping("/{cartId}")
     public CartItemResponse addItem(@PathVariable String cartId, @RequestBody AddCartItemRequest cartItem) {
@@ -51,8 +70,14 @@ public class CartController {
     }
 
     @PatchMapping("/{cartItemId}")
-    public CartItemResponse updateQuantity(@PathVariable String cartItemId, @RequestBody Integer quantity) {
-        return cartService.updateQuantity(cartItemId, quantity);
+    public void updateQuantity(@PathVariable String cartItemId, @RequestBody Integer quantity) {
+        cartService.updateQuantity(cartItemId, quantity);
+    }
+
+    @DeleteMapping("/{cartId}/items")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearCart(@PathVariable String cartId) {
+        cartService.clearCart(cartId);
     }
 
     @DeleteMapping("/{cartItemId}")

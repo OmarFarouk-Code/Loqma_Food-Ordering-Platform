@@ -82,12 +82,12 @@ public class OwnerMenuService {
     }
 
     /** Spec: larger sizes must cost more than the base price. */
-    private void validateSizes(MenuItemRequest req) {
+  private void validateSizes(MenuItemRequest req) {
         if (req.sizes() == null) return;
         for (SizeRequest s : req.sizes()) {
-            if (s.price() <= req.basePrice()) {
+            if (s.price() == null || s.price() <= 0) {
                 throw new BadRequestException("Size '" + s.sizeName()
-                        + "' must cost more than the base price (" + req.basePrice() + ")");
+                        + "' must have a price greater than 0");
             }
         }
     }
@@ -97,6 +97,7 @@ public class OwnerMenuService {
         item.setName(req.name().trim());
         item.setDescription(req.description());
         item.setBasePrice(req.basePrice());
+        item.setDiscountPercent(req.discountPercent() != null ? req.discountPercent() : 0.0);
         item.setPhoto(req.photo());
         syncSizes(item, req.sizes());
         syncExtras(item, req.extras());
@@ -154,6 +155,7 @@ public class OwnerMenuService {
                 i.getName(),
                 i.getDescription(),
                 i.getBasePrice(),
+                i.getDiscountPercent() != null ? i.getDiscountPercent() : 0.0,
                 i.getPhoto(),
                 Boolean.TRUE.equals(i.getIsAvailable()),
                 i.getSizes().stream()

@@ -1,0 +1,55 @@
+package com.loqma.driver.service;
+
+import com.loqma.common.enums.OrderStatus;
+import com.loqma.driver.dto.AcceptedOrderResponse;
+import com.loqma.driver.entity.Driver;
+import com.loqma.driver.repository.DriverOrderRepository;
+import com.loqma.order.entity.Order;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class OrderAcceptService {
+
+    private final CurrentDriverProvider currentDriverProvider;
+    private final DriverOrderRepository orderRepository;
+
+    @Transactional
+    public AcceptedOrderResponse accept(String orderId) {
+        Driver driver = currentDriverProvider.getDriver();
+
+        if (!driver.getIsOnline()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Go online to accept orders");
+        }
+
+        if (orderRepository.existsByDriver_IdAndStatusIn(
+                driver.getId(), List.of(OrderStatus.READY, OrderStatus.PICKED_UP))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "You already have an active delivery");
+        }
+
+        if (!orderRepository.existsById(orderId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+
+        int updated = orderRepository.claimOrder(orderId, driver, OrderStatus.READY);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Another driver already accepted this order");
+        }
+
+        Order order = orderRepository.findById(orderId).orElseThrow();
+        return new AcceptedOrderResponse(
+                order.getId(),
+                order.getOrderNumber(),
+                order.getStatus().name(),
+                order.getRestaurant().getName(),
+                order.getDeliveryFee());
+    }
+}

@@ -74,7 +74,7 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="#"
+            href="Owner_Orders.html"
           >
             <i class="fa-solid fa-receipt fs-5"></i>
             <span class="small">Orders</span>
@@ -83,7 +83,7 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="#"
+            href="Owner_Menu.html"
           >
             <i class="fa-solid fa-utensils fs-5"></i>
             <span class="small">Menu</span>
@@ -111,7 +111,7 @@
         <li class="nav-item mt-auto">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="#"
+            href="Help.html"
           >
             <i class="fa-regular fa-circle-question fs-5"></i>
             <span class="small">Help</span>
@@ -125,7 +125,7 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="#"
+            href="Owner_Orders.html"
           >
             <i class="fa-solid fa-receipt fs-6"></i>
             <span style="font-size: 0.75rem">Orders</span>
@@ -134,7 +134,7 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="#"
+            href="Owner_Menu.html"
           >
             <i class="fa-solid fa-utensils fs-6"></i>
             <span style="font-size: 0.75rem">Menu</span>
@@ -162,7 +162,7 @@
         <li class="nav-item">
           <a
             class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="#"
+            href="Help.html"
           >
             <i class="fa-regular fa-circle-question fs-6"></i>
             <span style="font-size: 0.75rem">Help</span>
@@ -174,6 +174,74 @@
     <main class="ps-md-5 ms-md-5 py-3 py-md-4 px-3 px-md-4 pb-5 mb-5 mb-md-0">
       <div class="container px-0 px-md-2 py-2" style="max-width: 680px">
         <div class="mb-4">
+          <div class="bg-white rounded-4 p-3 p-md-4 mb-4 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h5 fw-bold text-dark mb-0">Restaurant branding</h2>
+              <span
+                class="text-secondary fw-semibold text-uppercase d-md-none"
+                style="font-size: 0.7rem; letter-spacing: 0.5px"
+                >Photos</span
+              >
+            </div>
+
+            <div class="position-relative mb-4">
+              <div
+                class="rounded-4 border overflow-hidden bg-light position-relative"
+                style="height: 150px"
+              >
+                <img
+                  id="coverPreviewImg"
+                  src="https://placehold.co/800x240?text=Restaurant+Cover+Photo"
+                  alt="Restaurant cover photo"
+                  class="w-100 h-100"
+                  style="object-fit: cover"
+                />
+                <label
+                  for="coverFileInput"
+                  class="btn btn-sm btn-light rounded-pill px-3 py-1 fw-medium shadow-sm position-absolute top-0 end-0 m-2"
+                  style="cursor: pointer"
+                >
+                  <i class="fa-solid fa-camera me-1"></i>Change cover
+                </label>
+                <input
+                  type="file"
+                  id="coverFileInput"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  class="d-none"
+                />
+              </div>
+
+              <div
+                class="position-relative d-inline-block ms-3"
+                style="margin-top: -42px"
+              >
+                <img
+                  id="logoPreviewImg"
+                  src="https://placehold.co/96x96?text=Logo"
+                  alt="Restaurant logo"
+                  class="rounded-circle border border-3 border-white bg-white shadow-sm"
+                  style="width: 84px; height: 84px; object-fit: cover"
+                />
+                <label
+                  for="logoFileInput"
+                  class="btn btn-sm btn-dark rounded-circle d-flex align-items-center justify-content-center shadow position-absolute bottom-0 end-0"
+                  style="width: 28px; height: 28px; cursor: pointer"
+                  title="Change restaurant logo"
+                >
+                  <i class="fa-solid fa-pen" style="font-size: 0.7rem"></i>
+                </label>
+                <input
+                  type="file"
+                  id="logoFileInput"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  class="d-none"
+                />
+              </div>
+            </div>
+
+            <input type="hidden" id="logoUrl" name="logo" />
+            <input type="hidden" id="coverImageUrl" name="coverImage" />
+          </div>
           <h1 class="h3 fw-bold text-dark mb-1">Restaurant settings</h1>
           <p class="text-secondary small mb-0">
             Updates to restaurant info go live immediately.

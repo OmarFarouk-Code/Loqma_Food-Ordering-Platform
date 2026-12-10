@@ -1,0 +1,480 @@
+/* =========================================================
+   promotions.css
+   Loads AFTER bootstrap.min.css. Layout is done with Bootstrap
+   utilities/components; this file only holds Loqma tokens,
+   Bootstrap variable overrides, and the few custom pieces.
+   ========================================================= */
+
+/* 1. TOKENS (same names as home.css / restaurant.css) */
+:root {
+  --color-brand-red: #ff080a;
+  --color-brand-red-dark: #c70609;
+  --color-nav-active: #e3060a;
+  --color-avatar: #b50004;
+
+  --color-text: #1d1b1b;
+  --color-text-nav: #4d4a4a;
+  --color-text-muted: #6b6767;
+  --color-icon-gray: #767272;
+  --color-placeholder: #a19d9d;
+
+  --color-divider: #e6e4e4;
+  --color-surface-hover: #f2f1f1;
+  --color-surface-tonal: #f2f1f1;
+  --color-deal-bg: #fff4f4;
+  --color-success: #1a7f4b;
+  --color-success-bg: #e9f6ef;
+  --color-page-bg: #f9f8f8;
+
+  --header-height: 72px;
+  --font-main: "Roboto Flex", sans-serif;
+
+  /* 2. BOOTSTRAP VARIABLE OVERRIDES */
+  --bs-body-font-family: var(--font-main);
+  --bs-body-color: var(--color-text);
+  --bs-body-bg: var(--color-page-bg);
+  --bs-border-color: var(--color-divider);
+  --bs-primary: var(--color-avatar);
+  --bs-primary-rgb: 181, 0, 4;
+  --bs-link-color: var(--color-text);
+  --bs-link-hover-color: var(--color-text);
+}
+
+/* 3. BASE */
+.loqma-body {
+  overscroll-behavior: none;
+}
+a {
+  text-decoration: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+
+.material-symbols-outlined {
+  font-size: 24px;
+  line-height: 1;
+  user-select: none;
+}
+.icon-fill {
+  font-variation-settings: "FILL" 1;
+}
+
+.text-muted-loqma {
+  color: var(--color-text-muted);
+}
+.text-gray-subtle {
+  color: var(--color-text-nav);
+}
+.text-primary-loqma {
+  color: var(--color-avatar);
+}
+.text-placeholder {
+  color: var(--color-placeholder);
+}
+.text-success-loqma {
+  color: var(--color-success);
+}
+
+.page-content {
+  padding-top: var(--header-height);
+  min-height: calc(100vh - 80px);
+}
+.promo-container {
+  max-width: 720px;
+}
+
+.page-title {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.section-title {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+/* 4. NAVBAR (Bootstrap navbar, restyled) */
+.site-navbar {
+  height: var(--header-height);
+  padding: 0;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(18, 18, 18, 0.06);
+}
+.site-navbar > .container-xl {
+  height: 100%;
+}
+.brand-logo {
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-brand-red);
+  padding: 0;
+}
+.brand-logo:hover {
+  color: var(--color-brand-red);
+}
+@media (max-width: 767.98px) {
+  .brand-logo {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
+
+.site-navlink {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 !important;
+  color: var(--color-text-nav);
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s;
+}
+.site-navlink:hover {
+  color: var(--color-text);
+}
+.site-navlink.active {
+  color: var(--color-text);
+  font-weight: 500;
+  border-bottom-color: var(--color-nav-active);
+}
+
+.header-search {
+  max-width: 380px;
+}
+.header-search__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--color-icon-gray);
+  pointer-events: none;
+}
+.header-search__input {
+  height: 40px;
+  padding-left: 42px;
+  background-color: var(--color-surface-tonal);
+  border: 0;
+  font-size: 14px;
+}
+.header-search__input:focus {
+  background-color: #fff;
+  box-shadow: 0 0 0 2px var(--color-divider);
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+}
+.btn-icon:hover {
+  background: var(--color-surface-tonal);
+  color: var(--color-text);
+}
+.icon-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--color-brand-red);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.user-chip {
+  padding: 4px 12px 4px 8px;
+  color: var(--color-text);
+  font-size: 14px;
+}
+.user-chip:hover {
+  background: var(--color-surface-tonal);
+  color: var(--color-text);
+}
+.user-chip__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-avatar);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.user-chip__avatar .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* 5. TABS (Bootstrap nav-tabs -> underline style) */
+.promo-tabs {
+  border-bottom: 1px solid var(--color-divider);
+  gap: 2rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.promo-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: none;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.promo-tabs .nav-link .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--color-icon-gray);
+}
+.promo-tabs .nav-link:hover {
+  color: var(--color-text);
+}
+.promo-tabs .nav-link.active {
+  color: var(--color-text);
+  background: none;
+  border-bottom-color: var(--color-nav-active);
+}
+.promo-tabs .nav-link:focus-visible {
+  outline: 2px solid var(--color-nav-active);
+  outline-offset: -2px;
+}
+
+/* 6. CARDS / LISTS */
+.promo-card {
+  border: 1px solid var(--color-divider);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(18, 18, 18, 0.03);
+}
+.promo-card--shadow {
+  box-shadow: 0 2px 10px rgba(18, 18, 18, 0.04);
+  transition: box-shadow 0.15s;
+}
+.promo-card--shadow:hover {
+  box-shadow: 0 4px 16px rgba(18, 18, 18, 0.08);
+}
+
+.balance-number {
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.balance-unit {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-text-nav);
+}
+
+.icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-tonal);
+}
+.icon-circle .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--color-text-nav);
+}
+.icon-circle--lg {
+  width: 56px;
+  height: 56px;
+}
+.icon-circle--lg .material-symbols-outlined {
+  font-size: 30px;
+}
+
+.info-icon {
+  font-size: 18px;
+  color: var(--color-icon-gray);
+  margin-top: 1px;
+}
+
+.list-group-item.history-row {
+  padding: 1rem;
+  transition: background 0.15s;
+}
+.list-group-item.history-row:hover {
+  background: #f8f2f2;
+}
+.points-earned {
+  color: var(--color-success);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.points-spent {
+  color: var(--color-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Coupons */
+.coupon-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-deal-bg);
+  color: var(--color-avatar);
+}
+.coupon-code {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.badge-soft-red {
+  background: var(--color-deal-bg);
+  color: var(--color-brand-red-dark);
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.badge-soft-gray {
+  background: var(--color-surface-tonal);
+  color: var(--color-text-nav);
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+/* Buttons */
+.btn-soft {
+  background: var(--color-surface-tonal);
+  color: var(--color-text);
+  border: 0;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.btn-soft:hover,
+.btn-soft:focus-visible {
+  background: #e7e1e1;
+  color: var(--color-text);
+}
+.btn-soft .material-symbols-outlined {
+  font-size: 16px;
+}
+.btn-soft.is-copied {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* Deals */
+.deal-img {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #f2edec;
+}
+.deal-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.deal-old-price {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  font-size: 14px;
+}
+@media (max-width: 575.98px) {
+  .deal-img {
+    width: 72px;
+    height: 72px;
+  }
+  .deal-card .btn-soft span:first-child {
+    display: none;
+  }
+}
+
+/* States */
+.state-box {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+.state-box .material-symbols-outlined {
+  font-size: 36px;
+  color: var(--color-placeholder);
+  display: block;
+  margin: 0 auto 0.5rem;
+}
+.skeleton {
+  background: linear-gradient(90deg, #f2edec 25%, #f8f2f2 50%, #f2edec 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+  .fade {
+    transition: none !important;
+  }
+}
+
+/* Toast */
+.promo-toast-wrap {
+  z-index: 1100;
+}
+#copy-toast {
+  background: var(--color-charcoal, #2b2929);
+  color: #fff;
+  border-radius: 12px;
+}
+
+/* 7. FOOTER + MOBILE NAV */
+.site-footer {
+  background: #fff;
+}
+.site-footer a:hover {
+  color: var(--color-text);
+}
+
+@media (max-width: 767.98px) {
+  .page-content {
+    padding-bottom: 72px;
+  }
+  .promo-toast-wrap {
+    bottom: 64px !important;
+  }
+}
+
+.min-w-0 {
+  min-width: 0;
+}

@@ -1,12 +1,13 @@
 // Login -> POST {API_BASE_URL}/api/auth/login
 // Request:  { email, password }
-// Response: 200 { token, role } | 401 wrong details | 403 account pending / rejected / deactivated
+// Response: 200 { token, role } | 401 wrong details | 403 account pending / rejected / blocked / deactivated
+// A 403 for pending / rejected also carries { status, reviewToken, ... }: we send those people to pending.html.
 
 // Where each role lands after login. Change these to your real page names.
 const ROLE_HOME = {
   CUSTOMER: "../customer/home.html",
-  RESTAURANT_OWNER: "../owner/menu.html",
-  DRIVER: "../driver/available-orders.html",
+  RESTAURANT_OWNER: "../owner/HTML/Owner_Menu.html",
+  DRIVER: "../driver/available.html",
   ADMIN: "../admin/dashboard.html",
 };
 
@@ -65,11 +66,11 @@ function setLoading(on) {
 }
 
 // Spring only returns "message" if server.error.include-message=always is set.
-async function serverMessage(res) {
+async function readBody(res) {
   try {
-    return (await res.json()).message || "";
+    return (await res.json()) || {};
   } catch (_) {
-    return "";
+    return {};
   }
 }
 
@@ -91,8 +92,17 @@ document.querySelectorAll(".eye").forEach((btn) => {
 );
 
 /* ---------- guest prompt (e.g. send people here with ?reason=login-required) ---------- */
-if (new URLSearchParams(location.search).get("reason") === "login-required") {
+const reason = new URLSearchParams(location.search).get("reason");
+if (reason === "login-required") {
   showNotice("info", "Log in to continue", "You need an account to do that.");
+} else if (reason === "approved") {
+  showNotice("success", "You're approved!", "Log in to open your account.");
+} else if (reason === "review-expired") {
+  showNotice(
+    "info",
+    "Session ended",
+    "Log in again to see where your application stands.",
+  );
 }
 
 /* ---------- submit ---------- */
@@ -119,15 +129,35 @@ form.addEventListener("submit", async (e) => {
     const res = await postJson("/api/auth/login", { email, password });
 
     if (res.ok) {
-      const data = await res.json(); // { token, role }
+      const data = await res.json(); // { token, role, name? }
       localStorage.setItem("loqma_token", data.token);
+      // The owner pages read their JWT from the "token" key; without this they send no
+      // Authorization header and the backend answers with the seeded test owner's data.
+      localStorage.setItem("token", data.token);
       localStorage.setItem("loqma_role", data.role);
+      localStorage.setItem("loqma_id", data.id);
+      // Store name so the navbar can display it without an extra /me call
+      if (data.name) localStorage.setItem("loqma_name", data.name);
       redirecting = true; // keep the button disabled until the page changes
       window.location.href = ROLE_HOME[data.role] || "../../index.html";
       return;
     }
 
-    const msg = (await serverMessage(res)).toLowerCase();
+    const body = await readBody(res);
+    const msg = (body.message || "").toLowerCase();
+
+    // Pending or rejected driver / owner: open the review page (status + "Try again").
+    if (
+      res.status === 403 &&
+      body.reviewToken &&
+      (body.status === "PENDING_APPROVAL" || body.status === "REJECTED")
+    ) {
+      sessionStorage.setItem("loqma_review_token", body.reviewToken);
+      redirecting = true;
+      window.location.href = "pending.html";
+      return;
+    }
+
     if (res.status === 401) {
       showNotice(
         "error",
@@ -135,7 +165,13 @@ form.addEventListener("submit", async (e) => {
         "The email or password is incorrect. Check them and try again.",
       );
     } else if (res.status === 403) {
-      if (msg.includes("rejected")) {
+      if (body.status === "BLOCKED" || msg.includes("blocked")) {
+        showNotice(
+          "error",
+          "Account blocked",
+          "Your application was rejected too many times, so this account is blocked. Contact support for help.",
+        );
+      } else if (msg.includes("rejected")) {
         showNotice(
           "error",
           "Registration rejected",

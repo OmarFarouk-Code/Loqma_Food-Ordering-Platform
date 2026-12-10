@@ -125,176 +125,7 @@ input {
   font-size: 24px;
 }
 
-/* 4. SITE HEADER*/
-.site-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  width: 100%;
-  background-color: var(--color-white);
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.site-header__inner {
-  height: var(--header-height);
-  gap: var(--space-lg);
-}
-
-.site-header__left {
-  gap: var(--space-xl);
-}
-
-/* Logo */
-.brand-logo {
-  font-size: 26px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-brand-red);
-  user-select: none;
-}
-
-/* --- Main navigation (Home / Orders / Promotions) --- */
-.main-nav {
-  gap: var(--space-lg);
-  height: var(--header-height);
-}
-
-.main-nav__link {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  padding: 0 var(--space-xs);
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 400;
-  color: var(--color-text-nav);
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s;
-}
-
-.main-nav__link:hover {
-  color: var(--color-text);
-}
-
-.main-nav__link--active {
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--color-text);
-  border-bottom-color: var(--color-nav-active);
-}
-
-/*Search box inside the header */
-.header-search {
-  flex: 1;
-  max-width: 28rem;
-}
-
-.header-search__box {
-  width: 100%;
-  height: 40px;
-  padding: 0 var(--space-md);
-  gap: var(--space-sm);
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  transition: border-color 0.15s;
-}
-
-.header-search__box:hover,
-.header-search__box:focus-within {
-  border-color: var(--color-charcoal);
-}
-
-.header-search__icon {
-  font-size: 20px;
-  color: var(--color-icon-gray);
-}
-
-.header-search__input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--color-text);
-}
-
-.header-search__input::placeholder {
-  color: var(--color-placeholder);
-}
-
-/* --- Right side: bell, cart, user --- */
-.header-actions {
-  gap: var(--space-md);
-}
-
-.icon-button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--color-charcoal);
-  transition: background-color 0.15s;
-}
-
-.icon-button:hover {
-  background-color: var(--color-surface-hover);
-}
-
-.icon-button__badge {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: var(--radius-pill);
-  background-color: var(--color-brand-red);
-  color: var(--color-white);
-  font-size: 11px;
-  line-height: 1;
-  font-weight: 700;
-}
-
-.user-menu {
-  gap: var(--space-sm);
-  padding-left: var(--space-xs);
-  cursor: pointer;
-  user-select: none;
-}
-
-.user-menu__avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background-color: var(--color-avatar);
-  color: var(--color-white);
-}
-
-.user-menu__name {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--color-charcoal);
-}
-
-.user-menu__arrow {
-  font-size: 18px;
-  color: var(--color-icon-gray);
-}
+/* 4. SITE HEADER moved to navbar.css */
 
 /*5. HERO (red search band) */
 .hero-wrapper {
@@ -568,6 +399,21 @@ input {
   color: var(--color-closed-text);
 }
 
+.restaurant-card__badge--out-of-range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.restaurant-card--out-of-range {
+  border: 1.5px dashed #9ca3af;
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  opacity: 0.78;
+}
+
 /* Text under the photo */
 .restaurant-card__info {
   display: flex;
@@ -718,3 +564,100 @@ input {
   color: var(--color-text);
   border-bottom-color: var(--color-brand-red);
 }
+
+/* Mobile bottom navigation & address styles moved to navbar.css */
+
+@media (max-width: 767.98px) {
+  .page-content {
+    padding-bottom: 72px;
+  }
+
+  .hero-wrapper {
+    padding-top: 10px;
+  }
+
+  .hero {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .hero__top {
+    gap: 10px;
+  }
+
+  .hero__title {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+
+  .search-tabs__tab {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .hero-search {
+    margin-top: 12px;
+  }
+
+  .hero-search__box {
+    height: 42px;
+    padding: 4px 6px 4px 12px;
+  }
+
+  .hero-search__input {
+    font-size: 13px;
+  }
+
+  .hero-search__submit {
+    height: 32px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+}
+
+
+@media (max-width: 767.98px) {
+  .hero-wrapper {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .hero {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+
+  .hero__top {
+    gap: 10px;
+  }
+
+  .hero__title {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+
+  .search-tabs__tab {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .hero-search {
+    margin-top: 12px;
+  }
+
+  .hero-search__box {
+    height: 44px;
+    padding: 0 6px 0 12px;
+  }
+
+  .hero-search__input {
+    font-size: 14px;
+  }
+
+  .hero-search__submit {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+}
+
+/* Navbar Address Pill & Map Picker moved to navbar.css */

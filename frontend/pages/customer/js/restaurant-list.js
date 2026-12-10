@@ -31,6 +31,11 @@ document.addEventListener("DOMContentLoaded", () => {
   setupLoadMore();
   requestGeolocation();
 
+  window.addEventListener("loqma:addresses-changed", () => {
+    filterState.page = 0;
+    loadRestaurantList({ append: false });
+  });
+
   document.addEventListener("restaurant-filters-change", () => {
     filterState.page = 0;
     loadRestaurantList({ append: false });
@@ -275,8 +280,11 @@ async function loadRestaurantList({ append = false } = {}) {
     filterState.sort === "time_asc" ||
     filterState.sort === "distance_asc";
 
-  const lat = filterState.lat ?? (needsLocation ? DEFAULT_COORDS.lat : null);
-  const lng = filterState.lng ?? (needsLocation ? DEFAULT_COORDS.lng : null);
+  const addrCoords = window.LoqmaCustomerLocation
+    ? await window.LoqmaCustomerLocation.getCoords()
+    : null;
+  const lat = addrCoords?.lat ?? filterState.lat ?? (needsLocation ? DEFAULT_COORDS.lat : null);
+  const lng = addrCoords?.lng ?? filterState.lng ?? (needsLocation ? DEFAULT_COORDS.lng : null);
 
   try {
     const paged = await fetchRestaurants({
@@ -338,4 +346,8 @@ function setResultsSummary(openCount) {
 function setFavouritesCount(count) {
   const el = document.getElementById("favourites-count");
   if (el) el.textContent = `(${count})`;
+}
+
+function goToRestaurant(restaurantId) {
+  window.location.href = `restaurant.html?id=${restaurantId}`;
 }

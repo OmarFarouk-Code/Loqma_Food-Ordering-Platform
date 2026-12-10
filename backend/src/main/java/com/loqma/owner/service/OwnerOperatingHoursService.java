@@ -17,6 +17,7 @@ public class OwnerOperatingHoursService {
 
     private final CurrentOwnerProvider currentOwner;
     private final OwnerRestaurantRepository restaurantRepository;
+    private final OperatingHoursValidator validator;
 
     @Transactional(readOnly = true)
     public ScheduleResponse getSchedule() {
@@ -25,6 +26,7 @@ public class OwnerOperatingHoursService {
 
     @Transactional
     public ScheduleResponse updateSchedule(ScheduleUpdateRequest request) {
+        validator.validate(request.hours()); 
         Restaurant r = currentOwner.getRestaurant();
 
         // orphanRemoval = true on Restaurant.operatingHours deletes previous entries cleanly

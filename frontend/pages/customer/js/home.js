@@ -2,11 +2,19 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   setupSearchTabs();
-  loadRestaurantsIntoPage({
-    containerIds: ["featured-restaurants-grid", "popular-restaurants-grid"],
-    featuredCount: 4,
-  });
+  const reload = () =>
+    loadRestaurantsIntoPage({
+      containerIds: ["featured-restaurants-grid", "popular-restaurants-grid"],
+      featuredCount: 4,
+    });
+  reload();
+  window.addEventListener("loqma:addresses-changed", reload);
 });
+
+const BASE =
+  typeof API_BASE_URL !== "undefined"
+    ? API_BASE_URL
+    : "http://localhost:8080";
 
 
 function setupSearchTabs() {
@@ -34,4 +42,8 @@ function setupSearchTabs() {
 // Favourite buttons on static (non-API) cards, if any remain
 function setupFavoriteButtons() {
   attachFavoriteListeners(document);
+}
+
+function goToRestaurant(restaurantId) {
+  window.location.href = `restaurant.html?id=${restaurantId}`;
 }

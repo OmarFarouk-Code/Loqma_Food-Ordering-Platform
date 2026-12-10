@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Checkout – Loqma</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <link href="css/navbar.css" rel="stylesheet" />
+    <link href="css/home.css" rel="stylesheet" />
+    <link href="css/checkout.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <div id="site-header"></div>
+
+    <main class="page-content checkout-page">
+      <div class="page-container">
+        <a class="checkout-back" id="back-link" href="cart.html">
+          <span class="material-symbols-outlined icon-20">arrow_back</span>
+          Back to cart
+        </a>
+        <h1 class="checkout-title">Checkout</h1>
+
+        <div
+          id="checkout-error"
+          class="checkout-error d-none"
+          role="alert"
+        ></div>
+
+        <div class="checkout-layout">
+          <form id="checkoutForm" novalidate>
+            <section class="checkout-section">
+              <h2 class="checkout-heading">Delivery time</h2>
+              <div class="checkout-box">
+                <span class="checkout-icon" aria-hidden="true">
+                  <span class="material-symbols-outlined icon-20"
+                    >schedule</span
+                  >
+                </span>
+                <div>
+                  <div class="checkout-strong">Deliver now</div>
+                  <div class="checkout-muted" id="delivery-eta">
+                    Select an address to see the arrival time
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="checkout-section">
+              <div class="checkout-section__head">
+                <h2 class="checkout-heading">Delivery address</h2>
+                <div class="d-flex align-items-center gap-3">
+                  <button
+                    type="button"
+                    class="checkout-text-btn"
+                    id="manage-addresses-btn"
+                  >
+                    Manage addresses
+                  </button>
+                  <button
+                    type="button"
+                    class="checkout-text-btn"
+                    id="use-current-location"
+                  >
+                    <span class="material-symbols-outlined icon-18"
+                      >my_location</span
+                    >
+                    Use my current location
+                  </button>
+                </div>
+              </div>
+              <div id="address-list" class="checkout-choices"></div>
+              <button
+                type="button"
+                class="checkout-text-btn"
+                id="add-address-btn"
+              >
+                <span class="material-symbols-outlined icon-18">add</span>
+                Add new address
+              </button>
+            </section>
+
+            <section class="checkout-section">
+              <h2 class="checkout-heading">Contact phone</h2>
+              <label class="visually-hidden" for="phone">Contact phone</label>
+              <div class="checkout-field">
+                <span
+                  class="material-symbols-outlined icon-20"
+                  aria-hidden="true"
+                  >call</span
+                >
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  autocomplete="tel"
+                  placeholder="01xxxxxxxxx"
+                />
+              </div>
+              <p class="checkout-hint">
+                The courier will reach out to this number upon arrival.
+              </p>
+            </section>
+
+            <section class="checkout-section">
+              <h2 class="checkout-heading">Delivery instructions</h2>
+              <div class="checkout-pills">
+                <label class="checkout-pill">
+                  <input
+                    type="radio"
+                    name="instr"
+                    id="instrDoor"
+                    value="door"
+                    checked
+                  />
+                  <span class="material-symbols-outlined icon-18"
+                    >door_front</span
+                  >
+                  Leave at door
+                </label>
+                <label class="checkout-pill">
+                  <input
+                    type="radio"
+                    name="instr"
+                    id="instrCall"
+                    value="call"
+                  />
+                  <span class="material-symbols-outlined icon-18">call</span>
+                  Call on arrival
+                </label>
+              </div>
+            </section>
+
+            <section class="checkout-section">
+              <h2 class="checkout-heading">Payment method</h2>
+              <div class="checkout-pay-grid">
+                <label class="checkout-choice">
+                  <input
+                    type="radio"
+                    name="pay"
+                    id="payCard"
+                    value="CARD"
+                    checked
+                  />
+                  <span class="checkout-radio" aria-hidden="true"></span>
+                  <span class="material-symbols-outlined icon-20"
+                    >credit_card</span
+                  >
+                  <span class="checkout-strong">Credit / Debit card</span>
+                </label>
+                <label class="checkout-choice">
+                  <input type="radio" name="pay" id="payCash" value="CASH" />
+                  <span class="checkout-radio" aria-hidden="true"></span>
+                  <span class="material-symbols-outlined icon-20"
+                    >payments</span
+                  >
+                  <span class="checkout-strong">Cash on delivery</span>
+                </label>
+              </div>
+
+              <div id="cardFields" class="checkout-card-fields">
+                <label class="checkout-label" for="cardNo">Card number</label>
+                <div class="checkout-field">
+                  <input
+                    type="text"
+                    id="cardNo"
+                    inputmode="numeric"
+                    autocomplete="cc-number"
+                    placeholder="1234 5678 9012 3456"
+                  />
+                  <span
+                    class="material-symbols-outlined icon-18"
+                    aria-hidden="true"
+                    >lock</span
+                  >
+                </div>
+                <div class="checkout-card-row">
+                  <div>
+                    <label class="checkout-label" for="exp">Expiry date</label>
+                    <input
+                      class="checkout-input"
+                      type="text"
+                      id="exp"
+                      autocomplete="cc-exp"
+                      placeholder="MM/YY"
+                    />
+                  </div>
+                  <div>
+                    <label class="checkout-label" for="cvv">CVV</label>
+                    <input
+                      class="checkout-input"
+                      type="text"
+                      id="cvv"
+                      inputmode="numeric"
+                      autocomplete="cc-csc"
+                      placeholder="123"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="checkout-section">
+              <h2 class="checkout-heading">
+                <span class="material-symbols-outlined icon-18">sell</span>
+                Promo code
+              </h2>
+              <div class="checkout-promo">
+                <input
+                  type="text"
+                  id="coupon-code"
+                  placeholder="Enter a code"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="checkout-promo__apply"
+                  id="apply-coupon"
+                >
+                  Apply
+                </button>
+              </div>
+              <div id="coupon-applied" class="checkout-applied d-none">
+                <span class="material-symbols-outlined icon-18"
+                  >check_circle</span
+                >
+                <span id="coupon-applied-text"></span>
+                <button
+                  type="button"
+                  id="remove-coupon"
+                  aria-label="Remove promo"
+                >
+                  <span class="material-symbols-outlined icon-18">close</span>
+                </button>
+              </div>
+              <div
+                id="coupon-feedback"
+                class="checkout-coupon-feedback d-none"
+                role="status"
+                aria-live="polite"
+              ></div>
+              <div id="coupon-list" class="checkout-coupon-list"></div>
+            </section>
+
+            <section class="checkout-section">
+              <div class="checkout-box">
+                <span
+                  class="checkout-icon checkout-icon--gold"
+                  aria-hidden="true"
+                >
+                  <span class="material-symbols-outlined icon-20">star</span>
+                </span>
+                <div class="flex-grow-1">
+                  <div class="checkout-strong">Loqma Rewards</div>
+                  <div class="checkout-muted" id="rewards-line">
+                    Loading your points…
+                  </div>
+                </div>
+              </div>
+              <div id="rewards-options" class="checkout-rewards-options"></div>
+            </section>
+
+            <p class="checkout-legal">
+              By placing your order, you agree to Loqma’s
+              <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.
+            </p>
+          </form>
+
+          <aside class="checkout-summary">
+            <h2 class="checkout-heading">Order summary</h2>
+            <p class="checkout-muted" id="summary-restaurant">
+              Loading your cart…
+            </p>
+            <div id="summary-items"></div>
+            <dl class="checkout-totals">
+              <div>
+                <dt>Subtotal</dt>
+                <dd id="subtotal">—</dd>
+              </div>
+              <div>
+                <dt>Delivery fee</dt>
+                <dd id="delivery-fee">—</dd>
+              </div>
+              <div>
+                <dt>Service fee</dt>
+                <dd id="service-fee">—</dd>
+              </div>
+              <div>
+                <dt>Tax</dt>
+                <dd id="tax">—</dd>
+              </div>
+              <div class="checkout-totals__discount d-none" id="discount-row">
+                <dt id="discount-label">Discount</dt>
+                <dd id="discount">—</dd>
+              </div>
+              <div
+                class="checkout-totals__discount d-none"
+                id="points-discount-row"
+              >
+                <dt>Points discount</dt>
+                <dd id="points-discount">—</dd>
+              </div>
+            </dl>
+            <div class="checkout-total-row">
+              <span>Total</span>
+              <strong id="total">—</strong>
+            </div>
+            <button
+              type="submit"
+              form="checkoutForm"
+              class="checkout-btn"
+              id="place-order"
+            >
+              Place order
+            </button>
+            <p class="checkout-secure">
+              <span class="material-symbols-outlined icon-14"
+                >verified_user</span
+              >
+              Secure checkout
+            </p>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <div class="checkout-bar d-lg-none">
+      <div>
+        <div class="checkout-bar__label">Total</div>
+        <strong id="checkout-total">—</strong>
+      </div>
+      <button
+        type="submit"
+        form="checkoutForm"
+        class="checkout-btn"
+        id="place-order-mobile"
+      >
+        Place order
+      </button>
+    </div>
+
+    <footer class="site-footer">
+      <div
+        class="page-container site-footer__inner d-flex flex-wrap align-items-center justify-content-center"
+      >
+        <a class="site-footer__link" href="../owner/HTML/Help.html">Help</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">About Loqma</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Terms</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Privacy</a>
+        <span>•</span>
+        <span>© 2026 Loqma</span>
+      </div>
+    </footer>
+
+    <div
+      class="modal fade"
+      id="addressesListModal"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="addressesListModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius: 16px; border: none">
+          <div class="modal-header border-0 pb-2">
+            <h5 class="modal-title fw-bold" id="addressesListModalLabel">
+              Delivery addresses
+            </h5>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+              <button
+                type="button"
+                class="address-btn-add"
+                id="btn-add-address"
+              >
+                + Add address
+              </button>
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close"
+              ></button>
+            </div>
+          </div>
+          <div class="modal-body pt-2">
+            <div class="row g-3" id="addresses-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="modal fade"
+      id="addressModal"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="addressModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius: 16px; border: none">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold" id="addressModalLabel">
+              Add Address
+            </h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <form id="address-form">
+            <div class="modal-body">
+              <div
+                id="address-form-error"
+                class="alert alert-danger py-2 small d-none"
+                role="alert"
+              ></div>
+              <input type="hidden" id="addr-id" />
+              <input type="hidden" id="addr-gps" />
+              <div class="row g-2 mb-3">
+                <div class="col-md-4">
+                  <label for="addr-label" class="form-label small fw-semibold"
+                    >Label</label
+                  >
+                  <select id="addr-label" class="form-select" required>
+                    <option value="HOME">Home</option>
+                    <option value="WORK">Work</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label for="addr-area" class="form-label small fw-semibold"
+                    >Area</label
+                  >
+                  <input
+                    type="text"
+                    id="addr-area"
+                    class="form-control"
+                    placeholder="e.g. Maadi"
+                    required
+                  />
+                </div>
+                <div class="col-md-4">
+                  <label for="addr-street" class="form-label small fw-semibold"
+                    >Street</label
+                  >
+                  <input
+                    type="text"
+                    id="addr-street"
+                    class="form-control"
+                    placeholder="e.g. Road 9"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-4">
+                  <label
+                    for="addr-building"
+                    class="form-label small fw-semibold"
+                    >Building</label
+                  >
+                  <input
+                    type="text"
+                    id="addr-building"
+                    class="form-control"
+                    placeholder="12"
+                  />
+                </div>
+                <div class="col-4">
+                  <label for="addr-floor" class="form-label small fw-semibold"
+                    >Floor</label
+                  >
+                  <input
+                    type="text"
+                    id="addr-floor"
+                    class="form-control"
+                    placeholder="3"
+                  />
+                </div>
+                <div class="col-4">
+                  <label
+                    for="addr-apartment"
+                    class="form-label small fw-semibold"
+                    >Apt</label
+                  >
+                  <input
+                    type="text"
+                    id="addr-apartment"
+                    class="form-control"
+                    placeholder="5"
+                  />
+                </div>
+              </div>
+              <div class="mb-3">
+                <label for="addr-loc-query" class="form-label small fw-semibold"
+                  >Pin your location on the map</label
+                >
+                <div class="loc-search mb-2">
+                  <input
+                    type="text"
+                    id="addr-loc-query"
+                    maxlength="255"
+                    class="form-control"
+                    placeholder="Search an address or landmark"
+                    autocomplete="off"
+                  />
+                  <button
+                    type="button"
+                    id="addr-loc-search-btn"
+                    class="address-card__action px-3"
+                  >
+                    Search
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  id="addr-use-location"
+                  class="loc-link-btn mb-2"
+                >
+                  <span class="material-symbols-outlined icon-18"
+                    >my_location</span
+                  >
+                  Use my current location
+                </button>
+                <div
+                  id="addr-loc-map"
+                  class="loc-map"
+                  role="application"
+                  aria-label="Map. Tap to place your delivery pin."
+                ></div>
+                <div
+                  id="addr-loc-readout"
+                  class="loc-readout mt-1"
+                  aria-live="polite"
+                >
+                  No location selected yet. Search, use your current location,
+                  or tap the map.
+                </div>
+              </div>
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="addr-default"
+                />
+                <label class="form-check-label small" for="addr-default"
+                  >Set as default address</label
+                >
+              </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+              <button
+                type="button"
+                class="btn btn-light rounded-pill px-4"
+                data-bs-dismiss="modal"
+              >
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-danger rounded-pill px-4">
+                Save address
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="site-bottom-nav"></div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="../../assets/js/api.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/checkout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  </body>
+</html>
