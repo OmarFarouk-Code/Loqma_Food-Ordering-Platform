@@ -1,5 +1,6 @@
 // Backend (AdminApprovalController / UserManagementController):
 //   GET   /api/admin/approvals?role=DRIVER      -> pending users
+//   GET   /api/admin/approvals/{id}             -> one applicant and optional restaurant
 //   PATCH /api/admin/approvals/{id}/approve
 //   PATCH /api/admin/approvals/{id}/reject      body: { reason }  (required, max 255)
 //   GET   /api/admin/users                      -> all users
@@ -15,8 +16,13 @@ let tab = 'pending';      // 'pending' or 'all'
 let roleFilter = '';
 let users = [];           // current list for the active tab
 let pendingTotal = 0;
-let rejectId = null;
-let rejectModal = null;
+let listVersion = 0;
+let reviewVersion = 0;
+let applicant = null;
+let applicantModal = null;
+let reviewing = false;
+let saving = false;
+let reviewTrigger = null;
 
 const $ = id => document.getElementById(id);
 
@@ -41,18 +47,17 @@ function showAlert(message, type) {
 }
 
 async function load() {
+  const version = ++listVersion;
   showAlert('');
   try {
-    if (tab === 'pending') {
-      const q = roleFilter ? '?role=' + roleFilter : '';
-      users = await api.get(APPROVALS_API + q);
-      if (!roleFilter) pendingTotal = users.length;
-    } else {
-      const q = roleFilter ? '?role=' + roleFilter : '';
-      users = await api.get(USERS_API + q);
-    }
+    const q = roleFilter ? '?role=' + encodeURIComponent(roleFilter) : '';
+    const result = await api.get((tab === 'pending' ? APPROVALS_API : USERS_API) + q);
+    if (version !== listVersion) return;
+    users = result;
+    if (tab === 'pending' && !roleFilter) pendingTotal = users.length;
     render();
   } catch (err) {
+    if (version !== listVersion) return;
     users = [];
     render();
     const isAuthErr = /^(401|403)\b/.test(err.message || '');
@@ -84,19 +89,12 @@ function visibleUsers() {
     [u.fullName, u.email, u.phone].some(v => (v || '').toLowerCase().includes(q)));
 }
 
-function actionButtons(u, small) {
-  const wrap = el('div', 'd-flex gap-2' + (small ? '' : ' justify-content-end'));
-  if (u.status !== 'PENDING_APPROVAL') return wrap;
-  const cls = small ? 'flex-fill py-2' : 'px-3';
-  const reject = el('button', 'btn btn-sm btn-reject ' + cls, 'Reject');
-  reject.type = 'button';
-  reject.addEventListener('click', () => openReject(u));
-  const approve = el('button', 'btn btn-sm btn-loqma ' + cls, 'Approve');
-  approve.type = 'button';
-  approve.addEventListener('click', () => approve_(u, approve));
-  // Mobile design has Reject first, desktop has Approve first.
-  if (small) wrap.append(reject, approve); else wrap.append(approve, reject);
-  return wrap;
+function detailsButton(u, small) {
+  const button = el('button', 'btn btn-sm btn-outline-secondary ' + (small ? 'w-100 py-2' : 'px-3'), 'View details');
+  button.type = 'button';
+  button.setAttribute('aria-label', 'View details for ' + u.fullName);
+  button.addEventListener('click', () => openApplicant(u.id, button));
+  return button;
 }
 
 function attemptNode(u) {
@@ -149,7 +147,7 @@ function render() {
     tr.appendChild(at);
 
     const act = el('td', 'text-end');
-    act.appendChild(actionButtons(u, false));
+    act.appendChild(detailsButton(u, false));
     tr.appendChild(act);
     rows.appendChild(tr);
 
@@ -172,7 +170,7 @@ function render() {
       info.appendChild(d);
     });
     card.appendChild(info);
-    card.appendChild(actionButtons(u, true));
+    card.appendChild(detailsButton(u, true));
     cards.appendChild(card);
   });
 
@@ -182,56 +180,158 @@ function render() {
   $('rule-note').classList.toggle('d-none', tab !== 'pending');
   updateCounts();
 }
-async function approve_(u, btn) {
-  btn.disabled = true;
-  try {
-    await api.request('PATCH', APPROVALS_API + '/' + encodeURIComponent(u.id) + '/approve');
-    showAlert(u.fullName + ' approved.', 'success');
-    await load();
-    refreshPendingCount();
-  } catch (err) {
-    btn.disabled = false;
-    showAlert('Could not approve (' + err.message + ').', 'danger');
+function showRejectPanel(show) {
+  $('applicant-title').textContent = show ? 'Reject application' : 'Applicant details';
+  $('applicant-details').classList.toggle('d-none', show);
+  $('applicant-reject-panel').classList.toggle('d-none', !show);
+  $('applicant-actions').classList.toggle('d-none', show || applicant?.status !== 'PENDING_APPROVAL');
+}
+
+function detailFields(fields) {
+  const list = el('dl', 'appr-details');
+  for (const [label, value, wide] of fields) {
+    const field = el('div', wide ? 'appr-details-wide' : '');
+    field.append(el('dt', '', label), el('dd', '', value || 'Not provided'));
+    list.appendChild(field);
+  }
+  return list;
+}
+
+function renderApplicant(u) {
+  const panel = $('applicant-details');
+  panel.replaceChildren(el('h3', 'h6 fw-bold mb-3', 'Application'));
+  const fields = [
+    ['Name', u.fullName, true], ['Role', ROLE_LABEL[u.role] || u.role],
+    ['Status', STATUS_LABEL[u.status] || u.status], ['Email', u.email], ['Phone', u.phone],
+    ['Attempt', attemptNode(u).textContent]
+  ];
+  if (u.rejectionReason) fields.push(['Rejection reason', u.rejectionReason, true]);
+  panel.appendChild(detailFields(fields));
+  if (u.restaurant) {
+    const r = u.restaurant;
+    panel.append(
+      el('h3', 'h6 fw-bold border-top pt-3 mt-3 mb-3', 'Restaurant'),
+      detailFields([
+        ['Restaurant name', r.name], ['Branch', r.branch], ['Cuisine', r.cuisine],
+        ['Restaurant phone', r.phone], ['Address', r.address, true], ['GPS location', r.gpsLocation, true]
+      ])
+    );
   }
 }
 
-function openReject(u) {
-  rejectId = u.id;
-  $('reject-sub').textContent = 'Select a verified reason for ' + u.fullName + '.';
-  document.querySelector('input[name="reason"][value="Incomplete documents"]').checked = true;
+async function openApplicant(id, trigger) {
+  if (!id || reviewing || saving) return;
+  const version = ++reviewVersion;
+  reviewing = true;
+  reviewTrigger = trigger;
+  applicant = null;
+  showRejectPanel(false);
+  const panel = $('applicant-details');
+  panel.replaceChildren(el('p', 'text-muted mb-0', 'Loading application...'));
+  applicantModal.show();
+  try {
+    const value = await api.get(APPROVALS_API + '/' + encodeURIComponent(id));
+    if (version !== reviewVersion) return;
+    if (!value || value.id !== id || !value.status) throw new Error('Invalid application details');
+    renderApplicant(value);
+    applicant = value;
+    showRejectPanel(false);
+  } catch (err) {
+    if (version !== reviewVersion) return;
+    applicant = null;
+    showRejectPanel(false);
+    panel.replaceChildren(el('p', 'alert alert-danger mb-0', 'Could not load this application. Close and try again.'));
+  }
+}
+
+function setSaving(value) {
+  saving = value;
+  for (const id of ['applicant-close', 'applicant-approve', 'applicant-reject', 'reject-confirm', 'reject-back', 'reason-other']) {
+    $(id).disabled = value;
+  }
+  document.querySelectorAll('input[name="reason"]').forEach(input => { input.disabled = value; });
+}
+
+async function submitDecision(action, body) {
+  if (!applicant || applicant.status !== 'PENDING_APPROVAL' || saving) return;
+  const u = applicant;
+  setSaving(true);
+  try {
+    await api.request('PATCH', APPROVALS_API + '/' + encodeURIComponent(u.id) + '/' + action, body);
+  } catch (error) {
+    const message = 'Could not ' + action + ' this application. It may have changed; close and reopen it before trying again.';
+    if (action === 'reject') {
+      $('reject-err').textContent = message;
+      $('reject-err').classList.remove('d-none');
+    } else {
+      $('applicant-details').prepend(el('div', 'alert alert-danger appr-decision-error', message));
+    }
+    setSaving(false);
+    // A timed-out request might still have succeeded. Do not submit again from an old view.
+    applicant = null;
+    $('applicant-actions').classList.add('d-none');
+    $('reject-confirm').disabled = true;
+    $('reject-back').disabled = true;
+    return;
+  }
+  setSaving(false);
+  applicant = null;
+  applicantModal.hide();
+  await load();
+  showAlert(action === 'approve' ? u.fullName + ' approved.' : 'Application rejected.', 'success');
+  refreshPendingCount();
+}
+
+function openReject() {
+  if (!applicant || applicant.status !== 'PENDING_APPROVAL' || saving) return;
+  $('reject-sub').textContent = 'Select a verified reason for ' + applicant.fullName + '.';
+  const defaultReason = document.querySelector('input[name="reason"][value="Incomplete documents"]');
+  defaultReason.checked = true;
   $('reason-other').value = '';
   $('reason-other').classList.add('d-none');
   $('reject-err').classList.add('d-none');
-  rejectModal.show();
+  showRejectPanel(true);
+  defaultReason.focus();
 }
 
-async function confirmReject() {
-  const choice = document.querySelector('input[name="reason"]:checked').value;
+function confirmReject() {
+  const choice = document.querySelector('input[name="reason"]:checked')?.value;
   const reason = choice === 'Other' ? $('reason-other').value.trim() : choice;
-  const err = $('reject-err');
   if (!reason) {
-    err.textContent = 'Please write the reason.';
-    err.classList.remove('d-none');
+    $('reject-err').textContent = 'Please write the reason.';
+    $('reject-err').classList.remove('d-none');
+    $('reason-other').focus();
     return;
   }
-  const btn = $('reject-confirm');
-  btn.disabled = true;
-  try {
-    await api.request('PATCH', APPROVALS_API + '/' + encodeURIComponent(rejectId) + '/reject', { reason });
-    rejectModal.hide();
-    showAlert('Application rejected.', 'success');
-    await load();
-    refreshPendingCount();
-  } catch (e) {
-    err.textContent = 'Could not reject (' + e.message + ').';
-    err.classList.remove('d-none');
-  } finally {
-    btn.disabled = false;
-  }
+  $('reject-err').classList.add('d-none');
+  submitDecision('reject', { reason });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  rejectModal = new bootstrap.Modal($('reject-modal'));
+  const modal = $('applicant-modal');
+  applicantModal = new bootstrap.Modal(modal);
+  modal.addEventListener('hide.bs.modal', event => {
+    if (saving) event.preventDefault();
+    else ++reviewVersion;
+  });
+  modal.addEventListener('hidden.bs.modal', () => {
+    reviewing = false;
+    applicant = null;
+    $('applicant-details').replaceChildren();
+    $('reject-sub').textContent = '';
+    $('reason-other').value = '';
+    $('reject-err').textContent = '';
+    setSaving(false);
+    if (reviewTrigger?.isConnected) reviewTrigger.focus();
+    else $('search').focus();
+    reviewTrigger = null;
+  });
+  $('applicant-approve').addEventListener('click', () => submitDecision('approve'));
+  $('applicant-reject').addEventListener('click', openReject);
+  $('reject-back').addEventListener('click', () => {
+    showRejectPanel(false);
+    $('applicant-reject').focus();
+  });
 
   document.querySelectorAll('#appr-tabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#appr-tabs button').forEach(x => x.classList.toggle('on', x === b));

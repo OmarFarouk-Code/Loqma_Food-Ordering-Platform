@@ -1,8 +1,11 @@
 package com.loqma.auth.service;
 
+
 import com.loqma.auth.dto.LoginRequest;
 import com.loqma.auth.dto.LoginResponse;
 import com.loqma.auth.dto.RegisterRequest;
+import com.loqma.auth.dto.UpdatePasswordRequest;
+import com.loqma.auth.dto.UpdateProfileRequest;
 import com.loqma.auth.entity.User;
 import com.loqma.auth.repository.DriverLookupRepository;
 import com.loqma.auth.repository.UserRepository;
@@ -24,11 +27,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+
+
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+
 
 @Service
 public class AuthService {
@@ -330,6 +337,49 @@ public class AuthService {
         User u = userRepository.findById(userId)
                 .orElseThrow(this::invalidCredentials);
         return java.util.Map.of("name", u.getName(), "email", u.getEmail(),
-                "role", u.getRole().name(), "status", u.getStatus().name());
+        "phone", u.getPhone(),
+        "role", u.getRole().name(), "status", u.getStatus().name());
+    }
+    public void updateProfile(String userId, UpdateProfileRequest request) {
+        User u = userRepository.findById(userId).orElseThrow(this::invalidCredentials);
+
+        String name = request.name() == null ? "" : request.name().trim();
+        if (name.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name is required");
+        }
+        if (name.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name is too long");
+        }
+
+        String phone = request.phone() == null ? "" : request.phone().replaceAll("[\\s-]", "");
+        if (!phone.matches("^\\+?[0-9]{10,15}$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid phone number");
+        }
+        if (!phone.equals(u.getPhone()) && userRepository.existsByPhone(phone)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Phone number already in use");
+        }
+
+        u.setName(name);
+        u.setPhone(phone);
+        userRepository.save(u);
+    }
+    public void changePassword(String userId, UpdatePasswordRequest request) {
+        User user = userRepository.findById(userId).orElseThrow(this::invalidCredentials);
+
+        if (request.currentPassword() == null
+                || !passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw bad("Current password is incorrect");
+        }
+
+        String newPassword = request.newPassword() == null ? "" : request.newPassword();
+        if (!isStrongPassword(newPassword)) {
+            throw bad("Password must be at least 12 characters and include a capital letter, a number and a symbol");
+        }
+        if (newPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw bad("Password is too long");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 }

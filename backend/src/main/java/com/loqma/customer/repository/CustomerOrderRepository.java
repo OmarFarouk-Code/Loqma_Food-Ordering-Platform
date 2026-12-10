@@ -31,5 +31,10 @@ public interface CustomerOrderRepository extends JpaRepository<Order, String> {
             LEFT JOIN FETCH o.items
             WHERE o.id = :orderId AND o.customer.id = :customerId
             """)
+            
     Optional<Order> findByIdAndCustomerIdWithDetails(@Param("orderId") String orderId, @Param("customerId") String customerId);
+    @Query("SELECT o FROM Order o JOIN FETCH o.payment p " +
+           "WHERE o.customer.id = :customerId AND p.cardNumberMasked IS NOT NULL " +
+           "ORDER BY o.orderDate DESC")
+    List<Order> findCardOrders(@Param("customerId") String customerId);
 }

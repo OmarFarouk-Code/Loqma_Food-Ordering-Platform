@@ -44,11 +44,17 @@ async function fetchRestaurants(params = {}) {
   if (params.size != null) query.set("size", params.size);
 
   const qs = query.toString();
-  const url = `${BASE}/api/customer/restaurants${qs ? `?${qs}` : ""}`;
+const url = `${BASE}/api/customer/restaurants${qs ? `?${qs}` : ""}`;
+  const token =
+    typeof Auth !== "undefined" && Auth.getToken
+      ? Auth.getToken()
+      : localStorage.getItem("loqma_token");
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(url, {
     method: "GET",
-    headers: { "Content-Type": "application/json" },
+    headers,
   });
   if (!res.ok)
     throw new Error(
@@ -86,12 +92,15 @@ async function toggleFavorite(restaurantId) {
     typeof API_BASE_URL !== "undefined"
       ? API_BASE_URL
       : "http://localhost:8080";
+  const token =
+    typeof Auth !== "undefined" && Auth.getToken
+      ? Auth.getToken()
+      : localStorage.getItem("loqma_token");
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(
     `${BASE}/api/customer/restaurants/${encodeURIComponent(restaurantId)}/favorite`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-    },
+    { method: "POST", headers },
   );
   if (!res.ok)
     throw new Error(

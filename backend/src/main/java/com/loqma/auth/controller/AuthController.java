@@ -3,6 +3,8 @@ package com.loqma.auth.controller;
 import com.loqma.auth.dto.LoginRequest;
 import com.loqma.auth.dto.LoginResponse;
 import com.loqma.auth.dto.RegisterRequest;
+import com.loqma.auth.dto.UpdatePasswordRequest;
+import com.loqma.auth.dto.UpdateProfileRequest;
 import com.loqma.auth.service.AuthService;
 import com.loqma.common.enums.AccountStatus;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,18 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<Map<String, String>> me(Authentication auth) {
         return ResponseEntity.ok(authService.me(String.valueOf(auth.getPrincipal())));
+    }
+    @PutMapping("/me")
+    public ResponseEntity<java.util.Map<String, String>> updateMe(Authentication auth,
+                                                                  @RequestBody UpdateProfileRequest request) {
+        String userId = String.valueOf(auth.getPrincipal());
+        authService.updateProfile(userId, request);
+        return ResponseEntity.ok(authService.me(userId));
+    }
+    @PutMapping("/password")
+    public ResponseEntity<Void> changePassword(Authentication auth, @RequestBody UpdatePasswordRequest request) {
+        authService.changePassword(String.valueOf(auth.getPrincipal()), request);
+        return ResponseEntity.noContent().build();
     }
 
     private ResponseEntity<Map<String, String>> buildRegisterResponse(AccountStatus status) {

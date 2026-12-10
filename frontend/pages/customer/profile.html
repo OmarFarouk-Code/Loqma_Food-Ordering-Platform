@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My account - Loqma</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link href="css/navbar.css" rel="stylesheet" />
+    <link href="css/profile.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <div id="site-header"></div>
+
+    <main class="page-content account-page">
+      <div class="page-container account-container">
+        <!-- Account header -->
+        <header class="account-hero">
+          <div class="account-identity">
+            <div class="account-avatar" id="account-avatar">--</div>
+            <div class="account-identity-text">
+              <div class="account-name-row">
+                <h1 class="account-title" id="account-title">My account</h1>
+                <span class="account-badge" id="account-badge">Member</span>
+              </div>
+              <p class="account-meta" id="account-meta">Loading your details...</p>
+            </div>
+          </div>
+
+          <div class="account-stats">
+            <span class="account-stat">
+              <span class="material-symbols-outlined" aria-hidden="true">stars</span>
+              <strong id="stat-points">-</strong>
+            </span>
+            <span class="account-stat">
+              <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+              <strong id="stat-orders">-</strong>
+            </span>
+          </div>
+        </header>
+
+        <div class="row g-4">
+          <!-- Sidebar -->
+          <aside class="col-12 col-lg-4 col-xl-3">
+            <nav class="account-nav" aria-label="Account sections">
+              <p class="account-nav-label">Account settings</p>
+
+              <a class="account-nav-item is-active" href="#personal-info">
+                <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+                <span class="account-nav-text">Personal info</span>
+              </a>
+              <a class="account-nav-item" href="#change-password">
+                <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+                <span class="account-nav-text">Password</span>
+              </a>
+              <a class="account-nav-item" href="#addresses">
+                <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                <span class="account-nav-text">Addresses</span>
+                <span class="account-nav-count" id="badge-addresses">0</span>
+              </a>
+              
+              <a class="account-nav-item" href="#favourites">
+                <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+                <span class="account-nav-text">Favourites</span>
+                <span class="account-nav-count" id="badge-favorites">0</span>
+              </a>
+
+              <p class="account-nav-label mt-3">Activity</p>
+
+              <a class="account-nav-item" href="orders.html">
+                <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                <span class="account-nav-text">My orders</span>
+              </a>
+            <a class="account-nav-item" href="#notifications">
+                <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+                <span class="account-nav-text">Notifications</span>
+                <span class="account-nav-count" id="badge-notifications">0</span>
+              </a>
+              <a class="account-nav-item" href="promotions.html">
+                <span class="material-symbols-outlined" aria-hidden="true">stars</span>
+                <span class="account-nav-text">Points</span>
+                <span class="account-nav-count" id="badge-points">0 pts</span>
+              </a>
+              <a class="account-nav-item" href="#help">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+                <span class="account-nav-text">Help / FAQ</span>
+              </a>
+              <a class="account-nav-item" href="#about">
+                <span class="material-symbols-outlined" aria-hidden="true">info</span>
+                <span class="account-nav-text">About Loqma</span>
+              </a>
+
+              <button type="button" class="account-nav-item account-nav-logout" id="logout-btn">
+                <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+                <span class="account-nav-text">Log out</span>
+              </button>
+            </nav>
+          </aside>
+
+          <!-- Sections -->
+          <div class="col-12 col-lg-8 col-xl-9">
+            <div class="d-flex flex-column gap-4">
+
+              <!-- Personal info -->
+              <section class="account-card" id="personal-info">
+                <div class="account-card-head">
+                  <h2 class="account-card-title">Personal info</h2>
+                  <p class="account-card-sub">Manage your personal details and contact number.</p>
+                </div>
+
+                <form id="profile-form" novalidate>
+                  <div class="mb-3">
+                    <label class="form-label account-label" for="full-name">Full name</label>
+                    <input
+                      class="form-control account-input"
+                      id="full-name"
+                      type="text"
+                      autocomplete="name"
+                      placeholder="Your full name"
+                      maxlength="80"
+                    />
+                  </div>
+
+                <div class="mb-2">
+  <label class="form-label account-label" for="phone-number">Phone number</label>
+  <input
+    class="form-control account-input"
+    id="phone-number"
+    type="tel"
+    inputmode="tel"
+    autocomplete="tel"
+    placeholder="0100 000 0000"
+    maxlength="15"
+  />
+  <p class="account-hint">Used for delivery updates and driver communication.</p>
+</div>
+
+                  <div class="mb-4">
+                    <label class="form-label account-label" for="email-address">Email address</label>
+                    <div class="account-input-wrap">
+                      <input
+                        class="form-control account-input account-input-locked"
+                        id="email-address"
+                        type="email"
+                        readonly
+                        aria-describedby="email-locked-note"
+                      />
+                      <span class="material-symbols-outlined account-input-icon" aria-hidden="true">lock</span>
+                    </div>
+                    <p class="account-hint" id="email-locked-note">
+                      <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+                      Email cannot be changed
+                    </p>
+                  </div>
+
+                  <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button type="submit" class="btn account-btn-primary" id="save-profile">Save changes</button>
+                    <p class="account-inline-message mb-0" id="profile-message" role="status"></p>
+                  </div>
+                </form>
+              </section>
+
+              <!-- Addresses -->
+              <section class="account-card" id="addresses">
+                <div class="account-card-head d-flex flex-wrap align-items-start justify-content-between gap-2">
+                  <div>
+                    <h2 class="account-card-title">Addresses</h2>
+                    <p class="account-card-sub">Manage delivery locations for quicker checkout.</p>
+                  </div>
+                  <button type="button" class="btn account-btn-ghost" id="add-address">
+                    <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                    Add new address
+                  </button>
+                  </div>
+
+                <div class="row g-3" id="address-list" aria-live="polite"></div>
+
+                <p class="account-empty" id="address-empty" hidden>
+                  No saved addresses yet. Add one so checkout takes seconds.
+                </p>
+              </section>
+
+              <!-- Saved cards -->
+              
+
+              <!-- Change password -->
+              <section class="account-card" id="change-password">
+                <div class="account-card-head">
+                  <h2 class="account-card-title">Change password</h2>
+                  <p class="account-card-sub">Ensure your account is protected with a secure password.</p>
+                </div>
+
+                <form id="password-form" novalidate>
+                  <div class="mb-3">
+                    <label class="form-label account-label" for="current-password">Current password</label>
+                    <input class="form-control account-input" id="current-password" type="password" autocomplete="current-password" />
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label account-label" for="new-password">New password</label>
+                    <input class="form-control account-input" id="new-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" />
+                  </div>
+                  <div class="mb-4">
+                    <label class="form-label account-label" for="confirm-password">Confirm new password</label>
+                    <input class="form-control account-input" id="confirm-password" type="password" autocomplete="new-password" placeholder="Repeat new password" minlength="8" />
+                  </div>
+                  <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button type="submit" class="btn account-btn-dark" id="save-password" disabled>Update password</button>
+                    <p class="account-inline-message mb-0" id="password-message" role="status">
+                      No password endpoint on the backend yet.
+                    </p>
+                  </div>
+                </form>
+              </section>
+
+              <!-- Favourites -->
+              <section class="account-card" id="favourites">
+                <div class="account-card-head d-flex flex-wrap align-items-start justify-content-between gap-2">
+                  <div>
+                    <h2 class="account-card-title">Favourites</h2>
+                    <p class="account-card-sub">Your saved restaurants and frequented meal orders.</p>
+                  </div>
+                  <a class="account-link" href="restaurant-list.html">View all</a>
+                </div>
+
+                <div class="row g-3" id="favorites-list"></div>
+
+                <p class="account-notice" id="favorites-notice">
+                  Favourites are not connected to the backend yet, so nothing is shown here.
+                </p>
+              </section>
+
+<!-- Notifications -->
+              <section class="account-card" id="notifications">
+                <div class="account-card-head d-flex flex-wrap align-items-start justify-content-between gap-2">
+                  <div>
+                    <h2 class="account-card-title">Notifications</h2>
+                    <p class="account-card-sub">Order updates and account messages.</p>
+                  </div>
+                  <button type="button" class="btn account-btn-ghost" id="notifications-read-all" hidden>
+                    Mark all read
+                  </button>
+                </div>
+
+                <div class="d-flex flex-column gap-2" id="notifications-list"></div>
+
+                <p class="account-empty" id="notifications-empty" hidden>
+                  Nothing yet. Order updates will show up here.
+                </p>
+              </section>
+
+              <!-- Help and about, anchor targets -->
+              <section class="account-card account-card-quiet" id="help">
+                <h2 class="account-card-title">Help / FAQ</h2>
+                <p class="account-card-sub mb-0">Questions about orders, refunds or your account go to support@loqma.com.</p>
+              </section>
+
+              <section class="account-card account-card-quiet" id="about">
+                <h2 class="account-card-title">About Loqma</h2>
+                <p class="account-card-sub mb-0">Loqma is a food ordering platform built by the Loqma team.</p>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/api.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/profile.js"></script>
+  </body>
+</html>

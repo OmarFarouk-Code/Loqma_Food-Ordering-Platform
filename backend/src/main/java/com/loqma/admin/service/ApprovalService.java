@@ -1,5 +1,6 @@
 package com.loqma.admin.service;
 
+import com.loqma.admin.dto.ApplicantDetailResponse;
 import com.loqma.admin.dto.UserResponse;
 import com.loqma.admin.repository.AdminUserRepository;
 import com.loqma.auth.entity.User;
@@ -35,6 +36,11 @@ public class ApprovalService {
     @Transactional(readOnly = true)
     public UserResponse getApprovalById(String userId) {
         return UserResponse.fromEntity(findUserOrThrow(userId));
+    }
+
+    @Transactional(readOnly = true)
+    public ApplicantDetailResponse getApplicantDetails(String userId) {
+        return ApplicantDetailResponse.fromEntity(findUserOrThrow(userId));
     }
 
     @Transactional
