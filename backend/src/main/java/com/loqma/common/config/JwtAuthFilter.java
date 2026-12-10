@@ -4,6 +4,7 @@ import com.loqma.auth.entity.User;
 import com.loqma.auth.repository.UserRepository;
 import com.loqma.auth.service.JwtService;
 import com.loqma.common.enums.AccountStatus;
+import com.loqma.common.enums.UserRole;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -38,7 +39,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             try {
                 Claims claims = jwtService.parseToken(header.substring(7));
                 User user = userRepository.findById(claims.getSubject()).orElse(null);
-                if (user != null && user.getStatus() == AccountStatus.ACTIVE) {
+                if (user != null && isAllowed(user)) {
                     var auth = new UsernamePasswordAuthenticationToken(
                             user.getId(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
@@ -49,5 +50,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(request, response);
+    }
+
+
+    private boolean isAllowed(User user) {
+        if (user.getStatus() == AccountStatus.ACTIVE) return true;
+        return user.getStatus() == AccountStatus.DEACTIVATED && user.getRole() == UserRole.DRIVER;
     }
 }
