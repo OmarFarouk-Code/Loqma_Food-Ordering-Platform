@@ -1,68 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Notifications · Loqma Driver</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/notifications.css">
-</head>
-<body>
-
-<header class="topbar">
-  <a class="brand" href="available.html" aria-label="Loqma Driver home">
-    <span class="brand-mark">Loqma</span><span class="brand-tag">Driver</span>
-  </a>
-  <div class="topbar-right">
-    <button class="status-switch" id="onlineSwitch" role="switch" aria-checked="false" aria-label="Online status">
-      <span class="dot"></span><span class="label">Offline</span>
-      <span class="track"><span class="thumb"></span></span>
-    </button>
-    <a class="bell" href="notifications.html" aria-label="Notifications" aria-current="page">
-      <i data-icon="bell"></i><span class="badge" id="bellBadge" hidden>0</span>
-    </a>
-    <div class="who"><span class="name" id="driverName">Driver</span><span class="avatar"><i data-icon="user"></i></span></div>
-  </div>
-</header>
-
-<nav class="side" aria-label="Driver navigation">
-    <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
-    <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
-    <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
-</nav>
-
-<main class="page">
-
-  <div class="wrap">
-    <div class="page-head">
-      <div>
-        <h1>Notifications</h1>
-        <p id="unreadText">Loading…</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Notifications · Loqma Driver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/common.css" />
+    <link rel="stylesheet" href="css/notifications.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="available.html" aria-label="Loqma Driver home">
+        <span class="brand-mark">Loqma</span><span class="brand-tag">Driver</span>
+      </a>
+      <div class="topbar-right">
+        <button class="status-switch" id="onlineSwitch" role="switch" aria-checked="false" aria-label="Online status">
+          <span class="dot"></span><span class="label">Offline</span>
+          <span class="track"><span class="thumb"></span></span>
+        </button>
+        <a class="bell" href="notifications.html" aria-label="Notifications" aria-current="page">
+          <i data-icon="bell"></i><span class="badge" id="bellBadge" hidden>0</span>
+        </a>
+        <div class="who">
+          <span class="name" id="driverName">Driver</span><span class="avatar"><i data-icon="user"></i></span>
+        </div>
       </div>
-      <div class="head-actions">
-        <button class="btn ghost sm" id="markAll"><i data-icon="check-check"></i> Mark all as read</button>
-        <button class="btn ghost sm" id="clearAll"><i data-icon="trash"></i> Clear all</button>
+    </header>
+
+    <nav class="side" aria-label="Driver navigation">
+      <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
+      <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
+      <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
+    </nav>
+
+    <main class="page">
+      <div class="wrap">
+        <div class="page-head">
+          <div>
+            <h1>Notifications</h1>
+            <p id="unreadText">Loading…</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn ghost sm" id="markAll"><i data-icon="check-check"></i> Mark all as read</button>
+            <button class="btn ghost sm" id="clearAll"><i data-icon="trash"></i> Clear all</button>
+          </div>
+        </div>
+        <div class="card feed" id="feed" aria-live="polite">
+          <div class="skeleton" style="height: 72px; margin: 12px"></div>
+          <div class="skeleton" style="height: 72px; margin: 12px"></div>
+          <div class="skeleton" style="height: 72px; margin: 12px"></div>
+        </div>
       </div>
-    </div>
-    <div class="card feed" id="feed" aria-live="polite">
-      <div class="skeleton" style="height:72px;margin:12px"></div>
-      <div class="skeleton" style="height:72px;margin:12px"></div>
-      <div class="skeleton" style="height:72px;margin:12px"></div>
-    </div>
-  </div>
+    </main>
 
-</main>
+    <nav class="tabbar" aria-label="Driver navigation">
+      <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
+      <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
+      <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
+    </nav>
 
-<nav class="tabbar" aria-label="Driver navigation">
-    <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
-    <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
-    <a class="nav-link" href="earnings.html"><i data-icon="wallet"></i><span>Earnings</span></a>
-</nav>
-
-<script src="js/common.js"></script>
-<script src="js/notifications.js"></script>
-</body>
+    <script src="../../assets/js/config.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/notifications.js"></script>
+  </body>
 </html>

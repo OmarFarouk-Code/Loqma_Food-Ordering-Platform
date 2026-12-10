@@ -1,93 +1,108 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Earnings · Loqma Driver</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css">
-<link rel="stylesheet" href="css/earnings.css">
-</head>
-<body>
-
-<header class="topbar">
-  <a class="brand" href="available.html" aria-label="Loqma Driver home">
-    <span class="brand-mark">Loqma</span><span class="brand-tag">Driver</span>
-  </a>
-  <div class="topbar-right">
-    <button class="status-switch" id="onlineSwitch" role="switch" aria-checked="false" aria-label="Online status">
-      <span class="dot"></span><span class="label">Offline</span>
-      <span class="track"><span class="thumb"></span></span>
-    </button>
-    <a class="bell" href="notifications.html" aria-label="Notifications">
-      <i data-icon="bell"></i><span class="badge" id="bellBadge" hidden>0</span>
-    </a>
-    <div class="who"><span class="name" id="driverName">Driver</span><span class="avatar"><i data-icon="user"></i></span></div>
-  </div>
-</header>
-
-<nav class="side" aria-label="Driver navigation">
-    <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
-    <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
-    <a class="nav-link" href="earnings.html" aria-current="page"><i data-icon="wallet"></i><span>Earnings</span></a>
-</nav>
-
-<main class="page">
-
-  <div class="wrap">
-    <div class="page-head">
-      <div>
-        <h1>Earnings &amp; history</h1>
-        <p>Your payouts, trips and customer ratings.</p>
-      </div>
-    </div>
-
-    <section class="card stats" id="stats" aria-label="Earnings summary">
-      <div class="stat"><span class="stat-label">Today's earnings</span><strong class="skeleton" style="height:28px;width:110px"></strong></div>
-      <div class="stat"><span class="stat-label">Total earnings</span><strong class="skeleton" style="height:28px;width:110px"></strong></div>
-      <div class="stat"><span class="stat-label">Avg. orders / week</span><strong class="skeleton" style="height:28px;width:60px"></strong></div>
-      <div class="stat"><span class="stat-label">Cash owed to Loqma</span><strong class="skeleton" style="height:28px;width:110px"></strong></div>
-    </section>
-
-    <div class="note"><i data-icon="info"></i>
-      <span>You earn 60% of each delivery fee. Earnings count completed deliveries only. This page is for viewing; there is no withdrawal.</span>
-    </div>
-
-    <section class="block" aria-labelledby="h-week">
-      <div class="block-head"><h2 id="h-week">Last 7 days</h2><span class="muted" id="weekTotal"></span></div>
-      <div class="card week" id="week"></div>
-    </section>
-
-    <section class="block" aria-labelledby="h-rating">
-      <div class="block-head"><h2 id="h-rating">Performance &amp; ratings</h2><span class="pill amber" id="ratingPill" hidden></span></div>
-      <div class="reviews" id="reviews"></div>
-    </section>
-
-    <section class="block" aria-labelledby="h-hist">
-      <div class="block-head">
-        <h2 id="h-hist">Delivery history</h2>
-        <div class="seg" role="tablist" aria-label="Filter history">
-          <button role="tab" class="on" data-status="ALL" aria-selected="true">All</button>
-          <button role="tab" data-status="DELIVERED" aria-selected="false">Delivered</button>
-          <button role="tab" data-status="CANCELLED" aria-selected="false">Cancelled</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Earnings · Loqma Driver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/common.css" />
+    <link rel="stylesheet" href="css/earnings.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="available.html" aria-label="Loqma Driver home">
+        <span class="brand-mark">Loqma</span><span class="brand-tag">Driver</span>
+      </a>
+      <div class="topbar-right">
+        <button class="status-switch" id="onlineSwitch" role="switch" aria-checked="false" aria-label="Online status">
+          <span class="dot"></span><span class="label">Offline</span>
+          <span class="track"><span class="thumb"></span></span>
+        </button>
+        <a class="bell" href="notifications.html" aria-label="Notifications">
+          <i data-icon="bell"></i><span class="badge" id="bellBadge" hidden>0</span>
+        </a>
+        <div class="who">
+          <span class="name" id="driverName">Driver</span><span class="avatar"><i data-icon="user"></i></span>
         </div>
       </div>
-      <div class="card history" id="history" aria-live="polite"></div>
-      <div class="more"><button class="btn ghost" id="loadMore" hidden>Load more <i data-icon="chevron-down"></i></button></div>
-    </section>
-  </div>
+    </header>
 
-</main>
+    <nav class="side" aria-label="Driver navigation">
+      <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
+      <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
+      <a class="nav-link" href="earnings.html" aria-current="page"><i data-icon="wallet"></i><span>Earnings</span></a>
+    </nav>
 
-<nav class="tabbar" aria-label="Driver navigation">
-    <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
-    <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
-    <a class="nav-link" href="earnings.html" aria-current="page"><i data-icon="wallet"></i><span>Earnings</span></a>
-</nav>
+    <main class="page">
+      <div class="wrap">
+        <div class="page-head">
+          <div>
+            <h1>Earnings &amp; history</h1>
+            <p>Your payouts, trips and customer ratings.</p>
+          </div>
+        </div>
 
-<script src="js/common.js"></script>
-<script src="js/earnings.js"></script>
-</body>
+        <section class="card stats" id="stats" aria-label="Earnings summary">
+          <div class="stat">
+            <span class="stat-label">Today's earnings</span><strong class="skeleton" style="height: 28px; width: 110px"></strong>
+          </div>
+          <div class="stat"><span class="stat-label">Total earnings</span><strong class="skeleton" style="height: 28px; width: 110px"></strong></div>
+          <div class="stat">
+            <span class="stat-label">Avg. orders / week</span><strong class="skeleton" style="height: 28px; width: 60px"></strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Cash owed to Loqma</span><strong class="skeleton" style="height: 28px; width: 110px"></strong>
+          </div>
+        </section>
+
+        <div class="note">
+          <i data-icon="info"></i>
+          <span>You earn 60% of each delivery fee. Earnings count completed deliveries only. This page is for viewing; there is no withdrawal.</span>
+        </div>
+
+        <section class="block" aria-labelledby="h-week">
+          <div class="block-head">
+            <h2 id="h-week">Last 7 days</h2>
+            <span class="muted" id="weekTotal"></span>
+          </div>
+          <div class="card week" id="week"></div>
+        </section>
+
+        <section class="block" aria-labelledby="h-rating">
+          <div class="block-head">
+            <h2 id="h-rating">Performance &amp; ratings</h2>
+            <span class="pill amber" id="ratingPill" hidden></span>
+          </div>
+          <div class="reviews" id="reviews"></div>
+        </section>
+
+        <section class="block" aria-labelledby="h-hist">
+          <div class="block-head">
+            <h2 id="h-hist">Delivery history</h2>
+            <div class="seg" role="tablist" aria-label="Filter history">
+              <button role="tab" class="on" data-status="ALL" aria-selected="true">All</button>
+              <button role="tab" data-status="DELIVERED" aria-selected="false">Delivered</button>
+              <button role="tab" data-status="CANCELLED" aria-selected="false">Cancelled</button>
+            </div>
+          </div>
+          <div class="card history" id="history" aria-live="polite"></div>
+          <div class="more">
+            <button class="btn ghost" id="loadMore" hidden>Load more <i data-icon="chevron-down"></i></button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="Driver navigation">
+      <a class="nav-link" href="available.html"><i data-icon="inbox"></i><span>Available</span></a>
+      <a class="nav-link" href="active.html"><i data-icon="bike"></i><span>Active</span><span class="nav-dot" data-active-dot hidden></span></a>
+      <a class="nav-link" href="earnings.html" aria-current="page"><i data-icon="wallet"></i><span>Earnings</span></a>
+    </nav>
+
+    <script src="../../assets/js/config.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/earnings.js"></script>
+  </body>
 </html>

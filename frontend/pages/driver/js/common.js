@@ -11,19 +11,7 @@
      ---------------------------------------------------------- */
   const CONFIG = Object.assign(
     {
-      // Where Spring Boot runs. When the pages are opened from Live Server (port 5500),
-      // a file:// URL, or any non-backend port, calls go to http://localhost:8080.
-      // If the pages are served by Spring Boot itself, '' (same origin) is used.
-      apiBase: (function () {
-        var p = window.location.port;
-        return window.location.protocol === "file:" ||
-          p === "5500" ||
-          p === "5501" ||
-          p === "3000" ||
-          p === "5173"
-          ? "http://localhost:8080"
-          : "";
-      })(),
+      apiBase: typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080",
       loginUrl: "../auth/login.html", // where logout sends the driver
       driverShare: 0.6, // driver keeps 60% of the delivery fee
       // The notifications controller was not in driver.zip, so these are assumptions.
@@ -48,49 +36,34 @@
       '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     "check-circle": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
-    "check-check":
-      '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+    "check-check": '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
     phone:
       '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-    "map-pin":
-      '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    "map-pin": '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
     store:
       '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>',
-    clock:
-      '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
-    alert:
-      '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
     package:
       '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
-    banknote:
-      '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+    banknote: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
     navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-    trash:
-      '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>',
-    message:
-      '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    utensils:
-      '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
-    logout:
-      '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
     wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/>',
   };
   function icon(name, cls) {
     const body = ICONS[name] || ICONS.bell;
-    return (
-      '<svg class="ico ' +
-      (cls || "") +
-      '" viewBox="0 0 24 24" aria-hidden="true">' +
-      body +
-      "</svg>"
-    );
+    return '<svg class="ico ' + (cls || "") + '" viewBox="0 0 24 24" aria-hidden="true">' + body + "</svg>";
   }
   function hydrateIcons(root) {
     (root || document).querySelectorAll("i[data-icon]").forEach(function (el) {
@@ -124,8 +97,7 @@
   // Accepts ISO strings or Jackson array timestamps [y,m,d,h,mi,s]
   function parseDate(v) {
     if (!v) return null;
-    if (Array.isArray(v))
-      return new Date(v[0], v[1] - 1, v[2], v[3] || 0, v[4] || 0, v[5] || 0);
+    if (Array.isArray(v)) return new Date(v[0], v[1] - 1, v[2], v[3] || 0, v[4] || 0, v[5] || 0);
     const d = new Date(v);
     return isNaN(d) ? null : d;
   }
@@ -138,20 +110,7 @@
   function sameDay(a, b) {
     return a.toDateString() === b.toDateString();
   }
-  const MONTHS = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function fmtWhen(v) {
     const d = parseDate(v);
     if (!d) return "";
@@ -174,25 +133,19 @@
     if (mins < 1) return "Just now";
     if (mins < 60) return mins + " min ago";
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24 && sameDay(d, new Date()))
-      return hrs + (hrs === 1 ? " hour ago" : " hours ago");
+    if (hrs < 24 && sameDay(d, new Date())) return hrs + (hrs === 1 ? " hour ago" : " hours ago");
     return fmtDate(d);
   }
   function stars(rating) {
     const r = Math.round(Number(rating) || 0);
-    let out =
-      '<span class="stars" role="img" aria-label="' + r + ' out of 5 stars">';
-    for (let i = 1; i <= 5; i++)
-      out += '<span class="' + (i <= r ? "on" : "") + '">★</span>';
+    let out = '<span class="stars" role="img" aria-label="' + r + ' out of 5 stars">';
+    for (let i = 1; i <= 5; i++) out += '<span class="' + (i <= r ? "on" : "") + '">★</span>';
     return out + "</span>";
   }
   function mapsUrl(gps) {
     if (!gps) return null;
     const m = String(gps).match(/-?\d+(\.\d+)?\s*[, ]\s*-?\d+(\.\d+)?/);
-    return m
-      ? "https://www.google.com/maps/dir/?api=1&destination=" +
-          encodeURIComponent(m[0].replace(/\s+/g, ""))
-      : null;
+    return m ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(m[0].replace(/\s+/g, "")) : null;
   }
   function copyText(text) {
     const done = function () {
@@ -289,12 +242,7 @@
   // looked for 'token' / 'accessToken' / 'jwt', so no Authorization header was
   // ever sent and every request returned 401 ("session expired").
   function token() {
-    return (
-      localStorage.getItem("loqma_token") ||
-      localStorage.getItem("token") ||
-      localStorage.getItem("accessToken") ||
-      localStorage.getItem("jwt")
-    );
+    return localStorage.getItem("loqma_token") || localStorage.getItem("token") || localStorage.getItem("accessToken") || localStorage.getItem("jwt");
   }
 
   const DEFAULT_MSG = {
@@ -311,8 +259,7 @@
     if (opts.query)
       Object.keys(opts.query).forEach(function (k) {
         const v = opts.query[k];
-        if (v !== undefined && v !== null && v !== "")
-          url.searchParams.set(k, v);
+        if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v);
       });
     const headers = { Accept: "application/json" };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -340,15 +287,8 @@
       }
     }
     if (!res.ok) {
-      const msg =
-        (data && typeof data === "object" && (data.message || data.detail)) ||
-        null;
-      throw new ApiError(
-        res.status,
-        msg ||
-          DEFAULT_MSG[res.status] ||
-          "Request failed (" + res.status + ").",
-      );
+      const msg = (data && typeof data === "object" && (data.message || data.detail)) || null;
+      throw new ApiError(res.status, msg || DEFAULT_MSG[res.status] || "Request failed (" + res.status + ").");
     }
     return data;
   }
@@ -364,13 +304,9 @@
     const sw = document.getElementById("onlineSwitch");
     if (!sw) return;
     sw.setAttribute("aria-checked", String(state.online));
-    sw.querySelector(".label").textContent = state.online
-      ? "Online"
-      : "Offline";
+    sw.querySelector(".label").textContent = state.online ? "Online" : "Offline";
     sw.classList.toggle("locked", state.hasActive);
-    sw.title = state.hasActive
-      ? "Online switch is disabled until your current delivery is completed"
-      : "";
+    sw.title = state.hasActive ? "Online switch is disabled until your current delivery is completed" : "";
   }
   function paintActiveDot() {
     document.querySelectorAll("[data-active-dot]").forEach(function (d) {
@@ -424,29 +360,16 @@
     const cfg = CONFIG.notifications.unreadCount;
     try {
       const r = await api(cfg.path, { method: cfg.method });
-      setBell(
-        typeof r === "number"
-          ? r
-          : (r && (r.count != null ? r.count : r.unread)) || 0,
-      );
+      setBell(typeof r === "number" ? r : (r && (r.count != null ? r.count : r.unread)) || 0);
     } catch (e) {
       /* endpoint optional – keep the bell quiet */
     }
   }
 
-
   /* ---------------- Profile menu + logout ---------------- */
-  const SESSION_KEYS = [
-    "loqma_token", "token", "accessToken", "jwt",
-    "loqma_role", "loqma_id", "loqma_name", "userName", "name",
-  ];
+  const SESSION_KEYS = ["loqma_token", "token", "accessToken", "jwt", "loqma_role", "loqma_id", "loqma_name", "userName", "name"];
   function driverName() {
-    return (
-      localStorage.getItem("loqma_name") ||
-      localStorage.getItem("userName") ||
-      localStorage.getItem("name") ||
-      "Driver"
-    );
+    return localStorage.getItem("loqma_name") || localStorage.getItem("userName") || localStorage.getItem("name") || "Driver";
   }
   function paintMenuStatus() {
     const el = document.getElementById("menuStatus");
@@ -472,11 +395,17 @@
       try {
         await Promise.race([
           api("/api/driver/availability", { method: "PUT", body: { online: false } }),
-          new Promise(function (_, rej) { setTimeout(rej, 2500); }),
+          new Promise(function (_, rej) {
+            setTimeout(rej, 2500);
+          }),
         ]);
-      } catch (e) { /* never block logout on this */ }
+      } catch (e) {
+        /* never block logout on this */
+      }
     }
-    SESSION_KEYS.forEach(function (k) { localStorage.removeItem(k); });
+    SESSION_KEYS.forEach(function (k) {
+      localStorage.removeItem(k);
+    });
     sessionStorage.removeItem("loqma_review_token");
     window.location.replace(CONFIG.loginUrl);
   }
@@ -496,10 +425,16 @@
       '<span class="menu-status" id="menuStatus"><i></i><span>Offline</span></span>' +
       "</div></div>" +
       '<div class="menu-list">' +
-      '<a class="menu-item" role="menuitem" href="earnings.html">' + icon("wallet") + "<span>Earnings</span></a>" +
-      '<a class="menu-item" role="menuitem" href="notifications.html">' + icon("bell") + "<span>Notifications</span></a>" +
+      '<a class="menu-item" role="menuitem" href="earnings.html">' +
+      icon("wallet") +
+      "<span>Earnings</span></a>" +
+      '<a class="menu-item" role="menuitem" href="notifications.html">' +
+      icon("bell") +
+      "<span>Notifications</span></a>" +
       '<div class="menu-sep" role="separator"></div>' +
-      '<button class="menu-item danger" role="menuitem" type="button" id="logoutBtn">' + icon("logout") + "<span>Log out</span></button>" +
+      '<button class="menu-item danger" role="menuitem" type="button" id="logoutBtn">' +
+      icon("logout") +
+      "<span>Log out</span></button>" +
       "</div></div>";
     const initial = name.trim().charAt(0) || "D";
     document.getElementById("driverName").textContent = name;
@@ -548,10 +483,7 @@
     const sw = document.getElementById("onlineSwitch");
     if (sw) sw.addEventListener("click", toggleOnline);
 
-    const res = await Promise.allSettled([
-      api("/api/driver/availability"),
-      api("/api/driver/orders/active"),
-    ]);
+    const res = await Promise.allSettled([api("/api/driver/availability"), api("/api/driver/orders/active")]);
     if (res[0].status === "fulfilled") state.online = !!res[0].value.online;
     state.hasActive = res[1].status === "fulfilled";
     state.ready = true;
@@ -605,7 +537,6 @@
     logout: logout,
   };
 
-  if (document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", initShell);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initShell);
   else initShell();
 })();

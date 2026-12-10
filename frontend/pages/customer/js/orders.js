@@ -120,7 +120,7 @@
               </div>
               <div class="d-flex align-items-center gap-2">
                 <button type="button" class="order-btn-outline" data-order-id="${order.id}">
-                  ${ACTIVE_STATUSES.has(order.status) ? "Track order" : "View details"}
+                  ${ACTIVE_STATUSES.has(order.status) ? "Track order" : order.status === "DELIVERED" && !order.hasReview ? "Review order" : "View details"}
                 </button>
                 <a href="restaurant.html?id=${encodeURIComponent(order.restaurantId)}" class="order-btn-primary">
                   Visit restaurant
@@ -260,7 +260,14 @@
           <span>Total</span><span>${formatCurrency(order.totalAmount)}</span>
         </div>
       </div>
+      ${renderReviewSection(order)}
     `;
+
+    const reviewForm = document.getElementById("order-review-form");
+    reviewForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitOrderReview(order, reviewForm);
+    });
   }
 
   function stopTracking() {
@@ -315,6 +322,85 @@
       if (updatedEl) updatedEl.textContent = "Could not refresh tracking. Retrying automatically.";
     } finally {
       trackingRefreshInProgress = false;
+    }
+  }
+
+  function renderReviewSection(order) {
+    if (order.status !== "DELIVERED") return "";
+    if (order.hasReview) {
+      return '<div class="alert alert-success mt-4 mb-0">Thanks for reviewing this order.</div>';
+    }
+
+    const ratingOptions = [5, 4, 3, 2, 1]
+      .map((rating) => `<option value="${rating}">${rating} star${rating === 1 ? "" : "s"}</option>`)
+      .join("");
+
+    return `
+      <form id="order-review-form" class="mt-4 pt-3 border-top">
+        <h3 class="h6 fw-bold mb-3">Rate your order</h3>
+        <label class="form-label" for="restaurant-rating-input">Restaurant rating</label>
+        <select class="form-select mb-3" id="restaurant-rating-input" name="restaurantRating" required>
+          <option value="">Select a rating</option>${ratingOptions}
+        </select>
+        <label class="form-label" for="restaurant-comment-input">Restaurant comment (optional)</label>
+        <textarea class="form-control mb-3" id="restaurant-comment-input" name="restaurantComment" rows="2" maxlength="1000"></textarea>
+        ${order.driverName ? `
+          <label class="form-label" for="driver-rating-input">Driver rating</label>
+          <select class="form-select mb-3" id="driver-rating-input" name="driverRating" required>
+            <option value="">Select a rating</option>${ratingOptions}
+          </select>
+          <label class="form-label" for="driver-comment-input">Driver comment (optional)</label>
+          <textarea class="form-control mb-3" id="driver-comment-input" name="driverComment" rows="2" maxlength="1000"></textarea>
+        ` : ""}
+        <div class="small text-danger mb-2" id="order-review-error" role="alert"></div>
+        <button type="submit" class="order-btn-primary">Submit review</button>
+      </form>
+    `;
+  }
+
+  async function submitOrderReview(order, form) {
+    const token =
+      typeof Auth !== "undefined" && Auth.getToken ? Auth.getToken() : null;
+    const submitButton = form.querySelector('button[type="submit"]');
+    const errorEl = document.getElementById("order-review-error");
+    submitButton.disabled = true;
+    errorEl.textContent = "";
+
+    const data = new FormData(form);
+    const request = {
+      restaurantRating: Number(data.get("restaurantRating")),
+      restaurantComment: data.get("restaurantComment") || null,
+      driverRating: data.has("driverRating") ? Number(data.get("driverRating")) : null,
+      driverComment: data.get("driverComment") || null,
+    };
+    const base =
+      typeof API_BASE_URL !== "undefined"
+        ? API_BASE_URL
+        : "http://localhost:8080";
+
+    try {
+      const response = await fetch(
+        `${base}/api/customer/orders/${encodeURIComponent(order.id)}/review`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(request),
+        },
+      );
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || `Could not submit review (HTTP ${response.status})`);
+      }
+
+      order.hasReview = true;
+      renderOrders();
+      renderOrderDetails(order);
+    } catch (error) {
+      errorEl.textContent = error.message || "Could not submit your review. Please try again.";
+      submitButton.disabled = false;
     }
   }
 
