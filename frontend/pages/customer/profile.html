@@ -83,10 +83,10 @@
                 <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
                 <span class="account-nav-text">My orders</span>
               </a>
-              <a class="account-nav-item" href="notifications.html">
+            <a class="account-nav-item" href="#notifications">
                 <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
                 <span class="account-nav-text">Notifications</span>
-                <span class="account-nav-dot" aria-hidden="true"></span>
+                <span class="account-nav-count" id="badge-notifications">0</span>
               </a>
               <a class="account-nav-item" href="promotions.html">
                 <span class="material-symbols-outlined" aria-hidden="true">stars</span>
@@ -238,6 +238,25 @@
 
                 <p class="account-notice" id="favorites-notice">
                   Favourites are not connected to the backend yet, so nothing is shown here.
+                </p>
+              </section>
+
+<!-- Notifications -->
+              <section class="account-card" id="notifications">
+                <div class="account-card-head d-flex flex-wrap align-items-start justify-content-between gap-2">
+                  <div>
+                    <h2 class="account-card-title">Notifications</h2>
+                    <p class="account-card-sub">Order updates and account messages.</p>
+                  </div>
+                  <button type="button" class="btn account-btn-ghost" id="notifications-read-all" hidden>
+                    Mark all read
+                  </button>
+                </div>
+
+                <div class="d-flex flex-column gap-2" id="notifications-list"></div>
+
+                <p class="account-empty" id="notifications-empty" hidden>
+                  Nothing yet. Order updates will show up here.
                 </p>
               </section>
 

@@ -247,62 +247,8 @@ el('account-title').textContent = name;
 
   var addForm = null;
 
-function loadCards() {
-    var notice = el('cards-notice');
 
-    api.get('/api/customer/cards')
-      .then(function (res) {
-        var cards = listOf(res);
-        el('badge-cards').textContent = String(cards.length);
-
-        if (!cards.length) {
-          if (notice) notice.textContent = 'You have not paid with a card yet. Cards you pay with will show up here.';
-          return;
-        }
-
-        if (notice) notice.textContent = 'These are the cards you have paid with. They cannot be reused at checkout yet.';
-
-        var list = document.createElement('div');
-        list.className = 'd-flex flex-column gap-2';
-        list.id = 'cards-list';
-
-        cards.forEach(function (card) {
-          var row = document.createElement('div');
-          row.className = 'account-card account-card-quiet';
-          row.style.padding = '14px 16px';
-          row.style.display = 'flex';
-          row.style.alignItems = 'center';
-          row.style.gap = '12px';
-
-          var icon = document.createElement('span');
-          icon.className = 'material-symbols-outlined';
-          icon.textContent = 'credit_card';
-          row.appendChild(icon);
-
-          var text = document.createElement('div');
-
-          var number = document.createElement('div');
-          number.style.fontWeight = '600';
-          number.textContent = card.maskedNumber;
-          text.appendChild(number);
-
-          var meta = document.createElement('div');
-          meta.className = 'account-card-quiet';
-          meta.textContent = 'Last used ' + card.lastUsed + ' - ' + card.timesUsed + (card.timesUsed === 1 ? ' order' : ' orders');
-          text.appendChild(meta);
-
-          row.appendChild(text);
-          list.appendChild(row);
-        });
-
-        if (notice && notice.parentNode) {
-          notice.parentNode.insertBefore(list, notice);
-        }
-      })
-      .catch(function () {
-        if (notice) notice.textContent = 'Could not load your cards.';
-      });
-  }
+  
 
 function loadFavorites() {
     var notice = el('favorites-notice');
@@ -419,6 +365,81 @@ function loadFavorites() {
         if (notice) {
           notice.hidden = false;
           notice.textContent = 'Could not load your favourites.';
+        }
+      });
+  }
+  function formatWhen(value) {
+    if (!value) return '';
+    var when = new Date(value);
+    if (isNaN(when.getTime())) return '';
+    return when.toLocaleString();
+  }
+
+  function loadNotifications() {
+    var list = el('notifications-list');
+    var empty = el('notifications-empty');
+    var readAll = el('notifications-read-all');
+
+    api.get('/api/notifications')
+      .then(function (res) {
+        var items = listOf(res);
+        var unread = items.filter(function (item) { return !item.isRead; }).length;
+        el('badge-notifications').textContent = String(unread);
+
+        if (readAll) {
+          readAll.hidden = unread === 0;
+          readAll.onclick = function () {
+            readAll.disabled = true;
+            api.request('PATCH', '/api/notifications/read-all')
+              .then(function () { loadNotifications(); })
+              .catch(function () { readAll.disabled = false; });
+          };
+        }
+
+        list.innerHTML = '';
+
+        if (!items.length) {
+          if (empty) empty.hidden = false;
+          return;
+        }
+
+        if (empty) empty.hidden = true;
+
+        items.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'notification-row' + (item.isRead ? '' : ' is-unread');
+
+          var icon = document.createElement('span');
+          icon.className = 'material-symbols-outlined';
+          icon.textContent = item.icon || 'notifications';
+          row.appendChild(icon);
+
+          var body = document.createElement('div');
+          body.className = 'notification-body';
+
+          var title = document.createElement('div');
+          title.className = 'notification-title';
+          title.textContent = text(item.title, 'Notification');
+          body.appendChild(title);
+
+          var message = document.createElement('div');
+          message.className = 'notification-text';
+          message.textContent = text(item.text, '');
+          body.appendChild(message);
+
+          var when = document.createElement('div');
+          when.className = 'notification-when';
+          when.textContent = formatWhen(item.timestamp);
+          body.appendChild(when);
+
+          row.appendChild(body);
+          list.appendChild(row);
+        });
+      })
+      .catch(function () {
+        if (empty) {
+          empty.hidden = false;
+          empty.textContent = 'Could not load your notifications.';
         }
       });
   }
@@ -684,7 +705,6 @@ function changePassword() {
   }
 
   function wireLogout() {
-    function wireLogout() {
     var button = el('logout-btn');
     if (!button) return;
     button.addEventListener('click', function () {
@@ -695,7 +715,6 @@ function changePassword() {
       localStorage.removeItem('loqma_token');
       window.location.href = 'login.html';
     });
-  }
   }
 
   /* ---------------- start ---------------- */
@@ -719,5 +738,6 @@ function changePassword() {
     loadAddresses();
     
     loadFavorites();
+    loadNotifications();
   });
 })();

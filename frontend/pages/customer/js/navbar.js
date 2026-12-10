@@ -104,9 +104,34 @@
     }
   }
 
+async function fillUserName() {
+    const token =
+      typeof Auth !== "undefined" && Auth.getToken
+        ? Auth.getToken()
+        : localStorage.getItem("loqma_token");
+    if (!token) return;
+    if (localStorage.getItem("loqma_name")) return;
+
+    try {
+      const res = await fetch(`${BASE}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const me = await res.json();
+      const name = me && (me.fullName || me.name);
+      if (!name) return;
+      localStorage.setItem("loqma_name", name);
+      const target = document.getElementById("header-user-name");
+      if (target) target.textContent = name;
+    } catch {
+      // ignore
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     renderHeader();
     renderBottomNav();
+    fillUserName();
     if (typeof Auth !== "undefined" && Auth.renderHeaderUserArea) {
       Auth.renderHeaderUserArea({
         loginUrl: "../../pages/auth/login.html",

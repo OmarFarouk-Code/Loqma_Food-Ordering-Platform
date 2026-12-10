@@ -526,3 +526,44 @@
   opacity: 0.5;
   cursor: default;
 }
+/* Notifications */
+.notification-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid #eceff3;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.notification-row.is-unread {
+  border-color: #ffd7c2;
+  background: #fff8f4;
+}
+
+.notification-row .material-symbols-outlined {
+  color: #e35d4f;
+}
+
+.notification-body {
+  min-width: 0;
+}
+
+.notification-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d2430;
+}
+
+.notification-text {
+  font-size: 14px;
+  color: #5b6472;
+  margin-top: 2px;
+}
+
+.notification-when {
+  font-size: 12px;
+  color: #9aa3af;
+  margin-top: 4px;
+}
