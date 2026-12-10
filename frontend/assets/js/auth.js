@@ -57,6 +57,10 @@ const Auth = (() => {
             background:#fff;border:1px solid #e5e7eb;border-radius:10px;
             min-width:160px;box-shadow:0 4px 16px rgba(0,0,0,.1);z-index:1000;
             padding:8px 0;">
+            <a href="profile.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;padding:10px 16px;font-size:14px;color:#111827;">
+  <span class="material-symbols-outlined" style="font-size:18px">person</span>
+  My account
+</a>
             <button onclick="Auth.logout()" style="
               width:100%;background:none;border:none;text-align:left;
               padding:10px 16px;font-size:14px;color:#dc2626;cursor:pointer;
