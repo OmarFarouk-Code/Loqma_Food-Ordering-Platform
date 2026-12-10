@@ -1,16 +1,18 @@
 package com.loqma.driver.service;
 
-import com.loqma.common.enums.OrderStatus;
 import com.loqma.customer.service.DeliveryTimeCalculator;
 import com.loqma.driver.dto.AvailableOrderResponse;
 import com.loqma.driver.entity.Driver;
-import com.loqma.driver.repository.DriverOrderRepository;
+import com.loqma.driver.entity.DriverOffer;
+import com.loqma.driver.entity.OfferStatus;
+import com.loqma.driver.repository.DriverOfferRepository;
 import com.loqma.order.entity.Order;
 import com.loqma.owner.entity.Restaurant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -21,17 +23,20 @@ public class AvailableOrderService {
     private static final double ROAD_FACTOR = 1.3;
 
     private final CurrentDriverProvider currentDriverProvider;
-    private final DriverOrderRepository orderRepository;
     private final DeliveryTimeCalculator deliveryTimeCalculator;
+    private final DeliveryPolicy deliveryPolicy;
+    private final DriverOfferRepository offerRepository;
 
     @Transactional(readOnly = true)
     public List<AvailableOrderResponse> getAvailableOrders(Double lat, Double lng) {
         Driver driver = currentDriverProvider.getDriver();
-        if (!driver.getIsOnline()) {
-            return List.of(); 
+        if (!deliveryPolicy.canReceiveNewOffers(driver) || !driver.getIsOnline()) {
+            return List.of();
         }
-        return orderRepository.findByStatusAndDriverIsNullOrderByOrderDateAsc(OrderStatus.READY)
+        return offerRepository.findByDriver_IdAndStatusOrderByOfferedAtAsc(driver.getId(), OfferStatus.PENDING)
                 .stream()
+                .filter(o -> o.getExpiresAt().isAfter(LocalDateTime.now()))
+                .map(DriverOffer::getOrder)
                 .map(order -> toResponse(order, lat, lng))
                 .toList();
     }
