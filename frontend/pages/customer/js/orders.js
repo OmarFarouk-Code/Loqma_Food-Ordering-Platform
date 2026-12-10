@@ -28,8 +28,10 @@
 
   function formatDate(iso) {
     if (!iso) return "";
-    const d = new Date(iso);
+    const hasTimeZone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(iso);
+    const d = new Date(hasTimeZone ? iso : `${iso}Z`);
     return d.toLocaleDateString(undefined, {
+      timeZone: hasTimeZone ? "Africa/Cairo" : "UTC",
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -303,7 +305,7 @@
       renderOrderDetails(updatedOrder);
       const updatedEl = document.getElementById("order-tracking-updated");
       if (updatedEl) {
-        updatedEl.textContent = `Updated ${new Date().toLocaleTimeString()}. Refreshes automatically every 10 seconds.`;
+        updatedEl.textContent = `Updated ${new Date().toLocaleTimeString(undefined, { timeZone: "Africa/Cairo" })}. Refreshes automatically every 10 seconds.`;
       }
 
       if (!ACTIVE_STATUSES.has(updatedOrder.status) && trackingTimer !== null) {
