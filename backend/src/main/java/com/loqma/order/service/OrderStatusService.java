@@ -1,6 +1,11 @@
 package com.loqma.order.service;
 
 import com.loqma.common.enums.OrderStatus;
+import com.loqma.common.enums.TransactionType;
+import com.loqma.customer.entity.RewardAccount;
+import com.loqma.customer.entity.RewardTransaction;
+import com.loqma.customer.repository.CustomerRewardAccountRepository;
+import com.loqma.customer.repository.CustomerRewardTransactionRepository;
 import com.loqma.notification.service.NotificationService;
 import com.loqma.order.entity.Order;
 import com.loqma.order.repository.OrderRepository;
@@ -16,10 +21,16 @@ public class OrderStatusService {
 
     private final OrderRepository orderRepository;
     private final NotificationService notificationService;
+    private final CustomerRewardAccountRepository rewardAccountRepository;
+    private final CustomerRewardTransactionRepository rewardTransactionRepository;
 
-    public OrderStatusService(OrderRepository orderRepository, NotificationService notificationService) {
+    public OrderStatusService(OrderRepository orderRepository, NotificationService notificationService,
+                              CustomerRewardAccountRepository rewardAccountRepository,
+                              CustomerRewardTransactionRepository rewardTransactionRepository) {
         this.orderRepository = orderRepository;
         this.notificationService = notificationService;
+        this.rewardAccountRepository = rewardAccountRepository;
+        this.rewardTransactionRepository = rewardTransactionRepository;
     }
 
     @Transactional
@@ -45,7 +56,42 @@ public class OrderStatusService {
         }
 
         Order saved = orderRepository.save(order);
+        if (newStatus == OrderStatus.DELIVERED) {
+            awardPoints(saved);
+        }
         notificationService.notifyStatusChange(saved, newStatus);
         return saved;
+    }
+
+    private void awardPoints(Order order) {
+        int points = (int) Math.floor(Math.max(0.0, order.getTotalAmount()) / 10.0);
+        order.setPointsEarned(points);
+        if (points == 0) {
+            return;
+        }
+
+        var customer = order.getCustomer();
+        String customerId = customer.getId();
+        RewardAccount account = rewardAccountRepository.findByCustomerIdForUpdate(customerId)
+                .orElseGet(() -> RewardAccount.builder()
+                        .customer(customer)
+                        .balance(customer.getPointsBalance() == null ? 0 : customer.getPointsBalance())
+                        .egpValue((customer.getPointsBalance() == null ? 0 : customer.getPointsBalance()) * 0.10)
+                        .build());
+        int newBalance = (account.getBalance() == null ? 0 : account.getBalance()) + points;
+        account.setBalance(newBalance);
+        account.setEgpValue(newBalance * 0.10);
+        customer.setPointsBalance(newBalance);
+        rewardAccountRepository.save(account);
+
+        rewardTransactionRepository.save(RewardTransaction.builder()
+                .account(account)
+                .order(order)
+                .orderNumber(order.getOrderNumber())
+                .restaurantName(order.getRestaurant().getName())
+                .date(LocalDateTime.now())
+                .pointsChange(points)
+                .type(TransactionType.EARNED)
+                .build());
     }
 }

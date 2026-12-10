@@ -11,6 +11,8 @@ import java.util.List;
 
 public interface CustomerReviewRepository extends JpaRepository<Review, String> {
 
+    boolean existsByOrder_Id(String orderId);
+
     @Query("select r from Review r where r.restaurant.id = :restaurantId")
     Page<Review> findByRestaurant(@Param("restaurantId") String restaurantId, Pageable pageable);
 

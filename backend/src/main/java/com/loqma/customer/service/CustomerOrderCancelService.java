@@ -79,6 +79,7 @@ public class CustomerOrderCancelService {
                 int newBalance = (account.getBalance() == null ? 0 : account.getBalance()) + redeemed;
                 account.setBalance(newBalance);
                 account.setEgpValue(Math.round(newBalance * CustomerRewardsService.EGP_PER_POINT * 100.0) / 100.0);
+                account.getCustomer().setPointsBalance(newBalance);
                 rewardAccountRepository.save(account);
 
                 rewardTransactionRepository.save(RewardTransaction.builder()
