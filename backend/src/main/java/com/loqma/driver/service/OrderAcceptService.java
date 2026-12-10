@@ -19,10 +19,16 @@ public class OrderAcceptService {
 
     private final CurrentDriverProvider currentDriverProvider;
     private final DriverOrderRepository orderRepository;
+    private final DeliveryPolicy deliveryPolicy;
 
     @Transactional
     public AcceptedOrderResponse accept(String orderId) {
         Driver driver = currentDriverProvider.getDriver();
+
+        if (!deliveryPolicy.canReceiveNewOffers(driver)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Your account is not active, so you cannot accept new orders");
+        }
 
         if (!driver.getIsOnline()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Go online to accept orders");
