@@ -136,6 +136,7 @@ public class CheckoutService {
             int newBalance = Math.max(0, rewardAccount.getBalance() - q.pointsRedeemed());
             rewardAccount.setBalance(newBalance);
             rewardAccount.setEgpValue(round2(newBalance * CustomerRewardsService.EGP_PER_POINT));
+            rewardAccount.getCustomer().setPointsBalance(newBalance);
             rewardAccountRepository.save(rewardAccount);
 
             rewardTransactionRepository.save(RewardTransaction.builder()
