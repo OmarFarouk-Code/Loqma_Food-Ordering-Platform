@@ -7,6 +7,7 @@
     "PICKED_UP",
   ]);
   const TRACKING_REFRESH_MS = 10000;
+  const CANCELLABLE_STATUSES = new Set(["PLACED", "ACCEPTED"]); // same rule as the backend
   const TRACKING_STEPS = [
     { status: "PLACED", title: "Order placed", timestamp: "orderDate" },
     { status: "ACCEPTED", title: "Restaurant accepted", timestamp: "acceptedAt" },
@@ -21,6 +22,7 @@
   let trackingOrderId = null;
   let trackingTimer = null;
   let trackingRefreshInProgress = false;
+  let confirmingCancel = false;
 
   function formatCurrency(amount) {
     return `${Number(amount || 0).toFixed(2)} EGP`;
@@ -141,6 +143,7 @@
     const order = allOrders.find((o) => o.id === orderId);
     if (!order) return;
 
+    confirmingCancel = false;
     renderOrderDetails(order);
     const modal = bootstrap.Modal.getOrCreateInstance(
       document.getElementById("orderDetailsModal")
@@ -260,8 +263,10 @@
           <span>Total</span><span>${formatCurrency(order.totalAmount)}</span>
         </div>
       </div>
+      ${renderCancelSection(order)}
       ${renderReviewSection(order)}
     `;
+    setupCancelSection(order);
 
     const reviewForm = document.getElementById("order-review-form");
     reviewForm?.addEventListener("submit", (event) => {
@@ -307,6 +312,9 @@
         orderIndex >= 0 && allOrders[orderIndex].status !== updatedOrder.status;
       if (orderIndex >= 0) allOrders[orderIndex] = updatedOrder;
       if (statusChanged) renderOrders();
+      // Don't redraw (and wipe the typed reason) while the customer is confirming a cancellation
+      if (confirmingCancel && CANCELLABLE_STATUSES.has(updatedOrder.status)) return;
+      confirmingCancel = false;
       renderOrderDetails(updatedOrder);
       const updatedEl = document.getElementById("order-tracking-updated");
       if (updatedEl) {
@@ -322,6 +330,80 @@
       if (updatedEl) updatedEl.textContent = "Could not refresh tracking. Retrying automatically.";
     } finally {
       trackingRefreshInProgress = false;
+    }
+  }
+
+  function renderCancelSection(order) {
+    if (!CANCELLABLE_STATUSES.has(order.status)) return "";
+    return `
+      <div class="mt-4 pt-3 border-top">
+        <button type="button" class="btn btn-outline-danger w-100" id="order-cancel-start">Cancel order</button>
+        <div class="d-none" id="order-cancel-confirm">
+          <label class="form-label fw-semibold" for="order-cancel-reason">Cancel this order? Tell us why (optional)</label>
+          <textarea class="form-control mb-2" id="order-cancel-reason" rows="2" maxlength="255"></textarea>
+          <div class="small text-danger mb-2" id="order-cancel-error" role="alert"></div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light flex-fill" id="order-cancel-keep">Keep order</button>
+            <button type="button" class="btn btn-danger flex-fill" id="order-cancel-submit">Yes, cancel it</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function setupCancelSection(order) {
+    const start = document.getElementById("order-cancel-start");
+    if (!start) return;
+    const confirmBox = document.getElementById("order-cancel-confirm");
+    const toggle = (open) => {
+      confirmingCancel = open;
+      start.classList.toggle("d-none", open);
+      confirmBox.classList.toggle("d-none", !open);
+    };
+    start.addEventListener("click", () => toggle(true));
+    document.getElementById("order-cancel-keep").addEventListener("click", () => toggle(false));
+    document.getElementById("order-cancel-submit").addEventListener("click", () => cancelOrder(order));
+  }
+
+  async function cancelOrder(order) {
+    const submitButton = document.getElementById("order-cancel-submit");
+    const errorEl = document.getElementById("order-cancel-error");
+    const reason = document.getElementById("order-cancel-reason").value.trim();
+    const base =
+      typeof API_BASE_URL !== "undefined"
+        ? API_BASE_URL
+        : "http://localhost:8080";
+    submitButton.disabled = true;
+    errorEl.textContent = "";
+
+    try {
+      const response = await fetch(
+        `${base}/api/customer/orders/${encodeURIComponent(order.id)}/cancel`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${Auth.getToken()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ reason: reason || null }),
+        },
+      );
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || result.message || `Could not cancel (HTTP ${response.status})`);
+      }
+
+      stopTracking();
+      confirmingCancel = false;
+      order.status = "CANCELLED";
+      order.cancelledAt = result.cancelledAt;
+      const index = allOrders.findIndex((o) => o.id === order.id);
+      if (index >= 0) allOrders[index] = order;
+      renderOrders();
+      renderOrderDetails(order);
+    } catch (error) {
+      errorEl.textContent = error.message || "Could not cancel your order. Please try again.";
+      submitButton.disabled = false;
     }
   }
 

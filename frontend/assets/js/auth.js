@@ -20,11 +20,19 @@ const Auth = (() => {
   function getName()    { return localStorage.getItem(NAME_KEY)  || "Account"; }
   function isLoggedIn() { return !!getToken(); }
 
+  function clearSession() {
+    [TOKEN_KEY, ROLE_KEY, NAME_KEY, "loqma_id", "token"].forEach((key) => localStorage.removeItem(key));
+  }
+
   function logout() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(ROLE_KEY);
-    localStorage.removeItem(NAME_KEY);
+    clearSession();
     window.location.href = LOGIN_URL;
+  }
+
+  /** Use when the server says we are not logged in, although the page still thinks we are. */
+  function expireSession() {
+    clearSession();
+    window.location.href = `${LOGIN_URL}?reason=login-required`;
   }
 
   /**
@@ -95,57 +103,6 @@ const Auth = (() => {
     }
   }
 
-  /** Same but for the promotions-page navbar which uses Bootstrap nav + different classes */
-  function renderPromoHeaderUserArea({
-    loginUrl    = LOGIN_URL,
-    registerUrl = "../../pages/auth/register.html",
-    containerId = "header-user-area",
-  } = {}) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-
-    if (isLoggedIn()) {
-      const name = getName();
-      container.innerHTML = `
-        <a href="#" class="user-chip d-flex align-items-center gap-2 rounded-pill"
-           id="user-chip-btn" style="text-decoration:none;color:inherit;">
-          <span class="user-chip__avatar"><span class="material-symbols-outlined">person</span></span>
-          <span class="d-none d-md-inline fw-medium text-nowrap">${escapeHtml(name)}</span>
-          <span class="material-symbols-outlined" style="font-size:18px">expand_more</span>
-        </a>
-        <div id="user-dropdown" style="
-          display:none;position:absolute;top:calc(100% + 8px);right:0;
-          background:#fff;border:1px solid #e5e7eb;border-radius:10px;
-          min-width:160px;box-shadow:0 4px 16px rgba(0,0,0,.1);z-index:1000;
-          padding:8px 0;">
-          <button onclick="Auth.logout()" style="
-            width:100%;background:none;border:none;text-align:left;
-            padding:10px 16px;font-size:14px;color:#dc2626;cursor:pointer;
-            display:flex;align-items:center;gap:8px;">
-            <span class="material-symbols-outlined" style="font-size:18px">logout</span>
-            Log out
-          </button>
-        </div>`;
-
-      const chip     = container.querySelector("#user-chip-btn");
-      const dropdown = container.querySelector("#user-dropdown");
-      chip.addEventListener("click", (e) => {
-        e.preventDefault();
-        dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
-        e.stopPropagation();
-      });
-      document.addEventListener("click", () => { dropdown.style.display = "none"; }, { capture: true });
-
-    } else {
-      container.innerHTML = `
-        <a href="${loginUrl}" class="user-chip d-flex align-items-center gap-2 rounded-pill"
-           style="text-decoration:none;color:inherit;">
-          <span class="user-chip__avatar"><span class="material-symbols-outlined">person</span></span>
-          <span class="d-none d-md-inline fw-medium text-nowrap">Log in</span>
-        </a>`;
-    }
-  }
-
   /** Simple XSS guard for text inserted into innerHTML */
   function escapeHtml(str) {
     return String(str ?? "")
@@ -154,5 +111,5 @@ const Auth = (() => {
       .replace(/'/g, "&#39;");
   }
 
-  return { getToken, getRole, getName, isLoggedIn, logout, renderHeaderUserArea, renderPromoHeaderUserArea, escapeHtml };
+  return { getToken, getRole, getName, isLoggedIn, logout, expireSession, renderHeaderUserArea, escapeHtml };
 })();

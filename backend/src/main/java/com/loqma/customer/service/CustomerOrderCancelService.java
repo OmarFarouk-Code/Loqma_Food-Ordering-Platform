@@ -12,7 +12,6 @@ import com.loqma.order.entity.Order;
 import com.loqma.order.entity.Payment;
 import com.loqma.order.repository.OrderRepository;
 import com.loqma.order.service.OrderStatusService;
-import com.loqma.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,6 @@ public class CustomerOrderCancelService {
 
     private final OrderRepository orderRepository;
     private final OrderStatusService orderStatusService;
-    private final NotificationService notificationService;
     private final CurrentCustomerProvider currentCustomer;
     private final CustomerRewardAccountRepository rewardAccountRepository;
     private final CustomerRewardTransactionRepository rewardTransactionRepository;
@@ -50,17 +48,17 @@ public class CustomerOrderCancelService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, whyCantCancel(current));
         }
 
+        // Set before the status change so the notification it sends includes the reason
+        if (reason != null && !reason.isBlank()) {
+            order.setDeclineOrCancellationReason(reason.trim());
+        }
+
         Order updated;
         try {
             updated = orderStatusService.moveToStatus(orderId, OrderStatus.CANCELLED);
         } catch (RuntimeException e) {
             // OrderStatusService rejected it (race with the restaurant accepting etc.)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This order can't be cancelled now");
-        }
-
-        updated.setCancelledAt(LocalDateTime.now());
-        if (reason != null && !reason.isBlank()) {
-            updated.setDeclineOrCancellationReason(reason.trim());
         }
 
         boolean refunded = false;
@@ -93,8 +91,6 @@ public class CustomerOrderCancelService {
                         .build());
             }
         }
-
-        notificationService.notifyStatusChange(saved, OrderStatus.CANCELLED);
 
         return CancelOrderResponse.builder()
                 .orderId(saved.getId())
