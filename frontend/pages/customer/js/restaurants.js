@@ -102,6 +102,8 @@ async function toggleFavorite(restaurantId) {
     `${BASE}/api/customer/restaurants/${encodeURIComponent(restaurantId)}/favorite`,
     { method: "POST", headers },
   );
+  // Guest or expired login: send them to log in instead of silently un-filling the heart
+  if (res.status === 401 || res.status === 403) Auth.expireSession();
   if (!res.ok)
     throw new Error(
       `Failed to toggle favourite: ${res.status} ${res.statusText}`,
@@ -110,6 +112,26 @@ async function toggleFavorite(restaurantId) {
 }
 
 // ─── Rendering ────────────────────────────────────────────────────────────────
+
+/**
+ * All of the customer's favourites, not only the ones on the loaded page.
+ * @returns {Promise<Object[]>}  RestaurantSummaryDto[]
+ */
+async function fetchFavorites() {
+  const BASE =
+    typeof API_BASE_URL !== "undefined"
+      ? API_BASE_URL
+      : "http://localhost:8080";
+  const token = Auth.getToken();
+  if (!token) return [];
+  const res = await fetch(`${BASE}/api/customer/favorites`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401 || res.status === 403) Auth.expireSession();
+  if (!res.ok)
+    throw new Error(`Failed to load favourites: ${res.status} ${res.statusText}`);
+  return res.json();
+}
 
 /**
  * Build the HTML for a single restaurant card.
@@ -123,7 +145,9 @@ function buildRestaurantCard(r) {
          <span class="material-symbols-outlined restaurant-card__star">star</span>
          <span class="restaurant-card__rating-value">${Number(r.averageRating).toFixed(1)}</span>
        </div>`
-      : "";
+      : `<div class="restaurant-card__rating">
+         <span class="restaurant-card__rating-value">New</span>
+       </div>`;
 
   const outOfRange = r.isInDeliveryRange === false;
   let badgeHtml = "";

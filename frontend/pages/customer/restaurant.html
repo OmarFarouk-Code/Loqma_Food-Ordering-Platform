@@ -34,54 +34,23 @@
   <body>
     <div id="site-header"></div>
 
-    <!-- Mobile header + sub bar -->
-    <header class="mobile-header">
-      <a href="home.html" class="brand-logo">Loqma</a>
-      <div class="header-actions">
-        <a href="cart.html" class="icon-button" aria-label="Cart"
-          ><span class="material-symbols-outlined icon-24">shopping_bag</span
-          ><span class="icon-button__badge" id="mobile-cart-badge">2</span></a
-        >
-        <a href="/notifications" class="icon-button" aria-label="Notifications"
-          ><span class="material-symbols-outlined icon-24">notifications</span
-          ><span class="icon-button__badge" id="mobile-notification-badge"
-            >3</span
-          ></a
-        >
-        <span class="user-menu__avatar" id="mobile-user-avatar"
-          ><span class="material-symbols-outlined icon-20">person</span></span
-        >
-      </div>
-    </header>
-    <div class="mobile-subbar">
-      <a
-        href="javascript:history.back()"
-        class="round-button"
-        id="mobile-back-link"
-        aria-label="Back"
-        ><span class="material-symbols-outlined icon-20">arrow_back</span></a
-      >
-      <span class="mobile-subbar__title" id="mobile-restaurant-name"
-        >Zahra Grill</span
-      >
-      <div class="mobile-subbar__actions">
-        <button
-          type="button"
-          class="round-button"
-          id="favorite-btn"
-          aria-label="Favorite"
-        >
-          <span class="material-symbols-outlined icon-20">favorite</span>
-        </button>
-        <a href="cart.html" class="round-button" aria-label="Cart"
-          ><span class="material-symbols-outlined icon-20">shopping_bag</span
-          ><span class="icon-button__badge" id="subbar-cart-badge">2</span></a
-        >
-      </div>
-    </div>
-
     <main class="page-content restaurant-page">
       <div class="page-container">
+        <div class="restaurant-toolbar">
+          <a href="javascript:history.back()" class="round-button" aria-label="Back"
+            ><span class="material-symbols-outlined icon-20">arrow_back</span></a
+          >
+          <button
+            type="button"
+            class="round-button"
+            id="favorite-btn"
+            aria-label="Add to favourites"
+            aria-pressed="false"
+          >
+            <span class="material-symbols-outlined icon-20">favorite</span>
+          </button>
+        </div>
+
         <div
           id="out-of-range-banner"
           class="alert alert-warning d-none align-items-center gap-2 my-3"
@@ -114,7 +83,7 @@
               </div>
               <div class="restaurant-info__line">
                 <span class="restaurant-info__rating"
-                  ><span class="material-symbols-outlined icon-18"></span
+                  ><span class="material-symbols-outlined icon-18">star</span
                   ><span id="restaurant-rating"></span
                 ></span>
                 <span class="restaurant-info__reviews"
@@ -272,7 +241,7 @@
           </div>
 
           <div class="review-list" id="review-list"></div>
-          <button type="button" class="button-secondary" id="show-more-reviews">
+          <button type="button" class="button-secondary d-none" id="show-more-reviews">
             Show more reviews
           </button>
         </section>
@@ -297,6 +266,8 @@
         <span>© <span id="footer-year">2026</span> Loqma</span>
       </div>
     </footer>
+
+    <div id="cart-error" class="cart-error d-none" role="alert"></div>
 
     <div id="site-bottom-nav"></div>
 
@@ -466,11 +437,6 @@
 
     <script>
       document.addEventListener("DOMContentLoaded", () => {
-        Auth.renderHeaderUserArea({
-          loginUrl: "../../pages/auth/login.html",
-          registerUrl: "../../pages/auth/register.html",
-        });
-
         // Require authentication for all cart controls on this page.
         document.getElementById("menu-sections").addEventListener(
           "click",

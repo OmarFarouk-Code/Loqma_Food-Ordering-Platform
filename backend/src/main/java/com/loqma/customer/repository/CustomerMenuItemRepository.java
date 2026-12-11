@@ -18,6 +18,7 @@ public interface CustomerMenuItemRepository extends JpaRepository<MenuItem, Stri
 
     @Query("select m from MenuItem m " +
            "where m.discountPercent > 0 and m.isAvailable = true " +
+           "and m.restaurant.owner.status = com.loqma.common.enums.AccountStatus.ACTIVE " +
            "order by m.discountPercent desc, m.id asc")
     Page<MenuItem> findDeals(Pageable pageable);
 }

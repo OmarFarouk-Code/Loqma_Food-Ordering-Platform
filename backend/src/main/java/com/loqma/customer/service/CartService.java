@@ -42,7 +42,10 @@ public class CartService {
     private final CartRepository cartRepository;
     private final MenuItemRepository menuItemRepository;
 
-    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository) {
+    private final RestaurantAvailability availability;
+
+    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository, RestaurantAvailability availability) {
+        this.availability = availability;
         this.cartItemRepository = cartItemRepository;
         this.cartRepository = cartRepository;
         this.couponRepository = couponRepository;
@@ -80,8 +83,18 @@ public class CartService {
         MenuItem persistedMenuItem = menuItemRepository.findById(menuItemId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
 
-        if (cart.getRestaurant() == null) {
-            cart.setRestaurant(persistedMenuItem.getRestaurant());
+        Restaurant itemRestaurant = persistedMenuItem.getRestaurant();
+        if (!availability.isApproved(itemRestaurant)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found");
+        }
+        if (!availability.isOpenNow(itemRestaurant)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, itemRestaurant.getName() + " is closed right now");
+        }
+
+        // An empty cart belongs to no restaurant, even if an old one is still recorded on it
+        if (cart.getRestaurant() == null || cartItemRepository.findByCartId(cartId).isEmpty()) {
+            resetEmptyCart(cart);
+            cart.setRestaurant(itemRestaurant);
         } else if (!cart.getRestaurant().getId().equals(persistedMenuItem.getRestaurant().getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cart items must come from the same restaurant");
         }
@@ -152,9 +165,13 @@ public class CartService {
         CartItem cartItem = cartItemRepository.findById(cartItemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
         Cart cart = cartItem.getCart();
         cartItemRepository.delete(cartItem);
-        calculateTotals(cart);
 
-        cart.setItemCountDelta(cartItem.getQuantity() * -1);
+        if (cartItemRepository.findByCartId(cart.getId()).isEmpty()) {
+            resetEmptyCart(cart);
+        } else {
+            cart.setItemCountDelta(cartItem.getQuantity() * -1);
+        }
+        calculateTotals(cart);
     }
 
     @Transactional
@@ -163,10 +180,15 @@ public class CartService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
         List<CartItem> items = cartItemRepository.findByCartId(cartId);
         cartItemRepository.deleteAll(items);
+        resetEmptyCart(cart);
+        calculateTotals(cart);
+    }
+
+    private void resetEmptyCart(Cart cart) {
         cart.setRestaurant(null);
         cart.setAppliedCoupon(null);
+        cart.setDiscount(0.0);
         cart.setItemCount(0);
-        calculateTotals(cart);
     }
 
     public Double applyCoupon(String code) {

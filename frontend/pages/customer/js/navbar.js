@@ -128,8 +128,39 @@ async function fillUserName() {
     }
   }
 
+  // Checkout and profile manage addresses themselves and don't load address-picker.js,
+  // so the navbar fills in its own address button there.
+  async function setupAddressButton() {
+    if (window.LoqmaAddressPicker) return;
+    const button = document.getElementById("nav-address-btn");
+    const token = localStorage.getItem("loqma_token");
+    if (!button || !token) return;
+
+    button.classList.remove("d-none");
+    button.addEventListener("click", () => {
+      const onPage = document.getElementById("manage-addresses-btn");
+      if (onPage) onPage.click();
+      else window.location.href = "profile.html#addresses";
+    });
+
+    try {
+      const res = await fetch(`${BASE}/api/customer/addresses`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const addresses = await res.json();
+      const current = addresses.find((a) => a.isDefault) || addresses[0];
+      document.getElementById("nav-address-label").textContent = current
+        ? current.area || current.label || "Addresses"
+        : "Add address";
+    } catch {
+      // the button still works without the label
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     renderHeader();
+    setupAddressButton();
     renderBottomNav();
     fillUserName();
     if (typeof Auth !== "undefined" && Auth.renderHeaderUserArea) {

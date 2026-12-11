@@ -8,6 +8,7 @@ import com.loqma.owner.entity.Restaurant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -21,9 +22,12 @@ public class CustomerRestaurantDetailsService {
     private final CustomerFavoriteRepository favoriteRepository;
     private final CurrentCustomerProvider currentCustomer;
     private final DeliveryTimeCalculator deliveryTimeCalculator;
+    private final RestaurantAvailability availability;
 
+    @Transactional(readOnly = true)
     public RestaurantDetailsDto getRestaurant(String restaurantId, Double lat, Double lng) {
         Restaurant r = restaurantRepository.findById(restaurantId)
+                .filter(availability::isApproved)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found"));
 
         boolean hasDeals = !menuItemRepository
@@ -45,8 +49,8 @@ public class CustomerRestaurantDetailsService {
                 .minimumOrderAmount(r.getMinimumOrderAmount())
                 .prepTime(r.getPrepTime())
                 .maxDeliveryDistance(r.getMaxDeliveryDistance())
-                .averageRating(r.getAverageRating())
-                .isOpen(r.getIsOpen())
+                .averageRating(CustomerReviewService.displayRating(r.getAverageRating()))
+                .isOpen(availability.isOpenNow(r))
                 .gpsLocation(r.getGpsLocation())
                 .deliveryTimeMinutes(deliveryTimeCalculator.estimateMinutes(
                         r.getGpsLocation(), r.getPrepTime(), lat, lng))

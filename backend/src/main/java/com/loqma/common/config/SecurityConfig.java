@@ -43,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/customer/cards").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.GET, "/api/customer/favorites").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.POST, "/api/customer/restaurants/*/favorite").hasRole("CUSTOMER")
                         .anyRequest().permitAll())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
