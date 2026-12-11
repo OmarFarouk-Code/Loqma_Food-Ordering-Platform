@@ -45,15 +45,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const { restaurantId, isFavorite } = e.detail || {};
     const target = loadedItems.find((r) => r.id === restaurantId);
     if (target) target.isFavorite = isFavorite;
-    setFavouritesCount(loadedItems.filter((r) => r.isFavorite).length);
     if (filterState.tab === "favourites") {
-      const grid = document.getElementById("restaurant-list-grid");
-      renderRestaurants(grid, loadedItems.filter((r) => r.isFavorite), { append: false });
+      loadRestaurantList({ append: false });
+    } else {
+      refreshFavouritesCount();
     }
   });
 
   // Initial load
   loadRestaurantList({ append: false });
+  refreshFavouritesCount();
 });
 
 /* --------------------------------------------------------------------------
@@ -275,6 +276,11 @@ async function loadRestaurantList({ append = false } = {}) {
     if (loadMoreWrapper) loadMoreWrapper.classList.add("d-none");
   }
 
+  if (filterState.tab === "favourites") {
+    await loadFavouritesTab(grid, requestToken);
+    return;
+  }
+
   const needsLocation =
     filterState.maxTime != null ||
     filterState.sort === "time_asc" ||
@@ -303,11 +309,7 @@ async function loadRestaurantList({ append = false } = {}) {
 
     loadedItems = append ? [...loadedItems, ...paged.items] : paged.items;
 
-    let displayItems = [...loadedItems];
-
-    if (filterState.tab === "favourites") {
-      displayItems = displayItems.filter((r) => r.isFavorite);
-    }
+    const displayItems = [...loadedItems];
 
     if (filterState.sort === "time_asc" || filterState.sort === "distance_asc") {
       displayItems.sort((a, b) => {
@@ -321,7 +323,6 @@ async function loadRestaurantList({ append = false } = {}) {
 
     const openCount = displayItems.filter((r) => r.isOpen !== false).length;
     setResultsSummary(openCount);
-    setFavouritesCount(loadedItems.filter((r) => r.isFavorite).length);
 
     if (loadMoreWrapper) {
       loadMoreWrapper.classList.toggle("d-none", !paged.hasNext);
@@ -332,6 +333,43 @@ async function loadRestaurantList({ append = false } = {}) {
     if (!append) {
       renderError(grid, "Could not load restaurants. Please try again later.");
     }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Favourites tab: loaded in full from the server, filtered here
+   -------------------------------------------------------------------------- */
+async function loadFavouritesTab(grid, requestToken) {
+  document.getElementById("load-more-wrapper")?.classList.add("d-none");
+
+  try {
+    const favourites = await fetchFavorites();
+    if (requestToken !== activeRequestToken) return;
+
+    setFavouritesCount(favourites.length);
+    const cuisine = filterState.cuisine.toLowerCase();
+    const shown = filterRestaurants(favourites, filterState.search).filter(
+      (r) =>
+        (!cuisine || (r.cuisine || "").toLowerCase() === cuisine) &&
+        (filterState.minRating == null || Number(r.averageRating) >= filterState.minRating) &&
+        (!filterState.deals || r.hasDeals),
+    );
+
+    loadedItems = shown;
+    renderRestaurants(grid, shown, { append: false });
+    setResultsSummary(shown.filter((r) => r.isOpen !== false).length);
+  } catch (err) {
+    if (requestToken !== activeRequestToken) return;
+    console.error("[Loqma] Could not load favourites:", err);
+    renderError(grid, "Could not load your favourites. Please try again later.");
+  }
+}
+
+async function refreshFavouritesCount() {
+  try {
+    setFavouritesCount((await fetchFavorites()).length);
+  } catch (err) {
+    console.error("[Loqma] Could not count favourites:", err);
   }
 }
 

@@ -32,6 +32,7 @@ public class CustomerRestaurantService {
     private final CustomerFavoriteRepository favoriteRepository;
     private final CurrentCustomerProvider currentCustomer;
     private final DeliveryTimeCalculator deliveryTimeCalculator;
+    private final RestaurantAvailability availability;
 
     @Transactional(readOnly = true)
     public PagedResponse<RestaurantSummaryDto> listRestaurants(String cuisine, Double minRating,
@@ -142,7 +143,7 @@ public class CustomerRestaurantService {
                 .logo(r.getLogo())
                 .coverImage(r.getCoverImage())
                 .address(r.getAddress())
-                .averageRating(r.getAverageRating())
+                .averageRating(CustomerReviewService.displayRating(r.getAverageRating()))
                 .deliveryFee(r.getDeliveryFee())
                 .minimumOrderAmount(r.getMinimumOrderAmount())
                 .prepTime(r.getPrepTime())
@@ -150,7 +151,7 @@ public class CustomerRestaurantService {
                         r.getGpsLocation(), r.getPrepTime(), lat, lng))
                         .isInDeliveryRange(computeInRange(r, lat, lng))
 
-                .isOpen(r.getIsOpen())
+                .isOpen(availability.isOpenNow(r))
                 .isFavorite(isFavorite)
                 .hasDeals(hasDeals)
                 .build();
@@ -173,7 +174,9 @@ public class CustomerRestaurantService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Customer not found: " + customerId));
 
-        List<Restaurant> restaurants = customer.getFavoriteRestaurants();
+        List<Restaurant> restaurants = customer.getFavoriteRestaurants().stream()
+                .filter(availability::isApproved)
+                .toList();
         List<String> ids = restaurants.stream().map(Restaurant::getId).toList();
         Set<String> idsWithDeals = ids.isEmpty()
                 ? Set.of()

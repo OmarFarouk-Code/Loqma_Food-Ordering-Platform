@@ -142,33 +142,6 @@ input {
 
 /* 4. SITE HEADER moved to navbar.css */
 
-/* Header parity with home.css / restaurant.css.
-   Those pages load Bootstrap, cart does not. These rules reproduce the
-   Bootstrap behaviour the header relies on, scoped to the header only so
-   the rest of the cart page is unaffected. */
-.site-header,
-.site-header *,
-.site-header *::before,
-.site-header *::after {
-  box-sizing: border-box;
-}
-
-.header-search__input {
-  -webkit-appearance: textfield;
-  appearance: textfield;
-}
-
-.header-search__input::-webkit-search-decoration {
-  -webkit-appearance: none;
-}
-
-/* Bootstrap's d-lg-inline-block: user name hidden below 992px */
-@media (max-width: 991.98px) {
-  .user-menu__name {
-    display: none;
-  }
-}
-
 /* 9. SITE FOOTER */
 .site-footer {
   width: 100%;
@@ -611,18 +584,12 @@ input {
     --page-padding-x: 1rem;
   }
 
-  .site-header,
   .site-footer,
-  .cart-page__header,
   .desktop-only {
     display: none;
   }
   .mobile-only {
     display: inline;
-  }
-
-  .page-content {
-    padding-top: 0;
   }
 
   .mobile-bar {
@@ -1262,4 +1229,18 @@ input {
   background: var(--color-deal-bg);
   color: var(--color-brand-red-dark);
   font-size: 14px;
+}
+
+/* Keep the checkout button above the bottom nav (bug: it was hidden behind it) */
+@media (max-width: 767.98px) {
+  .checkout-bar {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--space-md);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .cart-page {
+    padding-top: var(--space-sm);
+  }
 }

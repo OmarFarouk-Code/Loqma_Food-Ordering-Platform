@@ -47,7 +47,7 @@ class CustomerReviewServiceTest {
         Customer customer = new Customer();
         customer.setId("customer-1");
         customer.setName("Test Customer");
-        Restaurant restaurant = Restaurant.builder().name("Restaurant").build();
+        Restaurant restaurant = Restaurant.builder().id("restaurant-1").name("Restaurant").build();
         Order order = Order.builder()
                 .id("order-1")
                 .status(OrderStatus.DELIVERED)
@@ -67,7 +67,11 @@ class CustomerReviewServiceTest {
         when(reviewRepository.existsByOrder_Id("order-1")).thenReturn(false);
         when(reviewRepository.save(any(Review.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
+        when(reviewRepository.findAverageRating("restaurant-1")).thenReturn(4.25);
+
         service.submitOrderReview("order-1", request);
+
+        assertEquals(4.3, restaurant.getAverageRating());
 
         ArgumentCaptor<Review> review = ArgumentCaptor.forClass(Review.class);
         verify(reviewRepository).save(review.capture());
