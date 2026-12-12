@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** "Preparing" is automatic: an accepted order moves to PREPARING after a short delay. */
 @Component
@@ -26,10 +27,13 @@ public class PreparingScheduler {
     @Transactional
     public void moveAcceptedToPreparing() {
         LocalDateTime cutoff = LocalDateTime.now().minusSeconds(delaySeconds);
-        for (Order o : orderRepository.findByStatusAndAcceptedAtBefore(OrderStatus.ACCEPTED, cutoff)) {
-            o.setStatus(OrderStatus.PREPARING);
-            orderRepository.save(o);
-            notifier.statusChanged(o);
+        List<String> ids = orderRepository.findByStatusAndAcceptedAtBefore(OrderStatus.ACCEPTED, cutoff)
+                .stream().map(Order::getId).toList();
+        for (String id : ids) {
+            // Conditional update: skips orders the owner marked ready (or that were cancelled) meanwhile
+            if (orderRepository.startPreparing(id, LocalDateTime.now()) == 1) {
+                orderRepository.findById(id).ifPresent(notifier::statusChanged);
+            }
         }
     }
 }

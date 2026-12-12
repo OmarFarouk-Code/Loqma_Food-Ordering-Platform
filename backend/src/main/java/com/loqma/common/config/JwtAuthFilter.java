@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 
 @Component
@@ -38,8 +40,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             try {
                 Claims claims = jwtService.parseToken(header.substring(7));
-                User user = userRepository.findById(claims.getSubject()).orElse(null);
-                if (user != null && isAllowed(user)) {
+                // Review tokens must never log anyone in, even after the account is approved
+                User user = JwtService.isLoginToken(claims)
+                        ? userRepository.findById(claims.getSubject()).orElse(null)
+                        : null;
+                if (user != null && isAllowed(user) && !issuedBeforePasswordChange(claims, user)) {
                     var auth = new UsernamePasswordAuthenticationToken(
                             user.getId(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
@@ -52,6 +57,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+
+    /**
+     * A password change logs out every older session. JWT iat only has second precision, so the
+     * comparison is in whole seconds: a token issued in the same second as the change still works.
+     */
+    static boolean issuedBeforePasswordChange(Claims claims, User user) {
+        Instant changedAt = user.getPasswordChangedAt();
+        if (changedAt == null) return false;
+        Date issuedAt = claims.getIssuedAt();
+        if (issuedAt == null) return true;
+        return issuedAt.toInstant().getEpochSecond() < changedAt.getEpochSecond();
+    }
 
     private boolean isAllowed(User user) {
         if (user.getStatus() == AccountStatus.ACTIVE) return true;

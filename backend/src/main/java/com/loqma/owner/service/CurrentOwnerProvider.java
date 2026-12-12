@@ -2,6 +2,8 @@ package com.loqma.owner.service;
 
 import com.loqma.owner.entity.Restaurant;
 import com.loqma.owner.exception.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.loqma.owner.repository.OwnerRepository;
 import com.loqma.owner.repository.OwnerRestaurantRepository;
 import lombok.RequiredArgsConstructor;
@@ -9,15 +11,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-/**
- * Resolves the authenticated restaurant owner when logged in, falling back to
- * the seeded test owner when unauthenticated during local development.
- */
+/** Resolves the logged-in restaurant owner. Throws 401 when the caller is not one. */
 @Component
 @RequiredArgsConstructor
 public class CurrentOwnerProvider {
-
-    public static final String FAKE_OWNER_EMAIL = "owner@loqma.test";
 
     private final OwnerRepository ownerRepository;
     private final OwnerRestaurantRepository restaurantRepository;
@@ -30,10 +27,7 @@ public class CurrentOwnerProvider {
                 && ownerRepository.existsById(userId)) {
             return userId;
         }
-        return ownerRepository.findByEmail(FAKE_OWNER_EMAIL)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Test owner not found. Restart the backend so the seeder runs."))
-                .getId();
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in as a restaurant owner");
     }
 
     public Restaurant getRestaurant() {

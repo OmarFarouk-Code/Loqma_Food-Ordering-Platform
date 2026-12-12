@@ -88,4 +88,8 @@ public interface AdminDashboardRepository extends JpaRepository<Order, String> {
 
     @Query("SELECT COUNT(d) FROM Driver d WHERE d.isOnline = true")
     long countOnlineDrivers();
+
+    /** Users registered in [start, end). Rows with a null createdAt (created before the column existed) never match. */
+    @Query("SELECT COUNT(u) FROM User u WHERE u.createdAt >= :start AND u.createdAt < :end")
+    long countUsersCreatedBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

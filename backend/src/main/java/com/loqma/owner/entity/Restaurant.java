@@ -73,6 +73,14 @@ public class Restaurant {
     @Builder.Default
     private Boolean isOpen = true;
 
+    /**
+     * Set when the owner closes the store with the status toggle. While true the hours scheduler
+     * won't reopen it; cleared when the owner opens it again or saves a new schedule. Null = false.
+     */
+    @Column(name = "manually_closed")
+    @Builder.Default
+    private Boolean manuallyClosed = false;
+
     @Column(name = "gps_location", length = 100)
     private String gpsLocation;
 

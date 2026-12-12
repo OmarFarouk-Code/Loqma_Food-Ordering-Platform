@@ -69,6 +69,7 @@ public class MenuService {
                 .name(item.getName())
                 .description(item.getDescription())
                 .price(item.getBasePrice())
+                .discountPercent(item.getDiscountPercent())
                 .photo(item.getPhoto())
                 .available(item.getIsAvailable())
                 .sizes(item.getSizes().stream()

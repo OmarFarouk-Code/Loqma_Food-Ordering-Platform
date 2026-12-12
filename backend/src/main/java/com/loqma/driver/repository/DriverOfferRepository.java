@@ -4,6 +4,7 @@ import com.loqma.driver.entity.Driver;
 import com.loqma.driver.entity.DriverOffer;
 import com.loqma.driver.entity.OfferStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,6 +29,10 @@ public interface DriverOfferRepository extends JpaRepository<DriverOffer, String
     @Query("select max(o.offeredAt) from DriverOffer o where o.driver.id = :driverId")
     LocalDateTime findLastOfferedAt(@Param("driverId") String driverId);
 
-    @Query("select d from Driver d where d.isOnline = true and d.status = com.loqma.common.enums.AccountStatus.ACTIVE")
-    List<Driver> findOnlineActiveDrivers();
+    /** Bulk status change for one driver's offers; pending entity changes are flushed first. */
+    @Modifying(flushAutomatically = true)
+    @Query("update DriverOffer o set o.status = :newStatus where o.driver.id = :driverId and o.status = :currentStatus")
+    int updateStatusForDriver(@Param("driverId") String driverId,
+                              @Param("currentStatus") OfferStatus currentStatus,
+                              @Param("newStatus") OfferStatus newStatus);
 }

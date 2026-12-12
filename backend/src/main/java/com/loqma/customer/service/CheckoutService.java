@@ -12,7 +12,9 @@ import com.loqma.customer.entity.Cart;
 import com.loqma.customer.entity.CartItem;
 import com.loqma.customer.entity.RewardAccount;
 import com.loqma.customer.entity.RewardTransaction;
+import com.loqma.customer.entity.CouponRedemption;
 import com.loqma.customer.repository.CheckoutCartRepository;
+import com.loqma.customer.repository.CouponRedemptionRepository;
 import com.loqma.customer.repository.CustomerRewardAccountRepository;
 import com.loqma.customer.repository.CustomerRewardTransactionRepository;
 import com.loqma.notification.service.NotificationService;
@@ -53,6 +55,7 @@ public class CheckoutService {
     private final CustomerRewardAccountRepository rewardAccountRepository;
     private final CustomerRewardTransactionRepository rewardTransactionRepository;
     private final CheckoutCouponChecker couponChecker;
+    private final CouponRedemptionRepository redemptionRepository;
     private final CurrentCustomerProvider currentCustomer;
     private final DeliveryTimeCalculator calculator;
 
@@ -131,11 +134,19 @@ public class CheckoutService {
 
         if (q.coupon() != null) {
             q.coupon().incrementUsage();               // counted only when an order really goes through
+            // The unique key (coupon, customer) also stops two parallel checkouts using it twice
+            redemptionRepository.save(CouponRedemption.builder()
+                    .coupon(q.coupon())
+                    .customer(cart.getCustomer())
+                    .order(saved)
+                    .redeemedAt(LocalDateTime.now())
+                    .build());
         }
         if (q.pointsRedeemed() > 0 && rewardAccount != null) {
             int newBalance = Math.max(0, rewardAccount.getBalance() - q.pointsRedeemed());
             rewardAccount.setBalance(newBalance);
             rewardAccount.setEgpValue(round2(newBalance * CustomerRewardsService.EGP_PER_POINT));
+            rewardAccount.getCustomer().setPointsBalance(newBalance);
             rewardAccountRepository.save(rewardAccount);
 
             rewardTransactionRepository.save(RewardTransaction.builder()
@@ -181,7 +192,8 @@ public class CheckoutService {
             if (km == null) {
                 throw conflict("Restaurant or address location is missing, distance can't be checked");
             }
-            if (km > r.getMaxDeliveryDistance()) {
+            // No max distance set means the restaurant hasn't limited its range
+            if (r.getMaxDeliveryDistance() != null && km > r.getMaxDeliveryDistance()) {
                 throw conflict("This address is outside " + r.getName() + "'s delivery range");
             }
             eta = calculator.estimateMinutes(r.getGpsLocation(), r.getPrepTime(), address.getGpsLocation());
@@ -201,10 +213,15 @@ public class CheckoutService {
             }
 
             // Locked price: size price (or base price), minus the item discount, plus extras
-            double unit = ci.getSelectedSize() != null ? ci.getSelectedSize().getPrice() : mi.getBasePrice();
+            Double listed = ci.getSelectedSize() != null ? ci.getSelectedSize().getPrice() : mi.getBasePrice();
+            if (listed == null) {
+                throw conflict(mi.getName() + " has no price yet. Remove it from your cart.");
+            }
+            double unit = listed;
             double pct = mi.getDiscountPercent() == null ? 0 : Math.max(0, Math.min(100, mi.getDiscountPercent()));
             unit = unit * (1 - pct / 100);
-            double extrasPrice = ci.getSelectedExtras().stream().mapToDouble(ItemExtra::getPrice).sum();
+            double extrasPrice = ci.getSelectedExtras().stream()
+                    .mapToDouble(e -> e.getPrice() == null ? 0.0 : e.getPrice()).sum();
             double unitPrice = round2(unit + extrasPrice);
             double lineTotal = round2(unitPrice * qty);
 
@@ -227,6 +244,10 @@ public class CheckoutService {
                 ? (isBlank(requestedCoupon) ? null : requestedCoupon)
                 : (cart.getAppliedCoupon() == null ? null : cart.getAppliedCoupon().getCode());
         Coupon coupon = code == null ? null : couponChecker.check(code, subtotal);
+        if (coupon != null && cart.getCustomer() != null
+                && redemptionRepository.existsByCoupon_IdAndCustomer_Id(coupon.getId(), cart.getCustomer().getId())) {
+            throw conflict("You have already used the coupon " + coupon.getCode());
+        }
         double discount = coupon == null ? 0 : round2(Math.min(coupon.getDiscountAmount(), subtotal));
 
         int pointsRedeemed = 0;

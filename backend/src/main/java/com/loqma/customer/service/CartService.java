@@ -41,8 +41,10 @@ public class CartService {
     private final CartItemRepository cartItemRepository;
     private final CartRepository cartRepository;
     private final MenuItemRepository menuItemRepository;
+    private final CurrentCustomerProvider currentCustomer;
 
-    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository) {
+    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository, CurrentCustomerProvider currentCustomer) {
+        this.currentCustomer = currentCustomer;
         this.cartItemRepository = cartItemRepository;
         this.cartRepository = cartRepository;
         this.couponRepository = couponRepository;
@@ -60,6 +62,7 @@ public class CartService {
         if(!cartRepository.existsById(cartId)) {
             return CartResponse.builder().cartItems(List.of()).build();
         }
+        ownedCart(cartId);
 
         List<CartItemResponse> items = cartItemRepository.findByCartId(cartId).stream()
             .map(this::toResponse)
@@ -76,7 +79,7 @@ public class CartService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
 
-        Cart cart = cartRepository.findById(cartId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
+        Cart cart = ownedCart(cartId);
         MenuItem persistedMenuItem = menuItemRepository.findById(menuItemId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
 
@@ -104,14 +107,7 @@ public class CartService {
                 .toList());
         }
 
-        Double linePrice = persistedMenuItem.getBasePrice();
-        if (persistedSize != null) {
-            linePrice += persistedSize.getPrice();
-        }
-        for (ItemExtra extra : persistedExtras) {
-            linePrice += extra.getPrice();
-        }
-        linePrice *= quantity;
+        double linePrice = round2(unitPrice(persistedMenuItem, persistedSize, persistedExtras) * quantity);
 
 
         CartItem cartItem = CartItem.builder()
@@ -126,7 +122,7 @@ public class CartService {
         CartItem savedCartItem = cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cart);
 
-        cart.setItemCountDelta(+1);
+        cart.setItemCountDelta(quantity);
 
         return toResponse(savedCartItem);
     }
@@ -137,24 +133,15 @@ public class CartService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be greater than zero");
         }
 
-        CartItem cartItem = cartItemRepository.findById(cartItemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        CartItem cartItem = ownedCartItem(cartItemId);
 
         int delta = newQuantity - cartItem.getQuantity();
 
         cartItem.setQuantity(newQuantity);
-        Double linePrice = cartItem.getMenuItem().getBasePrice();
-
-        if (cartItem.getSelectedSize() != null) {
-            linePrice += cartItem.getSelectedSize().getPrice();
-        }
-
-        if (cartItem.getSelectedExtras() != null) {
-            for (ItemExtra extra : cartItem.getSelectedExtras()) {
-                linePrice += extra.getPrice();
-            }
-        }
-
-        linePrice *= newQuantity;
+        double linePrice = round2(unitPrice(
+                cartItem.getMenuItem(),
+                cartItem.getSelectedSize(),
+                cartItem.getSelectedExtras()) * newQuantity);
         cartItem.setLinePrice(linePrice);
         cartItemRepository.saveAndFlush(cartItem);
         calculateTotals(cartItem.getCart());
@@ -165,7 +152,7 @@ public class CartService {
 
     @Transactional
     public void removeItem(String cartItemId) {
-        CartItem cartItem = cartItemRepository.findById(cartItemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        CartItem cartItem = ownedCartItem(cartItemId);
         Cart cart = cartItem.getCart();
         cartItemRepository.delete(cartItem);
         calculateTotals(cart);
@@ -175,8 +162,7 @@ public class CartService {
 
     @Transactional
     public void clearCart(String cartId) {
-        Cart cart = cartRepository.findById(cartId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
+        Cart cart = ownedCart(cartId);
         List<CartItem> items = cartItemRepository.findByCartId(cartId);
         cartItemRepository.deleteAll(items);
         cart.setRestaurant(null);
@@ -192,7 +178,7 @@ public class CartService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Coupon not found");
         } else if (!Boolean.TRUE.equals(coupon.getIsActive())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Coupon is not active");
-        } else if (coupon.getExpiryDate().isBefore(LocalDate.now())) {
+        } else if (coupon.getExpiryDate() != null && coupon.getExpiryDate().isBefore(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Coupon Expired");
         } else {
             return coupon.getDiscountAmount();
@@ -227,8 +213,7 @@ public class CartService {
 
     @Transactional(readOnly = true)
     public CartReceiptResponse getCart(String cartId) {
-        Cart cart = cartRepository.findById(cartId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
+        Cart cart = ownedCart(cartId);
         List<CartItemResponse> items = cartItemRepository.findByCartId(cartId).stream()
             .map(this::toResponse)
             .toList();
@@ -245,21 +230,58 @@ public class CartService {
                 cart.getRestaurant() == null ? 0.0 : cart.getRestaurant().getMinimumOrderAmount()
             )
             .itemCount(cart.getItemCount())
-            .pointsToEarn(pointsFor(cart.getSubtotal()))
+            .pointsToEarn(pointsFor(cart.getTotalPrice()))
             .taxRate(TAX_RATE)
             .build();
     }
 
-    /** 1 point per EGP 10 of subtotal, rounded down. Shared with checkout so both agree. */
-    static int pointsFor(Double subtotal) {
-        if (subtotal == null || subtotal <= 0) {
+    /** 1 point per EGP 10 of the order total, rounded down. Same rule OrderStatusService uses on delivery. */
+    static int pointsFor(Double total) {
+        if (total == null || total <= 0) {
             return 0;
         }
-        return (int) Math.floor(subtotal / EGP_PER_POINT);
+        return (int) Math.floor(total / EGP_PER_POINT);
+    }
+
+    /** Loads a cart and checks it belongs to the logged-in customer. Someone else's cart looks missing. */
+    private Cart ownedCart(String cartId) {
+        Cart cart = cartRepository.findById(cartId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found"));
+        if (!isOwnedByCurrentCustomer(cart)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found");
+        }
+        return cart;
+    }
+
+    private CartItem ownedCartItem(String cartItemId) {
+        CartItem cartItem = cartItemRepository.findById(cartItemId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        if (!isOwnedByCurrentCustomer(cartItem.getCart())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found");
+        }
+        return cartItem;
+    }
+
+    private boolean isOwnedByCurrentCustomer(Cart cart) {
+        String customerId = currentCustomer.getCurrentCustomerId();
+        return cart.getCustomer() != null && customerId.equals(cart.getCustomer().getId());
     }
 
     private static double round2(double value) {
         return Math.round(value * 100) / 100.0;
+    }
+
+    private double unitPrice(MenuItem menuItem, ItemSize size, List<ItemExtra> extras) {
+        Double listedPrice = size == null ? menuItem.getBasePrice() : size.getPrice();
+        double price = listedPrice == null ? 0.0 : listedPrice;
+        double discountPercent = menuItem.getDiscountPercent() == null
+                ? 0
+                : Math.max(0, Math.min(100, menuItem.getDiscountPercent()));
+        price *= 1 - discountPercent / 100;
+        if (extras != null) {
+            price += extras.stream().mapToDouble(e -> e.getPrice() == null ? 0.0 : e.getPrice()).sum();
+        }
+        return round2(price);
     }
 
     private CartItemResponse toResponse(CartItem item) {
@@ -287,6 +309,9 @@ public class CartService {
 
     @Transactional
     public CartReceiptResponse getCartFromUserId(String userId) {
+        if (!currentCustomer.getCurrentCustomerId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only open your own cart");
+        }
         Cart cart = cartRepository.findByCustomerId(userId);
         if (cart == null) {
             cart = new Cart();
@@ -311,7 +336,7 @@ public class CartService {
 
     @Transactional(readOnly = true)
     public RestaurantDetailsDto getRestaurantFromCartItemId(String itemId) {
-        CartItem cartItem = cartItemRepository.findById(itemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart item not found"));
+        CartItem cartItem = ownedCartItem(itemId);
         MenuItem menuItem = menuItemRepository.findById(cartItem.getMenuItem().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
 
         Restaurant restaurant = menuItem.getRestaurant();
