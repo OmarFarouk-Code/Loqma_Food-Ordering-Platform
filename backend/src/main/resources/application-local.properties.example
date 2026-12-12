@@ -1,0 +1,10 @@
+# Copy this file to application-local.properties (git-ignored) and fill in your own values.
+# See README section 3.
+spring.datasource.url=jdbc:mysql://localhost:3306/loqma?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=CHANGE_ME
+
+# Optional: needed only for image uploads (restaurant logos, menu photos)
+# cloudinary.cloud-name=
+# cloudinary.api-key=
+# cloudinary.api-secret=

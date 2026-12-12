@@ -1,5 +1,7 @@
 package com.loqma.driver.service;
 
+import com.loqma.common.enums.OrderStatus;
+import com.loqma.customer.entity.Address;
 import com.loqma.customer.service.DeliveryTimeCalculator;
 import com.loqma.driver.dto.AvailableOrderResponse;
 import com.loqma.driver.entity.Driver;
@@ -33,16 +35,24 @@ public class AvailableOrderService {
         if (!deliveryPolicy.canReceiveNewOffers(driver) || !driver.getIsOnline()) {
             return List.of();
         }
+        LocalDateTime now = LocalDateTime.now();
         return offerRepository.findByDriver_IdAndStatusOrderByOfferedAtAsc(driver.getId(), OfferStatus.PENDING)
                 .stream()
-                .filter(o -> o.getExpiresAt().isAfter(LocalDateTime.now()))
+                .filter(o -> o.getExpiresAt() != null && o.getExpiresAt().isAfter(now))
                 .map(DriverOffer::getOrder)
+                // The dispatcher only cleans up every few seconds; hide orders cancelled or claimed since then
+                .filter(this::stillWaitingForDriver)
                 .map(order -> toResponse(order, lat, lng))
                 .toList();
     }
 
+    private boolean stillWaitingForDriver(Order order) {
+        return order != null && order.getStatus() == OrderStatus.READY && order.getDriver() == null;
+    }
+
     private AvailableOrderResponse toResponse(Order order, Double lat, Double lng) {
         Restaurant restaurant = order.getRestaurant();
+        Address address = order.getDeliveryAddress();
         Double km = distanceKm(restaurant.getGpsLocation(), lat, lng);
         Integer minutes = deliveryTimeCalculator.estimateMinutes(
                 restaurant.getGpsLocation(), 0.0, lat, lng);
@@ -52,7 +62,7 @@ public class AvailableOrderService {
                 order.getOrderNumber(),
                 restaurant.getName(),
                 restaurant.getBranch(),
-                order.getDeliveryAddress().getArea(),
+                address == null ? null : address.getArea(),
                 order.getDeliveryFee(),
                 km,
                 minutes);

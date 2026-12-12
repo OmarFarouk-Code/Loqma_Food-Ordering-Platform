@@ -14,7 +14,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
 import java.sql.Date;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -44,7 +47,10 @@ public class AdminDashboardService {
             OrderStatus.PICKED_UP
     );
 
+    private static final int DB_CHECK_TIMEOUT_SECONDS = 2;
+
     private final AdminDashboardRepository dashboardRepository;
+    private final DataSource dataSource;
 
     public DashboardReportResponse getDashboardReport(LocalDate startDate, LocalDate endDate) {
         LocalDate today = LocalDate.now();
@@ -103,9 +109,12 @@ public class AdminDashboardService {
                 ? round1((cancelledOrders * 100.0) / totalOrdersInRange)
                 : 0.0;
 
-        // 7. New users this week (User entity has no createdAt timestamp yet, so safely 0)
-        long newUsersThisWeek = 0L;
-        double newUsersGrowthPct = 0.0;
+        // 7. New users in the last 7 days vs the 7 days before
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime weekAgo = now.minusDays(7);
+        long newUsersThisWeek = dashboardRepository.countUsersCreatedBetween(weekAgo, now);
+        long newUsersPreviousWeek = dashboardRepository.countUsersCreatedBetween(weekAgo.minusDays(7), weekAgo);
+        double newUsersGrowthPct = calculateGrowthPct(newUsersThisWeek, newUsersPreviousWeek);
 
         // 8. Revenue per day (oldest first, last one is resolvedEnd / today)
         List<DailyRevenueItem> revenuePerDay = buildDailyRevenueSeries(
@@ -138,12 +147,7 @@ public class AdminDashboardService {
                 .toList();
 
         // 11. System status
-        SystemStatusDto systemStatus = SystemStatusDto.builder()
-                .paymentGateway("OPERATIONAL")
-                .courierDispatch("OPERATIONAL")
-                .smsOtpLatency("120ms")
-                .syncedAt(OffsetDateTime.now().toString())
-                .build();
+        SystemStatusDto systemStatus = buildSystemStatus();
 
         return DashboardReportResponse.builder()
                 .rangeStart(resolvedStart.toString())
@@ -199,6 +203,27 @@ public class AdminDashboardService {
                     .build());
         }
         return series;
+    }
+
+    /**
+     * Payments and dispatch both run on the database, so their status comes from a cheap connection check.
+     * A separate pooled connection is used so a failure can't mark the report's transaction rollback-only.
+     * There is no SMS provider integrated, so its latency is reported as N/A.
+     */
+    private SystemStatusDto buildSystemStatus() {
+        boolean dbUp;
+        try (Connection connection = dataSource.getConnection()) {
+            dbUp = connection.isValid(DB_CHECK_TIMEOUT_SECONDS);
+        } catch (SQLException | RuntimeException e) {
+            dbUp = false;
+        }
+        String state = dbUp ? "OPERATIONAL" : "DEGRADED";
+        return SystemStatusDto.builder()
+                .paymentGateway(state)
+                .courierDispatch(state)
+                .smsOtpLatency("N/A")
+                .syncedAt(OffsetDateTime.now().toString())
+                .build();
     }
 
     private double calculateGrowthPct(long current, long previous) {

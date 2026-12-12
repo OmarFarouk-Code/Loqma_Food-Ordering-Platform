@@ -24,6 +24,7 @@ public class DeliveryStepService {
     private final DriverOrderRepository orderRepository;
     private final DriverRepository driverRepository;
     private final OrderStatusService orderStatusService;
+    private final DeliveryPolicy deliveryPolicy;
 
     @Transactional
     public DeliveryStepResponse markPickedUp(String orderId) {
@@ -34,6 +35,7 @@ public class DeliveryStepService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This order cannot be marked as picked up");
         }
+        requireCanContinue(driver, order);
 
         Order saved = orderStatusService.moveToStatus(orderId, OrderStatus.PICKED_UP);
         return toResponse(saved, driver);
@@ -48,18 +50,34 @@ public class DeliveryStepService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This order cannot be marked as delivered");
         }
+        requireCanContinue(driver, order);
 
         Order saved = orderStatusService.moveToStatus(orderId, OrderStatus.DELIVERED);
 
         Payment payment = saved.getPayment();
         if (payment != null && payment.getPaymentMethod() == PaymentMethod.Cash_On_Delivery) {
-            driver.setCodCashBalance(driver.getCodCashBalance() + saved.getTotalAmount());
-            driverRepository.save(driver);
+            driver.setCodCashBalance(nz(driver.getCodCashBalance()) + nz(saved.getTotalAmount()));
             payment.setStatus(PaymentStatus.PAID);
             orderRepository.save(saved);
         }
+        // Same 60% rule DriverEarningsService reports, kept on the driver row as a running total
+        driver.setTotalEarnings(nz(driver.getTotalEarnings())
+                + DriverEarningsService.driverEarning(saved.getDeliveryFee()));
+        driverRepository.save(driver);
 
         return toResponse(saved, driver);
+    }
+
+    /** Status checks above give 409; this only fails when the account may not continue (403). */
+    private void requireCanContinue(Driver driver, Order order) {
+        if (!deliveryPolicy.canContinueDelivery(driver, order)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Your account cannot continue this delivery");
+        }
+    }
+
+    private static double nz(Double v) {
+        return v == null ? 0.0 : v;
     }
 
     private Order findMyOrder(String orderId, Driver driver) {

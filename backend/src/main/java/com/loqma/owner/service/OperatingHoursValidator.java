@@ -66,9 +66,10 @@ public class OperatingHoursValidator {
                 errors.add(label + ": opening and closing times are required");
                 continue;
             }
-            if (!h.closingTime().isAfter(h.openingTime())) {
-                errors.add(label + ": closing time (" + h.closingTime()
-                        + ") must be after opening time (" + h.openingTime() + ")");
+            // closing < opening is an overnight shift that ends after midnight (e.g. 18:00-02:00)
+            if (h.closingTime().equals(h.openingTime())) {
+                errors.add(label + ": opening and closing time can't be the same ("
+                        + h.openingTime() + "); use \"open 24 hours\" instead");
                 continue;
             }
             valid.add(h);
@@ -78,11 +79,16 @@ public class OperatingHoursValidator {
         for (int i = 1; i < valid.size(); i++) {
             HoursItemRequest prev = valid.get(i - 1);
             HoursItemRequest cur = valid.get(i);
-            if (cur.openingTime().isBefore(prev.closingTime())) {
+            // An overnight period runs until midnight on this day, so anything that opens after it overlaps
+            if (isOvernight(prev) || cur.openingTime().isBefore(prev.closingTime())) {
                 errors.add(label + ": " + prev.openingTime() + "-" + prev.closingTime()
                         + " overlaps " + cur.openingTime() + "-" + cur.closingTime());
             }
         }
+    }
+
+    private boolean isOvernight(HoursItemRequest h) {
+        return h.closingTime().isBefore(h.openingTime());
     }
 
     private String pretty(String day) {

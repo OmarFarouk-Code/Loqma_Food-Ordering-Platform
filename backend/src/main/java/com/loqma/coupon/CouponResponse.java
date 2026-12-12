@@ -15,6 +15,7 @@ public record CouponResponse(
         BigDecimal minimumOrderAmount,
         boolean active,
         int usageCount,
+        Integer maxUses,
         Instant createdAt,
         Instant updatedAt
 ) {
@@ -28,6 +29,7 @@ public record CouponResponse(
                 c.getMinimumOrderAmount() == null ? BigDecimal.ZERO : BigDecimal.valueOf(c.getMinimumOrderAmount()),
                 Boolean.TRUE.equals(c.getIsActive()),
                 c.getUsageCount() == null ? 0 : c.getUsageCount(),
+                c.getMaxUses(),
                 c.getCreatedAt(),
                 c.getUpdatedAt()
         );

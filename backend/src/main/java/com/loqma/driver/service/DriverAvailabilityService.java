@@ -21,6 +21,7 @@ public class DriverAvailabilityService {
     private final CurrentDriverProvider currentDriverProvider;
     private final DriverRepository driverRepository;
     private final DriverOrderRepository orderRepository;
+    private final DriverOfferReleaser offerReleaser;
 
     @Transactional(readOnly = true)
     public DriverStatusResponse getStatus() {
@@ -38,6 +39,10 @@ public class DriverAvailabilityService {
 
         driver.setIsOnline(online);
         driverRepository.save(driver);
+        if (!online) {
+            // Hand the pending offer back now instead of letting it sit until it times out
+            offerReleaser.releasePendingOffers(driver.getId());
+        }
         return new DriverStatusResponse(online);
     }
 }

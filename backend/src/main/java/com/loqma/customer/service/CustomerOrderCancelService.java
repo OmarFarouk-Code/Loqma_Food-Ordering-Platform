@@ -7,12 +7,13 @@ import com.loqma.customer.dto.CancelOrderResponse;
 import com.loqma.customer.entity.RewardAccount;
 import com.loqma.customer.entity.RewardTransaction;
 import com.loqma.customer.repository.CustomerRewardAccountRepository;
+import com.loqma.customer.repository.CouponRedemptionRepository;
 import com.loqma.customer.repository.CustomerRewardTransactionRepository;
+import com.loqma.order.entity.Coupon;
 import com.loqma.order.entity.Order;
 import com.loqma.order.entity.Payment;
 import com.loqma.order.repository.OrderRepository;
 import com.loqma.order.service.OrderStatusService;
-import com.loqma.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,10 +28,21 @@ public class CustomerOrderCancelService {
 
     private final OrderRepository orderRepository;
     private final OrderStatusService orderStatusService;
-    private final NotificationService notificationService;
     private final CurrentCustomerProvider currentCustomer;
     private final CustomerRewardAccountRepository rewardAccountRepository;
     private final CustomerRewardTransactionRepository rewardTransactionRepository;
+    private final CouponRedemptionRepository redemptionRepository;
+
+    /** A cancelled order gives the coupon back: the customer may use it again, and it stops counting. */
+    @Transactional
+    public void releaseCoupon(String orderId) {
+        redemptionRepository.findByOrder_Id(orderId).ifPresent(redemption -> {
+            Coupon coupon = redemption.getCoupon();
+            int used = coupon.getUsageCount() == null ? 0 : coupon.getUsageCount();
+            coupon.setUsageCount(Math.max(0, used - 1));
+            redemptionRepository.delete(redemption);
+        });
+    }
 
     @Transactional
     public CancelOrderResponse cancel(String orderId, String reason) {
@@ -79,6 +91,7 @@ public class CustomerOrderCancelService {
                 int newBalance = (account.getBalance() == null ? 0 : account.getBalance()) + redeemed;
                 account.setBalance(newBalance);
                 account.setEgpValue(Math.round(newBalance * CustomerRewardsService.EGP_PER_POINT * 100.0) / 100.0);
+                account.getCustomer().setPointsBalance(newBalance);
                 rewardAccountRepository.save(account);
 
                 rewardTransactionRepository.save(RewardTransaction.builder()
@@ -93,7 +106,8 @@ public class CustomerOrderCancelService {
             }
         }
 
-        notificationService.notifyStatusChange(saved, OrderStatus.CANCELLED);
+        releaseCoupon(orderId);
+        // No notification here: orderStatusService.moveToStatus already sent the CANCELLED one
 
         return CancelOrderResponse.builder()
                 .orderId(saved.getId())
