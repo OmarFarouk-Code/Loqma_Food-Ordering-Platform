@@ -1,8 +1,13 @@
 (() => {
-  const BASE = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
+  const BASE =
+    typeof API_BASE_URL !== "undefined"
+      ? API_BASE_URL
+      : "http://localhost:8080";
 
   function currentPage() {
-    const file = (window.location.pathname.split("/").pop() || "home.html").toLowerCase();
+    const file = (
+      window.location.pathname.split("/").pop() || "home.html"
+    ).toLowerCase();
     if (file === "home.html" || file === "") return "home";
     if (file === "orders.html") return "orders";
     if (file === "promotions.html") return "promotions";
@@ -49,6 +54,11 @@
               <span id="cart-badge"></span>
             </a>
 
+            <a href="notification-customer.html" class="icon-button" aria-label="Notifications" style="position:relative;">
+              <span class="material-symbols-outlined icon-24">notifications</span>
+              <span id="notif-badge"></span>
+            </a>
+
             <div id="header-user-area" class="d-flex align-items-center" style="position:relative;"></div>
           </div>
         </div>
@@ -80,7 +90,10 @@
     if (!badge) return;
 
     const userId = localStorage.getItem("loqma_id");
-    const token = typeof Auth !== "undefined" && Auth.getToken ? Auth.getToken() : localStorage.getItem("loqma_token");
+    const token =
+      typeof Auth !== "undefined" && Auth.getToken
+        ? Auth.getToken()
+        : localStorage.getItem("loqma_token");
     if (!userId || !token) {
       badge.textContent = "";
       badge.className = "";
@@ -88,9 +101,12 @@
     }
 
     try {
-      const res = await fetch(`${BASE}/api/carts/user/${encodeURIComponent(userId)}/receipt`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(
+        `${BASE}/api/carts/user/${encodeURIComponent(userId)}/receipt`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       if (!res.ok) return;
       const cart = await res.json();
       const count = Number(cart.itemCount) || 0;
@@ -104,9 +120,65 @@
     }
   }
 
+  async function fillUserName() {
+    const token =
+      typeof Auth !== "undefined" && Auth.getToken
+        ? Auth.getToken()
+        : localStorage.getItem("loqma_token");
+    if (!token) return;
+    if (localStorage.getItem("loqma_name")) return;
+
+    try {
+      const res = await fetch(`${BASE}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const me = await res.json();
+      const name = me && (me.fullName || me.name);
+      if (!name) return;
+      localStorage.setItem("loqma_name", name);
+      const target = document.getElementById("header-user-name");
+      if (target) target.textContent = name;
+    } catch {
+      // ignore
+    }
+  }
+
+  // Checkout and profile manage addresses themselves and don't load address-picker.js,
+  // so the navbar fills in its own address button there.
+  async function setupAddressButton() {
+    if (window.LoqmaAddressPicker) return;
+    const button = document.getElementById("nav-address-btn");
+    const token = localStorage.getItem("loqma_token");
+    if (!button || !token) return;
+
+    button.classList.remove("d-none");
+    button.addEventListener("click", () => {
+      const onPage = document.getElementById("manage-addresses-btn");
+      if (onPage) onPage.click();
+      else window.location.href = "profile.html#addresses";
+    });
+
+    try {
+      const res = await fetch(`${BASE}/api/customer/addresses`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const addresses = await res.json();
+      const current = addresses.find((a) => a.isDefault) || addresses[0];
+      document.getElementById("nav-address-label").textContent = current
+        ? current.area || current.label || "Addresses"
+        : "Add address";
+    } catch {
+      // the button still works without the label
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     renderHeader();
+    setupAddressButton();
     renderBottomNav();
+    fillUserName();
     if (typeof Auth !== "undefined" && Auth.renderHeaderUserArea) {
       Auth.renderHeaderUserArea({
         loginUrl: "../../pages/auth/login.html",
@@ -116,5 +188,27 @@
     refreshCartBadge();
   });
 
-  window.LoqmaNavbar = { refreshCartBadge };
+  function setNotifBadge(count) {
+    const badge = document.getElementById("notif-badge");
+    if (!badge) return;
+    badge.textContent = count > 0 ? String(count) : "";
+    badge.className = count > 0 ? "icon-button__badge" : "";
+  }
+
+  async function refreshNotifBadge() {
+    const token = localStorage.getItem("loqma_token");
+    if (!token) return setNotifBadge(0);
+    try {
+      const res = await fetch(`${BASE}/api/notifications/unread-count`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) setNotifBadge((await res.json()).unreadCount);
+    } catch (e) {
+      /* the badge is optional */
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", refreshNotifBadge);
+
+  window.LoqmaNavbar = { refreshCartBadge, setNotifBadge };
 })();
