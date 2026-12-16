@@ -26,17 +26,21 @@ public class OwnerOperatingHoursService {
     private final OwnerRestaurantRepository restaurantRepository;
     private final OperatingHoursValidator validator;
 
-    @Transactional
+    /** Read-only: RestaurantOpenStatusScheduler keeps is_open in sync with the hours. */
+    @Transactional(readOnly = true)
     public ScheduleResponse getSchedule() {
         Restaurant r = currentOwner.getRestaurant();
         boolean withinHours = isWithinOperatingHours(r, LocalDateTime.now(CAIRO_ZONE));
-
-        if (!withinHours && Boolean.TRUE.equals(r.getIsOpen())) {
-            r.setIsOpen(false);
-            restaurantRepository.save(r);
-        }
-
         return toResponse(r, withinHours);
+    }
+
+    /** What is_open should be right now: inside the hours and not closed by hand. */
+    public boolean shouldBeOpen(Restaurant r, LocalDateTime now) {
+        return !Boolean.TRUE.equals(r.getManuallyClosed()) && isWithinOperatingHours(r, now);
+    }
+
+    public LocalDateTime nowInRestaurantZone() {
+        return LocalDateTime.now(CAIRO_ZONE);
     }
 
     @Transactional
@@ -67,7 +71,9 @@ public class OwnerOperatingHoursService {
             r.getOperatingHours().add(entity);
         }
 
-    boolean withinHours = isWithinOperatingHours(r, LocalDateTime.now(CAIRO_ZONE));
+        // Saving a schedule resets the store to follow it (clears a manual close)
+        boolean withinHours = isWithinOperatingHours(r, LocalDateTime.now(CAIRO_ZONE));
+        r.setManuallyClosed(false);
         r.setIsOpen(withinHours);
 
         Restaurant saved = restaurantRepository.save(r);
@@ -90,6 +96,8 @@ public class OwnerOperatingHoursService {
         }
 
         r.setIsOpen(request.open());
+        // Closing by hand sticks (the scheduler won't reopen) until the owner opens again or saves hours
+        r.setManuallyClosed(!request.open());
         restaurantRepository.save(r);
         return Boolean.TRUE.equals(r.getIsOpen());
     }
@@ -104,14 +112,14 @@ public class OwnerOperatingHoursService {
         LocalDate yesterday = today.minusDays(1);
         LocalTime currentTime = now.toLocalTime();
 
-        // 1. Check if an overnight shift from yesterday is still running (e.g., 14:00 -> 02:00)
+        // 1. Check if an overnight shift from yesterday is still running (e.g., 14:00 -> 02:00).
+        //    Only overnight periods spill into today; yesterday being a 24-hour day ends at midnight.
         List<OperatingHours> yesterdayEntries = getEntriesForDate(allHours, yesterday);
         for (OperatingHours h : yesterdayEntries) {
-            if (Boolean.TRUE.equals(h.getIsDayOff())) continue;
-            if (Boolean.TRUE.equals(h.getIs24Hours())) return true;
+            if (Boolean.TRUE.equals(h.getIsDayOff()) || Boolean.TRUE.equals(h.getIs24Hours())) continue;
             LocalTime open = h.getOpeningTime();
             LocalTime close = h.getClosingTime();
-            if (open != null && close != null && !close.isAfter(open) && currentTime.isBefore(close)) {
+            if (open != null && close != null && close.isBefore(open) && currentTime.isBefore(close)) {
                 return true;
             }
         }
@@ -134,12 +142,13 @@ public class OwnerOperatingHoursService {
                 if (!currentTime.isBefore(open) && currentTime.isBefore(close)) {
                     return true;
                 }
-            } else {
-                // Overnight shift starting today
+            } else if (close.isBefore(open)) {
+                // Overnight shift starting today; the part after midnight is handled as "yesterday" tomorrow
                 if (!currentTime.isBefore(open)) {
                     return true;
                 }
             }
+            // open == close is rejected by the validator; treat old rows like that as closed
         }
 
         return false;

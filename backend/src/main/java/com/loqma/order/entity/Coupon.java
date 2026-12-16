@@ -51,6 +51,10 @@ public class Coupon {
     @Builder.Default
     private Integer usageCount = 0;
 
+    /** Total redemptions allowed across all customers; null means unlimited. */
+    @Column(name = "max_uses")
+    private Integer maxUses;
+
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
 
@@ -77,9 +81,13 @@ public class Coupon {
         return usageCount != null && usageCount > 0;
     }
 
+    public boolean isUsageLimitReached() {
+        return maxUses != null && (usageCount == null ? 0 : usageCount) >= maxUses;
+    }
+
     public boolean isValid(double cartSubtotal) {
         double min = minimumOrderAmount == null ? 0.0 : minimumOrderAmount;
-        return Boolean.TRUE.equals(isActive) && !isExpired() && cartSubtotal >= min;
+        return Boolean.TRUE.equals(isActive) && !isExpired() && !isUsageLimitReached() && cartSubtotal >= min;
     }
 
     public void incrementUsage() {

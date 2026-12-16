@@ -32,9 +32,11 @@ public class CustomerRestaurantDetailsService {
 
         boolean hasDeals = !menuItemRepository
                 .findRestaurantIdsWithDeals(List.of(restaurantId)).isEmpty();
-        boolean isFavorite = !favoriteRepository
-                .findFavoriteRestaurantIds(currentCustomer.getCurrentCustomerId(), List.of(restaurantId))
-                .isEmpty();
+        boolean isFavorite = currentCustomer.findCurrentCustomerId()
+                .map(customerId -> !favoriteRepository
+                        .findFavoriteRestaurantIds(customerId, List.of(restaurantId))
+                        .isEmpty())
+                .orElse(false);
 
         return RestaurantDetailsDto.builder()
                 .id(r.getId())

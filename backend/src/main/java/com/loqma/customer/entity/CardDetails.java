@@ -21,14 +21,12 @@ public class CardDetails {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
-    @Column(name = "card_number", length = 25, nullable = false)
-    private String cardNumber;
+    // Never store the full card number or the CVV (PCI DSS). Only the masked number is kept.
+    @Column(name = "card_number_masked", length = 25, nullable = false)
+    private String cardNumberMasked;
 
     @Column(name = "expiry_date", length = 10, nullable = false)
     private String expiryDate;
-
-    @Column(length = 4, nullable = false)
-    private String cvv;
 
     @Column(name = "cardholder_name", length = 100, nullable = false)
     private String cardholderName;

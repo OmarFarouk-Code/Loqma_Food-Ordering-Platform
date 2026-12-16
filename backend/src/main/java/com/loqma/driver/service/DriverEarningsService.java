@@ -4,10 +4,10 @@ import com.loqma.common.enums.AccountStatus;
 import com.loqma.common.enums.OrderStatus;
 import com.loqma.driver.dto.DriverDtos.*;
 import com.loqma.driver.entity.Driver;
+import com.loqma.driver.repository.DriverOrderRepository;
 import com.loqma.driver.repository.DriverRepository;
 import com.loqma.driver.repository.DriverReviewRepository;
 import com.loqma.order.entity.Order;
-import com.loqma.order.repository.OrderRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -23,24 +23,30 @@ import java.util.*;
 @Service
 public class DriverEarningsService {
 
-    private static final double DRIVER_SHARE = 0.60;
+    /** Driver's share of an order's delivery fee. Also used by DeliveryStepService for Driver.totalEarnings. */
+    public static final double DRIVER_SHARE = 0.60;
     private static final int MAX_PAGE_SIZE = 100;
 
     private final DriverRepository driverRepository;
-    private final OrderRepository orderRepository;
+    private final DriverOrderRepository orderRepository;
     private final DriverReviewRepository reviewRepository;
 
-    public DriverEarningsService(DriverRepository driverRepository, OrderRepository orderRepository,
+    public DriverEarningsService(DriverRepository driverRepository, DriverOrderRepository orderRepository,
                                  DriverReviewRepository reviewRepository) {
         this.driverRepository = driverRepository;
         this.orderRepository = orderRepository;
         this.reviewRepository = reviewRepository;
     }
 
+    /** What the driver earns for delivering an order with this delivery fee, rounded to 2 decimals. */
+    public static double driverEarning(Double deliveryFee) {
+        return round2(nz(deliveryFee) * DRIVER_SHARE);
+    }
+
     @Transactional(readOnly = true)
-    public EarningsResponse getEarnings(String email) {
-        Driver driver = requireActiveDriver(email);
-        List<Order> delivered = orderRepository.findDriverOrders(driver.getId(), OrderStatus.DELIVERED);
+    public EarningsResponse getEarnings(String userId) {
+        Driver driver = requireDriver(userId);
+        List<Order> delivered = orderRepository.findByDriver_IdAndStatus(driver.getId(), OrderStatus.DELIVERED);
 
         LocalDate today = LocalDate.now();
         LocalDate firstDay = null;
@@ -78,16 +84,17 @@ public class DriverEarningsService {
     }
 
     @Transactional(readOnly = true)
-    public HistoryResponse getHistory(String email, LocalDate from, LocalDate to, String status,
+    public HistoryResponse getHistory(String userId, LocalDate from, LocalDate to, String status,
                                       int page, int size) {
-        Driver driver = requireActiveDriver(email);
+        Driver driver = requireDriver(userId);
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) throw bad("Invalid page or size (size must be 1-100)");
         if (from != null && to != null && from.isAfter(to)) throw bad("'from' must not be after 'to'");
 
         LocalDateTime start = (from == null ? LocalDate.of(2000, 1, 1) : from).atStartOfDay();
         LocalDateTime endExclusive = (to == null ? LocalDate.of(2999, 12, 31) : to).plusDays(1).atStartOfDay();
 
-        Page<Order> result = orderRepository.findDriverHistory(driver.getId(), parseStatuses(status),
+        // Delivered orders are filtered by deliveredAt, matching how getEarnings groups them by day
+        Page<Order> result = orderRepository.findDriverHistoryByActivityDate(driver.getId(), parseStatuses(status),
                 start, endExclusive, PageRequest.of(page, size));
 
         Map<String, Integer> ratings = new HashMap<>();
@@ -109,8 +116,8 @@ public class DriverEarningsService {
     }
 
     @Transactional(readOnly = true)
-    public RatingsResponse getRatings(String email) {
-        Driver driver = requireActiveDriver(email);
+    public RatingsResponse getRatings(String userId) {
+        Driver driver = requireDriver(userId);
         List<RatingItem> reviews = reviewRepository.findDriverReviews(driver.getId(), PageRequest.of(0, 50))
                 .stream()
                 .map(r -> new RatingItem(r.getCustomerName(), r.getDriverRating(),
@@ -121,10 +128,11 @@ public class DriverEarningsService {
                 reviewRepository.countDriverRatings(driver.getId()), reviews);
     }
 
-    private Driver requireActiveDriver(String email) {
-        Driver driver = driverRepository.findById(email)
+    /** Deactivated drivers can still log in and finish deliveries, so they can see their earnings too. */
+    private Driver requireDriver(String userId) {
+        Driver driver = driverRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Driver account not found"));
-        if (driver.getStatus() != AccountStatus.ACTIVE) {
+        if (driver.getStatus() != AccountStatus.ACTIVE && driver.getStatus() != AccountStatus.DEACTIVATED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account is not active");
         }
         return driver;
@@ -147,17 +155,18 @@ public class DriverEarningsService {
     }
 
     private double earning(Order o) {
-        return round2(nz(o.getDeliveryFee()) * DRIVER_SHARE);
+        return driverEarning(o.getDeliveryFee());
     }
 
+    /** Day the earning counts for: deliveredAt, falling back to orderDate for legacy rows without it. */
     private LocalDate deliveryDay(Order o) {
         LocalDateTime t = o.getDeliveredAt() != null ? o.getDeliveredAt() : o.getOrderDate();
         return t.toLocalDate();
     }
 
-    private double nz(Double v) { return v == null ? 0.0 : v; }
+    private static double nz(Double v) { return v == null ? 0.0 : v; }
 
-    private double round2(double v) { return Math.round(v * 100.0) / 100.0; }
+    private static double round2(double v) { return Math.round(v * 100.0) / 100.0; }
 
     private ResponseStatusException bad(String message) {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);

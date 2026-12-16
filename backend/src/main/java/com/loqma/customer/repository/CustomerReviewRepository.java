@@ -19,6 +19,9 @@ public interface CustomerReviewRepository extends JpaRepository<Review, String> 
     @Query("select avg(r.restaurantRating) from Review r where r.restaurant.id = :restaurantId")
     Double findAverageRating(@Param("restaurantId") String restaurantId);
 
+    @Query("select avg(r.driverRating) from Review r where r.driver.id = :driverId and r.driverRating is not null")
+    Double findDriverAverageRating(@Param("driverId") String driverId);
+
     @Query("select r.restaurantRating, count(r) from Review r " +
            "where r.restaurant.id = :restaurantId group by r.restaurantRating")
     List<Object[]> countByRating(@Param("restaurantId") String restaurantId);

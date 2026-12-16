@@ -7,7 +7,9 @@ import com.loqma.customer.dto.CancelOrderResponse;
 import com.loqma.customer.entity.RewardAccount;
 import com.loqma.customer.entity.RewardTransaction;
 import com.loqma.customer.repository.CustomerRewardAccountRepository;
+import com.loqma.customer.repository.CouponRedemptionRepository;
 import com.loqma.customer.repository.CustomerRewardTransactionRepository;
+import com.loqma.order.entity.Coupon;
 import com.loqma.order.entity.Order;
 import com.loqma.order.entity.Payment;
 import com.loqma.order.repository.OrderRepository;
@@ -29,6 +31,18 @@ public class CustomerOrderCancelService {
     private final CurrentCustomerProvider currentCustomer;
     private final CustomerRewardAccountRepository rewardAccountRepository;
     private final CustomerRewardTransactionRepository rewardTransactionRepository;
+    private final CouponRedemptionRepository redemptionRepository;
+
+    /** A cancelled order gives the coupon back: the customer may use it again, and it stops counting. */
+    @Transactional
+    public void releaseCoupon(String orderId) {
+        redemptionRepository.findByOrder_Id(orderId).ifPresent(redemption -> {
+            Coupon coupon = redemption.getCoupon();
+            int used = coupon.getUsageCount() == null ? 0 : coupon.getUsageCount();
+            coupon.setUsageCount(Math.max(0, used - 1));
+            redemptionRepository.delete(redemption);
+        });
+    }
 
     @Transactional
     public CancelOrderResponse cancel(String orderId, String reason) {

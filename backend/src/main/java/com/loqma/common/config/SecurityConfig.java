@@ -21,6 +21,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.http.HttpMethod;
 @Configuration
+@EnableMethodSecurity // makes the @PreAuthorize checks on the coupon controllers take effect
 public class SecurityConfig {
 
     @Value("${loqma.cors.allowed-origins}")
@@ -40,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/customer/orders/*/review").hasRole("CUSTOMER")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/driver/**").hasRole("DRIVER")
+                        .requestMatchers("/api/owner/**").hasRole("RESTAURANT_OWNER")
                         .requestMatchers("/api/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/customer/cards").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.GET, "/api/customer/favorites").hasRole("CUSTOMER")

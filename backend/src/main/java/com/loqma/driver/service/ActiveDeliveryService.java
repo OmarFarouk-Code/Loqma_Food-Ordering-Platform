@@ -4,6 +4,7 @@ import com.loqma.common.enums.OrderStatus;
 import com.loqma.common.enums.PaymentMethod;
 import com.loqma.common.enums.PaymentStatus;
 import com.loqma.customer.entity.Address;
+import com.loqma.customer.entity.Customer;
 import com.loqma.driver.dto.ActiveDeliveryResponse;
 import com.loqma.driver.entity.Driver;
 import com.loqma.driver.repository.DriverOrderRepository;
@@ -53,22 +54,24 @@ public class ActiveDeliveryService {
         double cashToCollect = cash && payment.getStatus() != PaymentStatus.PAID
                 ? order.getTotalAmount() : 0.0;
 
+        Customer customer = order.getCustomer();
+        PaymentMethod method = payment == null ? null : payment.getPaymentMethod();
         return new ActiveDeliveryResponse(
                 order.getId(),
                 order.getOrderNumber(),
                 order.getStatus().name(),
-                restaurant.getName(),
-                restaurant.getBranch(),
-                restaurant.getAddress(),
-                restaurant.getPhone(),
-                restaurant.getGpsLocation(),
-                order.getCustomer().getName(),
+                restaurant == null ? null : restaurant.getName(),
+                restaurant == null ? null : restaurant.getBranch(),
+                restaurant == null ? null : restaurant.getAddress(),
+                restaurant == null ? null : restaurant.getPhone(),
+                restaurant == null ? null : restaurant.getGpsLocation(),
+                customer == null ? null : customer.getName(),
                 customerPhone(order),
                 formatAddress(address),
                 address == null ? null : address.getGpsLocation(),
                 deliveryInstructions(order),
                 items,
-                payment == null ? null : payment.getPaymentMethod().name(),
+                method == null ? null : method.name(),
                 order.getTotalAmount(),
                 cashToCollect);
     }
@@ -81,7 +84,8 @@ public class ActiveDeliveryService {
         if (address != null && notBlank(address.getPhone())) {
             return address.getPhone();
         }
-        return order.getCustomer().getPhone();
+        Customer customer = order.getCustomer();
+        return customer == null ? null : customer.getPhone();
     }
 
     private String deliveryInstructions(Order order) {

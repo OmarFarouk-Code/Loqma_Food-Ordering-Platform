@@ -37,7 +37,7 @@ public class CustomerDealsService {
     }
 
     private DealDto toDto(MenuItem item) {
-        double original = item.getBasePrice();
+        double original = item.getBasePrice() == null ? 0.0 : item.getBasePrice();
         double percent = item.getDiscountPercent() == null ? 0.0 : item.getDiscountPercent();
         double discounted = Math.round(original * (1 - percent / 100.0) * 100.0) / 100.0;
 

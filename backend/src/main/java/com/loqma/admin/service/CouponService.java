@@ -9,9 +9,12 @@ import com.loqma.coupon.CouponResponse;
 import com.loqma.coupon.exception.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Locale;
 
 @Service
@@ -72,6 +75,10 @@ public class CouponService {
             return CouponCheckResponse.rejected(CouponCheckStatus.EXPIRED,
                     "This coupon has expired.", c.getCode());
         }
+        if (c.isUsageLimitReached()) {
+            return CouponCheckResponse.rejected(CouponCheckStatus.USAGE_LIMIT_REACHED,
+                    "This coupon has reached its usage limit.", c.getCode());
+        }
         BigDecimal minimum = c.getMinimumOrderAmount() == null
                 ? BigDecimal.ZERO : BigDecimal.valueOf(c.getMinimumOrderAmount());
         BigDecimal discountAmount = c.getDiscountAmount() == null
@@ -94,7 +101,8 @@ public class CouponService {
     public CouponResponse setActive(String id, boolean active) {
         Coupon c = repo.findByIdForUpdate(id).orElseThrow(() -> new CouponNotFoundException(id));
         if (Boolean.TRUE.equals(c.getIsActive()) == active) return CouponResponse.from(c);
-        assertNotUsed(c, active ? "activated" : "deactivated");
+        // Deactivating is always allowed so a leaked code can be switched off; re-activating a used one is not.
+        if (active) assertNotUsed(c, "activated");
         c.setIsActive(active);
         return CouponResponse.from(c);
     }
@@ -110,11 +118,19 @@ public class CouponService {
     }
 
     private void apply(Coupon c, CouponRequest r, String code) {
+        // A coupon expiring today is still usable today (see Coupon.isExpired).
+        if (r.expiryDate().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expiry date can't be in the past.");
+        }
+        if (r.maxUses() != null && r.maxUses() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Max uses must be at least 1.");
+        }
         c.setName(r.name().trim());
         c.setCode(code);
         c.setDiscountAmount(r.discountAmount().doubleValue());
         c.setExpiryDate(r.expiryDate());
         c.setMinimumOrderAmount(r.minimumOrderAmount().doubleValue());
+        c.setMaxUses(r.maxUses());
     }
 
     private String normalize(String code) {

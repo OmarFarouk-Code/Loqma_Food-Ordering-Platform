@@ -6,6 +6,7 @@ import com.loqma.auth.dto.RegisterRequest;
 import com.loqma.auth.dto.UpdatePasswordRequest;
 import com.loqma.auth.dto.UpdateProfileRequest;
 import com.loqma.auth.service.AuthService;
+import com.loqma.auth.service.ReviewService;
 import com.loqma.common.enums.AccountStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,9 +22,11 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final ReviewService reviewService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, ReviewService reviewService) {
         this.authService = authService;
+        this.reviewService = reviewService;
     }
 
     @PostMapping(value = "/register", consumes = MediaType.APPLICATION_JSON_VALUE)

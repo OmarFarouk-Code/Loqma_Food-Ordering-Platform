@@ -31,7 +31,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -41,7 +44,10 @@ import java.util.regex.Pattern;
 public class AuthService {
 
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    private static final Pattern PHONE = Pattern.compile("^\\+?[0-9]{7,15}$");
+    /** One phone rule for registration and profile updates (after spaces / dashes are stripped). */
+    static final Pattern PHONE = Pattern.compile("^\\+?[0-9]{7,15}$");
+    private static final int MAX_IMAGE_URL_LENGTH = 500;   // restaurants.logo / cover_image column size
+    private static final List<String> IMAGE_TYPES = List.of("image/jpeg", "image/png", "image/webp");
 
     // Same rules as frontend/pages/auth/js/register.js
     private static final Pattern NATIONAL_ID = Pattern.compile("^\\d{14}$");
@@ -57,21 +63,23 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final ImageStorageService imageStorageService;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
     public AuthService(UserRepository userRepository, DriverLookupRepository driverLookup,
                        PasswordEncoder passwordEncoder, JwtService jwtService) {
-        this(userRepository, driverLookup, passwordEncoder, jwtService, null);
+        this(userRepository, driverLookup, passwordEncoder, jwtService, null, new LoginAttemptLimiter());
     }
 
     @Autowired
     public AuthService(UserRepository userRepository, DriverLookupRepository driverLookup,
                        PasswordEncoder passwordEncoder, JwtService jwtService,
-                       ImageStorageService imageStorageService) {
+                       ImageStorageService imageStorageService, LoginAttemptLimiter loginAttemptLimiter) {
         this.userRepository = userRepository;
         this.driverLookup = driverLookup;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.imageStorageService = imageStorageService;
+        this.loginAttemptLimiter = loginAttemptLimiter;
     }
 
     // ------------------------------------------------------------------ register
@@ -113,17 +121,25 @@ public class AuthService {
             if (driverLookup.existsByDrivingLicense(d.getDrivingLicense())) throw conflict("Driving license already registered");
         }
 
+        // Every check that can reject the request runs before anything is sent to Cloudinary, because
+        // ImageStorageService has no delete API and an upload cannot be undone if we fail afterwards.
         boolean hasLogo = logo != null && !logo.isEmpty();
         boolean hasCover = coverImage != null && !coverImage.isEmpty();
         if (hasLogo || hasCover) {
             if (!(user instanceof RestaurantOwner owner)) {
                 throw bad("Images can only be uploaded for restaurant owner registration");
             }
+            if (imageStorageService == null) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Image upload service is not configured");
+            }
+            if (hasLogo) validateImage(logo, LOGO_MAX_BYTES);
+            if (hasCover) validateImage(coverImage, COVER_MAX_BYTES);
+
             if (hasLogo) {
-                owner.getRestaurant().setLogo(uploadRestaurantImage(logo, LOGO_MAX_BYTES, "restaurants/logos"));
+                owner.getRestaurant().setLogo(uploadRestaurantImage(logo, "restaurants/logos"));
             }
             if (hasCover) {
-                owner.getRestaurant().setCoverImage(uploadRestaurantImage(coverImage, COVER_MAX_BYTES, "restaurants/covers"));
+                owner.getRestaurant().setCoverImage(uploadRestaurantImage(coverImage, "restaurants/covers"));
             }
         }
 
@@ -139,6 +155,8 @@ public class AuthService {
             // and (through cascade) the customer's addresses or the owner's restaurant.
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
+            // Only reachable when another registration with the same unique values commits between the
+            // exists* checks above and this insert; any images uploaded for this request stay orphaned.
             throw conflict("An account with these details already exists");
         }
         return user.getStatus();
@@ -147,18 +165,30 @@ public class AuthService {
     // ------------------------------------------------------------------ login
 
     public LoginResponse login(LoginRequest req) {
-        if (req.email() == null || req.password() == null) throw invalidCredentials();
+        if (req == null || req.email() == null || req.password() == null) throw invalidCredentials();
 
-        User user = userRepository.findByEmail(normalizeEmail(req.email()))
-                .orElseThrow(this::invalidCredentials);
+        String email = normalizeEmail(req.email());
+        if (loginAttemptLimiter.isBlocked(email)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many failed login attempts. Please try again later");
+        }
 
-        if (!passwordEncoder.matches(req.password(), user.getPassword())) throw invalidCredentials();
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null || !passwordEncoder.matches(req.password(), user.getPassword())) {
+            loginAttemptLimiter.recordFailure(email);
+            throw invalidCredentials();
+        }
+        loginAttemptLimiter.recordSuccess(email);
 
         switch (user.getStatus()) {
-            case PENDING_APPROVAL -> throw forbidden("Your account is pending admin approval");
+            case PENDING_APPROVAL -> throw new AccountUnderReviewException(
+                    "Your account is pending admin approval",
+                    AccountStatus.PENDING_APPROVAL, jwtService.generateReviewToken(user));
             case REJECTED -> {
                 String reason = user.getRejectionReason();
-                throw forbidden("Your account was rejected" + (reason == null || reason.isBlank() ? "" : ": " + reason));
+                throw new AccountUnderReviewException(
+                        "Your account was rejected" + (reason == null || reason.isBlank() ? "" : ": " + reason),
+                        AccountStatus.REJECTED, jwtService.generateReviewToken(user));
             }
             case DEACTIVATED -> throw forbidden("Your account has been deactivated");
             case ACTIVE -> { }
@@ -236,8 +266,8 @@ public class AuthService {
         owner.setRestaurantName(restaurantName);
         owner.setBranch(branch);
 
-        String logoUrl = clean(r.logo());
-        String coverUrl = clean(r.coverimage());
+        String logoUrl = httpsUrlOrNull(r.logo(), "logo");
+        String coverUrl = httpsUrlOrNull(r.coverimage(), "cover image");
 
         Restaurant restaurant = Restaurant.builder()
                 .owner(owner)
@@ -246,8 +276,8 @@ public class AuthService {
                 .cuisine(cuisine)
                 .address(address)
                 .phone(phone.isEmpty() ? null : phone)
-                .logo(logoUrl.isEmpty() ? null : logoUrl)
-                .coverImage(coverUrl.isEmpty() ? null : coverUrl)
+                .logo(logoUrl)
+                .coverImage(coverUrl)
                 .gpsLocation(gps)
                 .deliveryFee(number(r.deliveryFee(), 0.0, 0, 1000, "Delivery fee must be between 0 and 1000"))
                 .minimumOrderAmount(number(r.minimumOrderAmount(), 0.0, 0, 10000, "Minimum order must be between 0 and 10000"))
@@ -261,13 +291,18 @@ public class AuthService {
 
     // ------------------------------------------------------------------ helpers
 
-    private String uploadRestaurantImage(MultipartFile file, long maxBytes, String folder) {
+    /** Same size / type rules ImageStorageService applies, checked up front so nothing is uploaded for a bad request. */
+    private void validateImage(MultipartFile file, long maxBytes) {
         if (file.getSize() > maxBytes) {
             throw bad("Image exceeds maximum allowed size of " + (maxBytes / (1024 * 1024)) + " MB");
         }
-        if (imageStorageService == null) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Image upload service is not configured");
+        String type = file.getContentType();
+        if (type == null || !IMAGE_TYPES.contains(type)) {
+            throw bad("Only JPG, PNG or WebP allowed");
         }
+    }
+
+    private String uploadRestaurantImage(MultipartFile file, String folder) {
         try {
             return imageStorageService.upload(file, folder);
         } catch (IllegalArgumentException e) {
@@ -317,6 +352,22 @@ public class AuthService {
         } catch (IllegalArgumentException e) {
             return AddressLabel.OTHER;
         }
+    }
+
+    /** Client-supplied image URL from the JSON register path: blank -> null, otherwise an absolute https URL. */
+    private String httpsUrlOrNull(String raw, String field) {
+        String value = clean(raw);
+        if (value.isEmpty()) return null;
+        if (value.length() > MAX_IMAGE_URL_LENGTH) throw bad("Restaurant " + field + " URL is too long");
+        try {
+            URI uri = new URI(value);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getHost().isBlank()) {
+                throw bad("Restaurant " + field + " must be an https URL");
+            }
+        } catch (URISyntaxException e) {
+            throw bad("Restaurant " + field + " must be an https URL");
+        }
+        return value;
     }
 
     private String normalizeEmail(String s) { return clean(s).toLowerCase(Locale.ROOT); }

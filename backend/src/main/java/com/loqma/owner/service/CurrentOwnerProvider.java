@@ -11,10 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-/**
- * Resolves the authenticated restaurant owner when logged in, falling back to
- * the seeded test owner when unauthenticated during local development.
- */
+/** Resolves the logged-in restaurant owner. Throws 401 when the caller is not one. */
 @Component
 @RequiredArgsConstructor
 public class CurrentOwnerProvider {

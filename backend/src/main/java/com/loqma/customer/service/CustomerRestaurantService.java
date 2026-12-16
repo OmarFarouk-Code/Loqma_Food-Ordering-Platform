@@ -108,10 +108,10 @@ public class CustomerRestaurantService {
         Set<String> idsWithDeals = ids.isEmpty()
                 ? Set.of()
                 : new HashSet<>(menuItemRepository.findRestaurantIdsWithDeals(ids));
-        Set<String> favoriteIds = ids.isEmpty()
+        String viewerId = currentCustomer.findCurrentCustomerId().orElse(null);
+        Set<String> favoriteIds = ids.isEmpty() || viewerId == null
                 ? Set.of()
-                : new HashSet<>(favoriteRepository.findFavoriteRestaurantIds(
-                        currentCustomer.getCurrentCustomerId(), ids));
+                : new HashSet<>(favoriteRepository.findFavoriteRestaurantIds(viewerId, ids));
 
         List<RestaurantSummaryDto> items = restaurants.stream()
                 .map(r -> toSummary(r, idsWithDeals.contains(r.getId()),
@@ -165,7 +165,25 @@ public class CustomerRestaurantService {
         if (km == null) {
             return null;
         }
-        return km <= r.getMaxDeliveryDistance();
+        // No max distance set means the restaurant hasn't limited its range
+        return r.getMaxDeliveryDistance() == null || km <= r.getMaxDeliveryDistance();
+    }
+    @Transactional(readOnly = true)
+    public List<RestaurantSummaryDto> listFavorites() {
+        String customerId = currentCustomer.getCurrentCustomerId();
+        Customer customer = favoriteRepository.findWithFavoritesById(customerId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Customer not found: " + customerId));
+
+        List<Restaurant> restaurants = customer.getFavoriteRestaurants();
+        List<String> ids = restaurants.stream().map(Restaurant::getId).toList();
+        Set<String> idsWithDeals = ids.isEmpty()
+                ? Set.of()
+                : new HashSet<>(menuItemRepository.findRestaurantIdsWithDeals(ids));
+
+        return restaurants.stream()
+                .map(r -> toSummary(r, idsWithDeals.contains(r.getId()), true, null, null))
+                .toList();
     }
     @Transactional(readOnly = true)
     public List<RestaurantSummaryDto> listFavorites() {

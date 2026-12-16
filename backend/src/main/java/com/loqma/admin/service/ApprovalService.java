@@ -59,6 +59,13 @@ public class ApprovalService {
 
     @Transactional
     public UserResponse rejectUser(String userId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A rejection reason is required");
+        }
+        if (reason.trim().length() > 500) {
+            // users.rejection_reason is VARCHAR(500)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rejection reason must be at most 500 characters");
+        }
         User user = findUserOrThrow(userId);
         if (user.getStatus() != AccountStatus.PENDING_APPROVAL) {
             throw new ResponseStatusException(

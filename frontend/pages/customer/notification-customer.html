@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notifications – Loqma</title>
+
+    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap -->
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" />
+
+    <!-- Loqma styles -->
+    <link href="css/navbar.css" rel="stylesheet" />
+    <link href="css/home.css" rel="stylesheet" />
+    <link href="css/notification-customer.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <main class="page-content">
+      <div class="page-container notif-wrap">
+        <div class="notif-head">
+          <div>
+            <h1>Notifications</h1>
+            <p id="unread-text">Loading…</p>
+          </div>
+          <div class="notif-actions">
+            <button type="button" class="notif-btn" id="mark-all" disabled>
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >done_all</span
+              >Mark all as read
+            </button>
+            <button type="button" class="notif-btn" id="clear-all" disabled>
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >delete</span
+              >Clear all
+            </button>
+          </div>
+        </div>
+        <p class="notif-error" id="action-error" role="alert" hidden></p>
+        <div class="notif-feed" id="feed" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <dialog class="notif-dialog" id="clear-dialog">
+      <h2>Clear all notifications?</h2>
+      <p>This removes every notification from your list. It can’t be undone.</p>
+      <form method="dialog" class="notif-actions">
+        <button class="notif-btn" value="cancel">Cancel</button>
+        <button class="notif-btn notif-btn--danger" value="clear">
+          Clear all
+        </button>
+      </form>
+    </dialog>
+
+    <footer class="site-footer">
+      <div
+        class="page-container site-footer__inner d-flex flex-wrap align-items-center justify-content-center"
+      >
+        <a class="site-footer__link" href="../owner/HTML/Help.html">Help</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">About Loqma</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Terms</a>
+        <span>•</span>
+        <a class="site-footer__link" href="#">Privacy</a>
+        <span>•</span>
+        <span>© 2026 Loqma</span>
+      </div>
+    </footer>
+
+    <div id="site-bottom-nav"></div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="../../assets/js/config.js"></script>
+    <script src="../../assets/js/auth.js"></script>
+    <script src="js/navbar.js"></script>
+    <script src="js/address-picker.js"></script>
+    <script src="js/notification-customer.js"></script>
+  </body>
+</html>

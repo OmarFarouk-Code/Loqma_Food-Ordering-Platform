@@ -3,7 +3,11 @@
 -- -- Safe to re-run: new rows are inserted, existing restaurant rows get their
 -- -- logo / cover_image refreshed (so Cloudinary URL changes actually apply).
 
+<<<<<<< HEAD
 -- -- 1. Sample customer (matches CurrentCustomerProvider.FAKE_CUSTOMER_ID = "sample-customer-1")
+=======
+-- -- 1. Sample customer "sample-customer-1" (test data only; the backend no longer falls back to it for guests)
+>>>>>>> 41be145085c21b3dffec73807ff698ee0ffce141
 -- INSERT IGNORE INTO users (id, name, email, phone, password, role, status, reapplication_attempts)
 -- VALUES ('sample-customer-1', 'Omar Aly', 'omar.aly@loqma.test', '01099999999', '$2a$10$dummyhashforseedingonly000000000000000000000000000', 'CUSTOMER', 'ACTIVE', 0);
 

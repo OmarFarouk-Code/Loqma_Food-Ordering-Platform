@@ -5,6 +5,9 @@ import com.loqma.common.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users", indexes = {
         @Index(name = "idx_users_role", columnList = "role"),
@@ -47,4 +50,17 @@ public abstract class User {
 
     @Column(name = "reapplication_attempts", nullable = false)
     private Integer reapplicationAttempts = 0;
+
+    // Nullable so ddl-auto=update can add the column to existing rows
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
+
+    /** Login tokens issued before this moment are rejected by JwtAuthFilter. */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
+    @PrePersist
+    protected void onUserCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+    }
 }
