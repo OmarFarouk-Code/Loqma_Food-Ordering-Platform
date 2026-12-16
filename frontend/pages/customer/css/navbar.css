@@ -19,6 +19,7 @@
   --color-closed-text: #5e3f3a;
   --color-star: #f5a524;
   --header-height: 72px;
+  --bottom-nav-height: 60px;
   --page-max-width: 1200px;
   --page-padding-x: 1.5rem;
   --space-xs: 0.25rem;
@@ -218,6 +219,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  height: 36px;
   border: 1px solid #e5e7eb;
   background: #f9fafb;
   color: #111827;
@@ -260,6 +262,7 @@
   bottom: 0;
   z-index: 1030;
   display: flex;
+  height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
   background: #ffffff;
   border-top: 1px solid #e5e7eb;
   padding-bottom: env(safe-area-inset-bottom, 0);
@@ -280,6 +283,67 @@
 
 .bottom-nav__item.active {
   color: #dc2626;
+}
+
+/* The header and bottom nav must look the same whatever else a page loads */
+.site-header,
+.bottom-nav {
+  box-sizing: border-box;
+  font-family: var(--font-main);
+}
+
+.site-header *,
+.bottom-nav * {
+  box-sizing: border-box;
+}
+
+.site-header a,
+.bottom-nav a {
+  text-decoration: none;
+}
+
+.site-header .icon-18 {
+  font-size: 18px;
+}
+
+.site-header .icon-24 {
+  font-size: 24px;
+}
+
+.bottom-nav .material-symbols-outlined {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.header-search__input {
+  appearance: textfield;
+}
+
+@media (max-width: 991.98px) {
+  .user-menu__name {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --header-height: 60px !important;
+  }
+
+  .site-header__inner {
+    gap: var(--space-sm);
+    padding-left: var(--space-md);
+    padding-right: var(--space-md);
+  }
+
+  .header-actions {
+    gap: var(--space-sm);
+  }
+
+  /* keeps page content from hiding behind the bottom nav */
+  body {
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .address-card {

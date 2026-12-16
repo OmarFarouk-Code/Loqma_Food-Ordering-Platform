@@ -26,8 +26,12 @@ public class MenuService {
     private final RestaurantRepository restaurantRepository;
     private final MenuItemRepository menuItemRepository;
 
+    private final RestaurantAvailability availability;
+
     public MenuService(RestaurantRepository restaurantRepository,
-                       MenuItemRepository menuItemRepository) {
+                       MenuItemRepository menuItemRepository,
+                       RestaurantAvailability availability) {
+        this.availability = availability;
         this.restaurantRepository = restaurantRepository;
         this.menuItemRepository = menuItemRepository;
     }
@@ -35,8 +39,8 @@ public class MenuService {
     @Transactional(readOnly = true)
     public MenuResponse getMenu(String restaurantId) {
 
-        // 1. Make sure the restaurant exists, otherwise answer 404
-        if (!restaurantRepository.existsById(restaurantId)) {
+        // 1. Make sure the restaurant exists and is approved, otherwise answer 404
+        if (restaurantRepository.findById(restaurantId).filter(availability::isApproved).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found");
         }
 

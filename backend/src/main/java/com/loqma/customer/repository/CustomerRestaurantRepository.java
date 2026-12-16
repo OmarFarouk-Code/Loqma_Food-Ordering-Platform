@@ -11,7 +11,8 @@ public interface CustomerRestaurantRepository extends JpaRepository<Restaurant, 
 
     @Query("""
         select r from Restaurant r
-        where (:cuisine is null or lower(r.cuisine) = lower(:cuisine))
+        where r.owner.status = com.loqma.common.enums.AccountStatus.ACTIVE
+          and (:cuisine is null or lower(r.cuisine) = lower(:cuisine))
           and (:minRating is null or r.averageRating >= :minRating)
           and (:search is null
                or lower(r.name) like lower(concat('%', :search, '%'))

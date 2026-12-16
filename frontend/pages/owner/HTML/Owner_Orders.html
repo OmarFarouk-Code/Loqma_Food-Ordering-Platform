@@ -9,49 +9,27 @@
     <link rel="stylesheet" href="../CSS/Owner_Main.css" />
   </head>
   <body class="bg-light">
-    <nav
-      class="navbar sticky-top bg-white border-bottom px-3 px-md-4 py-0"
-      style="height: 64px"
-    >
+    <nav class="navbar sticky-top bg-white border-bottom px-3 px-md-4 py-0" style="height: 64px">
       <ul class="nav align-items-center gap-2 gap-lg-4 w-100">
         <li class="nav-item">
-          <a class="navbar-brand loqma-brand m-0 d-none d-md-block p-0" href="#"
-            >Loqma</a
-          >
+          <a class="navbar-brand loqma-brand m-0 d-none d-md-block p-0" href="#">Loqma</a>
         </li>
         <li class="nav-item">
-          <span id="navbarBranchName" class="nav-link branch-name text-dark p-0"
-            >Branch Name</span
-          >
+          <span id="navbarBranchName" class="nav-link branch-name text-dark p-0">Branch Name</span>
         </li>
         <li class="nav-item ms-auto ms-md-0">
-          <div
-            id="storeStatusPill"
-            class="status-pill d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill"
-          >
+          <div id="storeStatusPill" class="status-pill d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill">
             <span class="status-dot rounded-circle"></span>
             <span id="statusText" class="status-label">Open now</span>
-            <div
-              class="form-check form-switch m-0 p-0 d-flex align-items-center"
-            >
-              <input
-                class="form-check-input status-switch d-none d-md-block m-0"
-                type="checkbox"
-                role="switch"
-                id="openStatusToggle"
-                checked
-              />
+            <div class="form-check form-switch m-0 p-0 d-flex align-items-center">
+              <input class="form-check-input status-switch d-none d-md-block m-0" type="checkbox" role="switch" id="openStatusToggle" checked />
             </div>
           </div>
         </li>
         <li class="nav-item ms-md-auto d-flex align-items-center gap-2">
           <div class="username d-none d-md-block text-end lh-sm">
-            <div id="navbarOwnerName" class="fs-6 fw-medium text-dark">
-              Username
-            </div>
-            <small class="text-secondary" style="font-size: 0.75rem"
-              >Owner</small
-            >
+            <div id="navbarOwnerName" class="fs-6 fw-medium text-dark">Username</div>
+            <small class="text-secondary" style="font-size: 0.75rem">Owner</small>
           </div>
 
           <div class="dropdown">
@@ -62,32 +40,19 @@
               aria-expanded="false"
               aria-label="Account menu"
             >
-              <i
-                class="fa-solid fa-circle-user fs-3"
-                style="color: rgb(178, 28, 28)"
-              ></i>
+              <i class="fa-solid fa-circle-user fs-3" style="color: rgb(178, 28, 28)"></i>
             </button>
 
-            <ul
-              class="dropdown-menu dropdown-menu-end border shadow rounded-4 p-2 mt-2"
-              style="min-width: 210px"
-            >
+            <ul class="dropdown-menu dropdown-menu-end border shadow rounded-4 p-2 mt-2" style="min-width: 210px">
               <li>
-                <a
-                  class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 fw-medium"
-                  href="Owner_Account.html"
-                >
+                <a class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 fw-medium" href="Owner_Account.html">
                   <i class="fa-solid fa-gear text-secondary"></i>
                   <span>Account settings</span>
                 </a>
               </li>
               <li><hr class="dropdown-divider my-1" /></li>
               <li>
-                <button
-                  type="button"
-                  class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 fw-medium text-danger"
-                  data-nav-logout
-                >
+                <button type="button" class="dropdown-item rounded-3 d-flex align-items-center gap-2 py-2 fw-medium text-danger" data-nav-logout>
                   <i class="fa-solid fa-right-from-bracket"></i>
                   <span>Log out</span>
                 </button>
@@ -98,55 +63,34 @@
       </ul>
     </nav>
 
-    <aside
-      class="position-fixed start-0 d-none d-md-block bg-white border-end px-3 py-4"
-      style="top: 64px; height: calc(100vh - 64px); width: 92px"
-    >
-      <ul
-        class="nav flex-column d-none d-md-flex h-100 gap-4 align-items-center"
-      >
+    <aside class="position-fixed start-0 d-none d-md-block bg-white border-end px-3 py-4" style="top: 64px; height: calc(100vh - 64px); width: 92px">
+      <ul class="nav flex-column d-none d-md-flex h-100 gap-4 align-items-center">
         <li class="nav-item">
-          <a
-            class="nav-link text-dark fw-medium d-flex flex-column align-items-center gap-1 p-0"
-            aria-current="page"
-            href="Owner_Orders.html"
-          >
+          <a class="nav-link text-dark fw-medium d-flex flex-column align-items-center gap-1 p-0" aria-current="page" href="Owner_Orders.html">
             <i class="fa-solid fa-receipt fs-5"></i>
             <span class="small">Orders</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="Owner_Menu.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0" href="Owner_Menu.html">
             <i class="fa-solid fa-utensils fs-5"></i>
             <span class="small">Menu</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="Owner_Working_hours.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0" href="Owner_Working_hours.html">
             <i class="fa-regular fa-clock fs-5"></i>
             <span class="small">Hours</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="Owner_Account.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0" href="Owner_Account.html">
             <i class="fa-solid fa-store fs-5"></i>
             <span class="small">Account</span>
           </a>
         </li>
         <li class="nav-item mt-auto">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0"
-            href="Help.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 p-0" href="Help.html">
             <i class="fa-regular fa-circle-question fs-5"></i>
             <span class="small">Help</span>
           </a>
@@ -157,47 +101,31 @@
     <nav class="fixed-bottom d-flex d-md-none bg-white border-top py-2 px-2">
       <ul class="nav nav-pills nav-fill w-100 align-items-center">
         <li class="nav-item">
-          <a
-            class="nav-link text-dark fw-medium d-flex flex-column align-items-center gap-1 py-1 px-0"
-            aria-current="page"
-            href="Owner_Orders.html"
-          >
+          <a class="nav-link text-dark fw-medium d-flex flex-column align-items-center gap-1 py-1 px-0" aria-current="page" href="Owner_Orders.html">
             <i class="fa-solid fa-receipt fs-6"></i>
             <span style="font-size: 0.75rem">Orders</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="Owner_Menu.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0" href="Owner_Menu.html">
             <i class="fa-solid fa-utensils fs-6"></i>
             <span style="font-size: 0.75rem">Menu</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="Owner_Working_hours.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0" href="Owner_Working_hours.html">
             <i class="fa-regular fa-clock fs-6"></i>
             <span style="font-size: 0.75rem">Hours</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="Owner_Account.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0" href="Owner_Account.html">
             <i class="fa-solid fa-store fs-6"></i>
             <span style="font-size: 0.75rem">Account</span>
           </a>
         </li>
         <li class="nav-item">
-          <a
-            class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0"
-            href="Help.html"
-          >
+          <a class="nav-link text-secondary d-flex flex-column align-items-center gap-1 py-1 px-0" href="Help.html">
             <i class="fa-regular fa-circle-question fs-6"></i>
             <span style="font-size: 0.75rem">Help</span>
           </a>
@@ -206,36 +134,21 @@
     </nav>
 
     <main class="ps-md-5 ms-md-5 py-3 py-md-4 px-3 px-md-4 pb-5 mb-5 mb-md-0">
-      <div
-        id="ordersListView"
-        class="container px-0 px-md-2 py-2"
-        style="max-width: 680px"
-      >
+      <div id="ordersListView" class="container px-0 px-md-2 py-2" style="max-width: 680px">
         <div
           class="d-none d-md-flex align-items-center justify-content-between rounded-3 px-3 py-2 mb-4 text-secondary"
           style="background-color: #f3f3f3; font-size: 0.8rem"
         >
           <div class="d-flex align-items-center gap-2">
-            <span
-              id="connectionDot"
-              class="rounded-circle d-inline-block"
-              style="width: 8px; height: 8px; background-color: #1e7e3e"
-            ></span>
-            <span id="connectionText"
-              >All systems online · Connected to live order feed</span
-            >
+            <span id="connectionDot" class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background-color: #1e7e3e"></span>
+            <span id="connectionText">All systems online · Connected to live order feed</span>
           </div>
-          <div id="lastSyncedText">
-            <i class="fa-solid fa-rotate-right me-1"></i> Syncing...
-          </div>
+          <div id="lastSyncedText"><i class="fa-solid fa-rotate-right me-1"></i> Syncing...</div>
         </div>
 
         <div class="d-flex align-items-end justify-content-between mb-3">
           <div>
-            <div
-              class="d-md-none text-uppercase fw-semibold text-secondary mb-1"
-              style="font-size: 0.7rem; letter-spacing: 0.5px"
-            >
+            <div class="d-md-none text-uppercase fw-semibold text-secondary mb-1" style="font-size: 0.7rem; letter-spacing: 0.5px">
               Kitchen Dispatch
             </div>
             <h1 class="h3 fw-bold text-dark mb-0">
@@ -243,66 +156,28 @@
               <span class="d-md-none">Incoming queue</span>
             </h1>
           </div>
-          <span
-            class="d-none d-md-inline small text-secondary"
-            id="activeOrdersCount"
-            >0 active orders</span
-          >
-          <span
-            class="d-md-none badge rounded-pill text-dark px-2 py-1 fw-medium"
-            style="background-color: #f3f3f3"
-          >
-            <span
-              class="rounded-circle me-1 d-inline-block"
-              style="width: 7px; height: 7px; background-color: #1e7e3e"
-            ></span>
+          <span class="d-none d-md-inline small text-secondary" id="activeOrdersCount">0 active orders</span>
+          <span class="d-md-none badge rounded-pill text-dark px-2 py-1 fw-medium" style="background-color: #f3f3f3">
+            <span class="rounded-circle me-1 d-inline-block" style="width: 7px; height: 7px; background-color: #1e7e3e"></span>
             Auto-refreshing
           </span>
         </div>
 
         <div class="d-flex align-items-center gap-4 border-bottom mb-4">
-          <button
-            type="button"
-            class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab active"
-            data-tab="new"
-          >
+          <button type="button" class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab active" data-tab="new">
             New
-            <span
-              class="badge rounded-pill text-white ms-1 d-none"
-              style="background-color: #d91400"
-              id="badgeNew"
-              >0</span
-            >
+            <span class="badge rounded-pill text-white ms-1 d-none" style="background-color: #d91400" id="badgeNew">0</span>
           </button>
-          <button
-            type="button"
-            class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab"
-            data-tab="in_progress"
-          >
+          <button type="button" class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab" data-tab="in_progress">
             In progress
-            <span
-              class="badge rounded-pill text-secondary ms-1 d-none"
-              style="background-color: #eeeeee"
-              id="badgeProgress"
-              >0</span
-            >
+            <span class="badge rounded-pill text-secondary ms-1 d-none" style="background-color: #eeeeee" id="badgeProgress">0</span>
           </button>
-          <button
-            type="button"
-            class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab"
-            data-tab="history"
-          >
-            History
-          </button>
+          <button type="button" class="btn btn-link text-decoration-none px-0 pb-2 rounded-0 order-tab" data-tab="history">History</button>
         </div>
 
         <div id="ordersListContainer" class="d-flex flex-column gap-3">
           <div class="text-center py-5 text-secondary">
-            <div
-              class="spinner-border spinner-border-sm mb-2"
-              style="color: #d91400"
-              role="status"
-            ></div>
+            <div class="spinner-border spinner-border-sm mb-2" style="color: #d91400" role="status"></div>
             <div class="small">Loading orders...</div>
           </div>
         </div>
@@ -311,50 +186,25 @@
           <div class="d-flex align-items-center justify-content-between mb-3">
             <div class="d-flex align-items-center gap-2">
               <h2 class="h5 fw-bold text-dark mb-0">In Progress</h2>
-              <span
-                class="badge rounded-pill text-secondary fw-medium"
-                style="background-color: #eeeeee"
-                id="terminalCountBadge"
-                >0 orders</span
-              >
+              <span class="badge rounded-pill text-secondary fw-medium" style="background-color: #eeeeee" id="terminalCountBadge">0 orders</span>
             </div>
             <span class="small text-secondary">Kitchen terminal view</span>
           </div>
-          <div
-            id="kitchenTerminalContainer"
-            class="d-flex flex-column gap-3"
-          ></div>
+          <div id="kitchenTerminalContainer" class="d-flex flex-column gap-3"></div>
         </section>
 
-        <div
-          id="historyPagination"
-          class="d-none justify-content-between align-items-center mt-4 pt-2"
-        >
-          <button
-            class="btn rounded-pill px-3 py-1 fw-medium text-dark border-0 small"
-            style="background-color: #eeeeee"
-            id="prevPageBtn"
-            disabled
-          >
+        <div id="historyPagination" class="d-none justify-content-between align-items-center mt-4 pt-2">
+          <button class="btn rounded-pill px-3 py-1 fw-medium text-dark border-0 small" style="background-color: #eeeeee" id="prevPageBtn" disabled>
             <i class="fa-solid fa-chevron-left me-1"></i> Previous
           </button>
           <span class="small text-secondary" id="pageIndicator">Page 1</span>
-          <button
-            class="btn rounded-pill px-3 py-1 fw-medium text-dark border-0 small"
-            style="background-color: #eeeeee"
-            id="nextPageBtn"
-            disabled
-          >
+          <button class="btn rounded-pill px-3 py-1 fw-medium text-dark border-0 small" style="background-color: #eeeeee" id="nextPageBtn" disabled>
             Next <i class="fa-solid fa-chevron-right ms-1"></i>
           </button>
         </div>
       </div>
 
-      <div
-        id="orderDetailsView"
-        class="container px-0 px-md-2 py-2 d-none"
-        style="max-width: 680px"
-      ></div>
+      <div id="orderDetailsView" class="container px-0 px-md-2 py-2 d-none" style="max-width: 680px"></div>
     </main>
 
     <div class="modal fade" id="declineModal" tabindex="-1" aria-hidden="true">
@@ -365,38 +215,20 @@
               Decline Order
               <span id="declineModalOrderId" style="color: #d91400"></span>
             </h5>
-            <button
-              type="button"
-              class="btn-close shadow-none"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
+            <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <p class="small text-secondary mb-3">
-              Select a reason to notify the customer:
-            </p>
+            <p class="small text-secondary mb-3">Select a reason to notify the customer:</p>
             <div class="d-flex flex-column gap-2 mb-3">
-              <label
-                class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2"
-              >
-                <input
-                  type="radio"
-                  name="declineReason"
-                  value="OUT_OF_STOCK"
-                  checked
-                />
+              <label class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2">
+                <input type="radio" name="declineReason" value="OUT_OF_STOCK" checked />
                 <span>Item out of stock</span>
               </label>
-              <label
-                class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2"
-              >
+              <label class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2">
                 <input type="radio" name="declineReason" value="TOO_BUSY" />
                 <span>Kitchen too busy</span>
               </label>
-              <label
-                class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2"
-              >
+              <label class="p-2 px-3 rounded-3 border d-flex align-items-center gap-2">
                 <input type="radio" name="declineReason" value="OTHER" />
                 <span>Other reason (requires note below)</span>
               </label>
@@ -430,23 +262,15 @@
       </div>
     </div>
 
-    <div
-      id="undoToast"
-      class="undo-toast bg-dark text-white px-4 py-2 rounded-pill shadow-lg d-flex align-items-center gap-3 small"
-    >
+    <div id="undoToast" class="undo-toast bg-dark text-white px-4 py-2 rounded-pill shadow-lg d-flex align-items-center gap-3 small">
       <div>
         <i class="fa-solid fa-circle-check text-success me-1"></i>
         <span id="undoToastText"></span>
       </div>
-      <button
-        type="button"
-        class="btn btn-link text-white fw-semibold p-0 text-decoration-underline"
-        id="undoReadyBtn"
-      >
-        Undo
-      </button>
+      <button type="button" class="btn btn-link text-white fw-semibold p-0 text-decoration-underline" id="undoReadyBtn">Undo</button>
     </div>
 
+    <script src="../../../assets/js/config.js"></script>
     <script src="../Javascript/owner_Globaljs.js"></script>
     <script src="../Javascript/bootstrap.bundle.js"></script>
     <script src="../Javascript/Owner_Orders.js"></script>

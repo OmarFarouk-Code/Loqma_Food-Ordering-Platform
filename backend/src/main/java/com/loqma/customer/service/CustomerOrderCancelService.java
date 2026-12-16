@@ -62,17 +62,17 @@ public class CustomerOrderCancelService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, whyCantCancel(current));
         }
 
+        // Set before the status change so the notification it sends includes the reason
+        if (reason != null && !reason.isBlank()) {
+            order.setDeclineOrCancellationReason(reason.trim());
+        }
+
         Order updated;
         try {
             updated = orderStatusService.moveToStatus(orderId, OrderStatus.CANCELLED);
         } catch (RuntimeException e) {
             // OrderStatusService rejected it (race with the restaurant accepting etc.)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This order can't be cancelled now");
-        }
-
-        updated.setCancelledAt(LocalDateTime.now());
-        if (reason != null && !reason.isBlank()) {
-            updated.setDeclineOrCancellationReason(reason.trim());
         }
 
         boolean refunded = false;
@@ -105,9 +105,6 @@ public class CustomerOrderCancelService {
                         .build());
             }
         }
-
-        releaseCoupon(orderId);
-        // No notification here: orderStatusService.moveToStatus already sent the CANCELLED one
 
         return CancelOrderResponse.builder()
                 .orderId(saved.getId())

@@ -56,7 +56,8 @@ class OrderStatusServiceTest {
                 .status(OrderStatus.PICKED_UP)
                 .customer(customer)
                 .restaurant(com.loqma.owner.entity.Restaurant.builder().name("Restaurant").build())
-                .totalAmount(125.0)
+                .subtotal(125.0)
+                .totalAmount(160.0)
                 .build();
 
         when(orderRepository.findById("order-1")).thenReturn(Optional.of(order));
@@ -86,7 +87,8 @@ class OrderStatusServiceTest {
                 .id("order-1")
                 .status(OrderStatus.PICKED_UP)
                 .customer(customer)
-                .totalAmount(9.99)
+                .subtotal(9.99)
+                .totalAmount(30.0)
                 .build();
         when(orderRepository.findById("order-1")).thenReturn(Optional.of(order));
         when(orderRepository.save(order)).thenReturn(order);

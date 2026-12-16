@@ -58,6 +58,7 @@ public class CheckoutService {
     private final CouponRedemptionRepository redemptionRepository;
     private final CurrentCustomerProvider currentCustomer;
     private final DeliveryTimeCalculator calculator;
+    private final RestaurantAvailability availability;
 
     /** Same totals as placing the order, but nothing is saved. */
     @Transactional(readOnly = true)
@@ -181,7 +182,10 @@ public class CheckoutService {
         if (r == null || cart.getItems().isEmpty()) {
             throw emptyCart();
         }
-        if (!Boolean.TRUE.equals(r.getIsOpen())) {
+        if (!availability.isApproved(r)) {
+            throw conflict(r.getName() + " is not available right now");
+        }
+        if (!availability.isOpenNow(r)) {
             throw conflict(r.getName() + " is closed right now");
         }
 

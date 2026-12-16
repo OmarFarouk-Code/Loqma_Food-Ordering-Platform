@@ -120,7 +120,7 @@
     }
   }
 
-  async function fillUserName() {
+async function fillUserName() {
     const token =
       typeof Auth !== "undefined" && Auth.getToken
         ? Auth.getToken()

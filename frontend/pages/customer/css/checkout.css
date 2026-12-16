@@ -605,3 +605,11 @@
     padding-bottom: var(--space-xl);
   }
 }
+
+/* Keep the place-order button above the bottom nav (bug: it was hidden behind it) */
+@media (max-width: 767.98px) {
+  .checkout-bar {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.75rem;
+  }
+}

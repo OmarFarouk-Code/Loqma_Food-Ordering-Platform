@@ -27,26 +27,14 @@ const cartUrl = `${API_BASE_URL}/api/carts`;
 let cart, restaurantId;
 
 async function fetchCart() {
-  let cartId;
+  const userId = localStorage.getItem("loqma_id");
+  if (!userId) throw new Error("Not logged in");
 
-  try {
-    URLSearchParams(window.location.search).getAll();
-    cartId = new URLSearchParams(window.location.search).get("id");
-    if (!cartId) {
-      throw new Error("Missing cart id");
-    }
-
-    let res = await fetch(`${cartUrl}/${encodeURIComponent(cartId)}/receipt`);
-
-    if (!res.ok) {
-      throw new Error(`${res.status} ${res.statusText}`);
-    }
-
-    cart = await res.json();
-  } catch {
-    let res = await fetch(`${cartUrl}/user/${localStorage.getItem("loqma_id")}/receipt`, { method: "GET" });
-    cart = await res.json();
+  const res = await fetch(`${cartUrl}/user/${encodeURIComponent(userId)}/receipt`);
+  if (!res.ok) {
+    throw new Error(`${res.status} ${res.statusText}`);
   }
+  cart = await res.json();
 }
 
 const currencyFormatter = new Intl.NumberFormat("en-EG", {
@@ -138,6 +126,7 @@ async function deleteItem(itemId) {
 async function reloadCart() {
   await fetchCart();
   loadCartItems();
+  displayRetaurantDetails();
   loadMinOrder();
   loadReceipt();
 }

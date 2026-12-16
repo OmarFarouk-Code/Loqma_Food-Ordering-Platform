@@ -9,6 +9,7 @@ import com.loqma.common.enums.OrderStatus;
 import com.loqma.customer.repository.CustomerOrderRepository;
 import com.loqma.customer.repository.CustomerRestaurantRepository;
 import com.loqma.customer.repository.CustomerReviewRepository;
+import com.loqma.owner.entity.Restaurant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -20,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +35,7 @@ public class CustomerReviewService {
     private final CustomerRestaurantRepository restaurantRepository;
     private final CustomerOrderRepository orderRepository;
     private final CurrentCustomerProvider currentCustomer;
+    private final RestaurantAvailability availability;
 
     @Transactional
     public void submitOrderReview(String orderId, CustomerOrderReviewRequest request) {
@@ -64,43 +65,36 @@ public class CustomerReviewService {
                 .driverRating(request.getDriverRating())
                 .restaurantComment(trimToNull(request.getRestaurantComment()))
                 .driverComment(trimToNull(request.getDriverComment()))
-                .restaurantTags(cleanTags(request.getRestaurantTags()))
-                .driverTags(order.getDriver() == null ? new ArrayList<>() : cleanTags(request.getDriverTags()))
                 .createdAt(LocalDateTime.now())
                 .build();
-        reviewRepository.save(review); // the average queries below flush it first (JPA auto-flush)
-
-        // Keep the stored averages in step with the reviews (restaurant cards and driver ratings read them)
-        Double restaurantAverage = reviewRepository.findAverageRating(order.getRestaurant().getId());
-        if (restaurantAverage != null) {
-            order.getRestaurant().setAverageRating(round1(restaurantAverage));
-        }
-        if (order.getDriver() != null) {
-            Double driverAverage = reviewRepository.findDriverAverageRating(order.getDriver().getId());
-            if (driverAverage != null) {
-                order.getDriver().setAverageRating(round1(driverAverage));
-            }
-        }
+        reviewRepository.save(review);
+        refreshRating(order.getRestaurant());
     }
 
-    private static double round1(double value) {
+    /** Brings every stored rating in line with the reviews that actually exist. */
+    @Transactional
+    public void recalculateAllRatings() {
+        restaurantRepository.findAll().forEach(this::refreshRating);
+    }
+
+    // The restaurant list reads this stored column, so it must follow the reviews. 0 means "no reviews yet".
+    private void refreshRating(Restaurant restaurant) {
+        Double average = reviewRepository.findAverageRating(restaurant.getId());
+        restaurant.setAverageRating(average == null ? 0.0 : roundRating(average));
+    }
+
+    /** null tells the frontend there are no reviews yet. */
+    static Double displayRating(Double stored) {
+        return stored == null || stored <= 0 ? null : stored;
+    }
+
+    private static double roundRating(double value) {
         return Math.round(value * 10) / 10.0;
-    }
-
-    private static List<String> cleanTags(List<String> tags) {
-        if (tags == null) {
-            return new ArrayList<>();
-        }
-        return new ArrayList<>(tags.stream()
-                .filter(t -> t != null && !t.isBlank())
-                .map(String::trim)
-                .distinct()
-                .toList());
     }
 
     @Transactional(readOnly = true)
     public RestaurantReviewsResponse getReviews(String restaurantId, int page, int size) {
-        if (!restaurantRepository.existsById(restaurantId)) {
+        if (restaurantRepository.findById(restaurantId).filter(availability::isApproved).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found");
         }
 
@@ -127,7 +121,7 @@ public class CustomerReviewService {
 
         return RestaurantReviewsResponse.builder()
                 .restaurantId(restaurantId)
-                .averageRating(average == null ? null : Math.round(average * 10) / 10.0)
+                .averageRating(average == null ? null : roundRating(average))
                 .totalReviews(result.getTotalElements())
                 .ratingCounts(buildRatingCounts(restaurantId))
                 .reviews(reviews)

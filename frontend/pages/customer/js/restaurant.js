@@ -25,6 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
   loadReviews(restaurantId);
   updateDataFromCart();
   watchButtons();
+  setupFavoriteButton(restaurantId);
+  setupMoreReviews(restaurantId);
+  watchForClosing(restaurantId);
   window.addEventListener("loqma:addresses-changed", () => loadRestaurantDetails(restaurantId));
 });
 
@@ -35,7 +38,105 @@ const menuItemsById = new Map();
 const baseUrl = typeof API_BASE_URL !== "undefined" ? API_BASE_URL : "http://localhost:8080";
 const restaurantURL = `${baseUrl}/api/customer/restaurants`;
 const menuURL = `${baseUrl}/api/restaurants`;
-const userId = localStorage.getItem("userId");
+const CLOSED_CHECK_MS = 20000;
+const CLOSED_REDIRECT_MS = 5000;
+let kickedOut = false;
+let reviewsPage = 0;
+
+function authHeaders() {
+  const token = localStorage.getItem("loqma_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function setFavoriteState(isFavorite) {
+  const button = document.getElementById("favorite-btn");
+  button.classList.toggle("is-favorite", isFavorite);
+  button.setAttribute("aria-pressed", String(isFavorite));
+  button.setAttribute("aria-label", isFavorite ? "Remove from favourites" : "Add to favourites");
+}
+
+function setupFavoriteButton(restaurantId) {
+  const button = document.getElementById("favorite-btn");
+  button.addEventListener("click", async () => {
+    if (!Auth.isLoggedIn()) {
+      Auth.expireSession();
+      return;
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch(`${restaurantURL}/${encodeURIComponent(restaurantId)}/favorite`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      if (response.status === 401 || response.status === 403) {
+        Auth.expireSession();
+        return;
+      }
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      setFavoriteState((await response.json()).isFavorite === true);
+    } catch (error) {
+      console.error("[Loqma] Could not save favourite:", error);
+      showCartError("Could not save this favourite. Please try again.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+let cartErrorTimer = null;
+function showCartError(message) {
+  const box = document.getElementById("cart-error");
+  box.textContent = message;
+  box.classList.remove("d-none");
+  clearTimeout(cartErrorTimer);
+  cartErrorTimer = setTimeout(() => box.classList.add("d-none"), 5000);
+}
+
+// The restaurant can close (or be deactivated) while the customer is still looking at it.
+function watchForClosing(restaurantId) {
+  const check = async () => {
+    if (kickedOut || document.hidden) return;
+    try {
+      const response = await fetch(`${restaurantURL}/${encodeURIComponent(restaurantId)}`);
+      if (response.status === 404) {
+        kickOut("This restaurant is no longer available");
+      } else if (response.ok && (await response.json()).isOpen !== true) {
+        kickOut("This restaurant just closed");
+      }
+    } catch {
+      // Offline for a moment: try again on the next tick
+    }
+  };
+  setInterval(check, CLOSED_CHECK_MS);
+  document.addEventListener("visibilitychange", check);
+}
+
+function kickOut(title) {
+  if (kickedOut) return;
+  kickedOut = true;
+  const leave = () => window.location.replace("restaurant-list.html");
+
+  document.querySelectorAll(".modal.show").forEach((open) => bootstrap.Modal.getInstance(open)?.hide());
+
+  const modal = document.createElement("div");
+  modal.className = "modal fade";
+  modal.tabIndex = -1;
+  modal.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;border:none;">
+        <div class="modal-body text-center p-5">
+          <span class="material-symbols-outlined" style="font-size:48px;color:#dc2626;display:block;margin-bottom:16px;">schedule</span>
+          <h5 class="fw-bold mb-2">${escapeHtml(title)}</h5>
+          <p class="text-muted mb-4">You can't order from it right now. Taking you back to the restaurant list.</p>
+          <button type="button" class="btn btn-danger w-100 fw-semibold">Browse other restaurants</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.querySelector("button").addEventListener("click", leave);
+  new bootstrap.Modal(modal, { backdrop: "static", keyboard: false }).show();
+  setTimeout(leave, CLOSED_REDIRECT_MS);
+}
 
 async function loadUserData() {
   const token = localStorage.getItem("loqma_token");
@@ -83,7 +184,10 @@ async function loadRestaurantDetails(restaurantId) {
   try {
     const coords = window.LoqmaCustomerLocation ? await window.LoqmaCustomerLocation.getCoords() : null;
     const qs = coords ? `?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}` : "";
-    const response = await fetch(`${restaurantURL}/${encodeURIComponent(restaurantId)}${qs}`);
+    const response = await fetch(`${restaurantURL}/${encodeURIComponent(restaurantId)}${qs}`, {
+      headers: authHeaders(),
+    });
+    if (response.status === 404) kickOut("This restaurant is not available");
     if (!response.ok) {
       throw new Error(`${response.status} ${response.statusText}`);
     }
@@ -95,7 +199,6 @@ async function loadRestaurantDetails(restaurantId) {
     document.title = `${name} - Loqma`;
 
     document.getElementById("restaurant-name").textContent = name;
-    document.getElementById("mobile-restaurant-name").textContent = name;
     document.getElementById("restaurant-address").textContent = restaurant.address || "Address unavailable";
     document.getElementById("restaurant-phone").textContent = restaurant.phone || "Phone unavailable";
     document.getElementById("restaurant-delivery-fee").textContent = `EGP ${formatAmount(restaurant.deliveryFee)} delivery`;
@@ -110,6 +213,8 @@ async function loadRestaurantDetails(restaurantId) {
     const isOpen = restaurant.isOpen === true;
     status.textContent = isOpen ? "Open now" : "Closed";
     status.classList.toggle("is-closed", !isOpen);
+    setFavoriteState(restaurant.isFavorite === true);
+    if (!isOpen) kickOut("This restaurant is closed");
 
     const cover = document.getElementById("restaurant-cover");
     cover.alt = `${name} cover`;
@@ -146,7 +251,6 @@ async function loadRestaurantDetails(restaurantId) {
   } catch (err) {
     console.error("[Loqma] Could not load restaurant details:", err);
     document.getElementById("restaurant-name").textContent = "Restaurant details unavailable";
-    document.getElementById("mobile-restaurant-name").textContent = "Restaurant unavailable";
   }
 }
 
@@ -282,7 +386,7 @@ async function loadReviews(restaurantId) {
     const parsedTotal = Number(restaurantReviews.totalReviews ?? 0);
     const totalReviews = Number.isFinite(parsedTotal) ? parsedTotal : 0;
 
-    document.getElementById("restaurant-rating").textContent = averageRating.toFixed(1);
+    document.getElementById("restaurant-rating").textContent = totalReviews > 0 ? averageRating.toFixed(1) : "New";
     document.getElementById("restaurant-reviews-count").textContent = String(totalReviews);
 
     document.getElementById("reviews-average").innerText = averageRating.toFixed(1);
@@ -301,20 +405,52 @@ async function loadReviews(restaurantId) {
     }
 
     const reviewList = document.getElementById("review-list");
-    reviewList.innerHTML = "";
-    const items = restaurantReviews.reviews?.items || [];
-    items.forEach((review, count) => {
-      reviewList.innerHTML += `
-                <article class="review" id="review-${count}">
-                    <div class="review__head"><span id="review-${count}-author">${escapeHtml(review.customerName)}</span><span class="review__date" id="review-${count}-date">${escapeHtml(review.createdAt ?? "")}</span></div>
-                    <span class="stars" id="review-${count}-stars" style="--rating:${Number(review.rating) || 0}" aria-label="${escapeHtml(review.rating)} out of 5"></span>
-                    <p class="review__text" id="review-${count}-text">${escapeHtml(review.comment ?? "")}</p>
-                </article>
-            `;
-    });
+    reviewList.innerHTML = totalReviews > 0 ? "" : `<p class="text-muted">No reviews yet.</p>`;
+    reviewsPage = 0;
+    appendReviews(restaurantReviews.reviews);
   } catch (err) {
     console.error("[Loqma] Could not load reviews:", err);
   }
+}
+
+function formatReviewDate(value) {
+  const date = new Date(value);
+  return value && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    : "";
+}
+
+function appendReviews(paged) {
+  const reviewList = document.getElementById("review-list");
+  (paged?.items || []).forEach((review) => {
+    reviewList.insertAdjacentHTML(
+      "beforeend",
+      `<article class="review">
+          <div class="review__head"><span>${escapeHtml(review.customerName)}</span><span class="review__date">${escapeHtml(formatReviewDate(review.createdAt))}</span></div>
+          <span class="stars" style="--rating:${Number(review.rating) || 0}" aria-label="${escapeHtml(review.rating)} out of 5"></span>
+          <p class="review__text">${escapeHtml(review.comment ?? "")}</p>
+      </article>`,
+    );
+  });
+  document.getElementById("show-more-reviews").classList.toggle("d-none", !paged?.hasNext);
+}
+
+function setupMoreReviews(restaurantId) {
+  const button = document.getElementById("show-more-reviews");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const response = await fetch(`${restaurantURL}/${encodeURIComponent(restaurantId)}/reviews?page=${reviewsPage + 1}`);
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const data = await response.json();
+      reviewsPage += 1;
+      appendReviews(data.reviews);
+    } catch (err) {
+      console.error("[Loqma] Could not load more reviews:", err);
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 async function getCart() {
@@ -385,6 +521,8 @@ function promptReplaceCart(menuItemId, selectedSizeId = null, selectedExtraIds =
       modal.hide();
     } catch (error) {
       console.error("[Loqma] Could not replace cart:", error);
+      modal.hide();
+      showCartError(error.message);
     } finally {
       confirmBtn.disabled = false;
     }
@@ -443,6 +581,7 @@ function watchButtons() {
       }
     } catch (error) {
       console.error("[Loqma] Could not update cart:", error);
+      showCartError(error.message);
     }
   });
 
@@ -464,7 +603,7 @@ function watchButtons() {
       if (addedToCart) modal.hide();
     } catch (error) {
       console.error("[Loqma] Could not add configured item:", error);
-      errorMessage.textContent = "Could not add this item. Please try again.";
+      errorMessage.textContent = error.message || "Could not add this item. Please try again.";
     } finally {
       addButton.disabled = false;
     }
@@ -624,7 +763,8 @@ async function addItem(menuItemId, selectedSizeId = null, selectedExtraIds = [])
   });
 
   if (!res.ok) {
-    throw new Error(`${res.status} ${res.statusText}`);
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || "Could not add this item. Please try again.");
   }
 
   await updateDataFromCart();

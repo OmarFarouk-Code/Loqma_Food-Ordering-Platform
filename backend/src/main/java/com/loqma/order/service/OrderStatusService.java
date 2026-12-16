@@ -64,7 +64,9 @@ public class OrderStatusService {
     }
 
     private void awardPoints(Order order) {
-        int points = (int) Math.floor(Math.max(0.0, order.getTotalAmount()) / 10.0);
+        // Same basis as the cart's "You'll earn N points": the food subtotal, not fees or tax
+        double subtotal = order.getSubtotal() == null ? 0.0 : order.getSubtotal();
+        int points = (int) Math.floor(Math.max(0.0, subtotal) / 10.0);
         order.setPointsEarned(points);
         if (points == 0) {
             return;

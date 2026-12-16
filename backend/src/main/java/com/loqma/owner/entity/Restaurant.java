@@ -67,7 +67,7 @@ public class Restaurant {
 
     @Column(name = "average_rating", nullable = false)
     @Builder.Default
-    private Double averageRating = 5.0;
+    private Double averageRating = 0.0;
 
     @Column(name = "is_open", nullable = false)
     @Builder.Default
