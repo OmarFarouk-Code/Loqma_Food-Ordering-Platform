@@ -94,11 +94,15 @@ class CustomerCouponAndReviewTest {
         CustomerOrderReviewRequest request = new CustomerOrderReviewRequest();
         request.setRestaurantRating(4);
         request.setDriverRating(3);
+        request.setRestaurantTags(List.of(" Hot food ", "Hot food", ""));
+        request.setDriverTags(List.of("On time"));
 
         service.submitOrderReview("o1", request);
 
         ArgumentCaptor<Review> saved = ArgumentCaptor.forClass(Review.class);
         verify(reviewRepository).save(saved.capture());
+        assertEquals(List.of("Hot food"), saved.getValue().getRestaurantTags());
+        assertEquals(List.of("On time"), saved.getValue().getDriverTags());
         assertEquals(4.3, restaurant.getAverageRating());
         assertEquals(3.0, driver.getAverageRating());
     }

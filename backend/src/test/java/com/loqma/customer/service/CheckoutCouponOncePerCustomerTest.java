@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.Mockito.lenient;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,6 +45,7 @@ class CheckoutCouponOncePerCustomerTest {
     @Mock private com.loqma.customer.repository.CustomerRewardAccountRepository rewardAccountRepository;
     @Mock private com.loqma.customer.repository.CustomerRewardTransactionRepository rewardTransactionRepository;
     @Mock private DeliveryTimeCalculator calculator;
+    @Mock private RestaurantAvailability availability;
 
     @InjectMocks private CheckoutService service;
 
@@ -62,6 +64,8 @@ class CheckoutCouponOncePerCustomerTest {
                 CartItem.builder().id("ci1").cart(cart).menuItem(pizza).quantity(1).build())));
         when(currentCustomer.getCurrentCustomerId()).thenReturn("customer-1");
         when(cartRepository.findByCustomer("customer-1")).thenReturn(Optional.of(cart));
+        lenient().when(availability.isApproved(restaurant)).thenReturn(true);
+        lenient().when(availability.isOpenNow(restaurant)).thenReturn(true);
     }
 
     private CheckoutRequest withCoupon() {
