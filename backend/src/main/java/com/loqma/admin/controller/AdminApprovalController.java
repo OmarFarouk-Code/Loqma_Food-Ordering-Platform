@@ -1,10 +1,13 @@
 package com.loqma.admin.controller;
 
 import com.loqma.admin.dto.RejectApprovalRequest;
+import com.loqma.admin.dto.ApplicantDetailResponse;
 import com.loqma.admin.dto.UserResponse;
 import com.loqma.admin.service.ApprovalService;
 import com.loqma.common.enums.UserRole;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,8 +34,10 @@ public class AdminApprovalController {
     }
 
     @GetMapping("/{id}")
-    public UserResponse getApprovalById(@PathVariable String id) {
-        return approvalService.getApprovalById(id);
+    public ResponseEntity<ApplicantDetailResponse> getApprovalById(@PathVariable String id) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(approvalService.getApplicantDetails(id));
     }
 
     @PatchMapping("/{id}/approve")

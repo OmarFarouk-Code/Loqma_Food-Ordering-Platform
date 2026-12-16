@@ -61,7 +61,7 @@ public class CouponAdminController {
         return service.setActive(id, true);
     }
 
-    /** Deactivate. 409 if already used. */
+    /** Deactivate. Always allowed, even for used coupons (e.g. a leaked code). */
     @PatchMapping("/{id}/deactivate")
     public CouponResponse deactivate(@PathVariable String id) {
         return service.setActive(id, false);

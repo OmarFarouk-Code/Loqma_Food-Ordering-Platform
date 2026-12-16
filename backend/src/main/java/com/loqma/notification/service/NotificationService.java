@@ -29,25 +29,32 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationResponse> list(String email) {
-        User user = findUser(email);
+    public List<NotificationResponse> list(String userId) {
+        User user = findUser(userId);
         return notificationRepository.findByUserIdOrderByTimestampDesc(user.getId())
                 .stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public long unreadCount(String email) {
-        return notificationRepository.countUnread(findUser(email).getId());
+    public long unreadCount(String userId) {
+        return notificationRepository.countUnread(findUser(userId).getId());
     }
 
     @Transactional
-    public int markAllRead(String email) {
-        return notificationRepository.markAllRead(findUser(email).getId());
+    public int markAllRead(String userId) {
+        return notificationRepository.markAllRead(findUser(userId).getId());
     }
 
     @Transactional
-    public int clearAll(String email) {
-        return notificationRepository.deleteAllForUser(findUser(email).getId());
+    public void markRead(String userId, String notificationId) {
+        if (notificationRepository.markRead(notificationId, findUser(userId).getId()) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification not found");
+        }
+    }
+
+    @Transactional
+    public int clearAll(String userId) {
+        return notificationRepository.deleteAllForUser(findUser(userId).getId());
     }
 
     /** Called by OrderStatusService on every status change (and by the customer team when an order is placed). */
@@ -110,8 +117,8 @@ public class NotificationService {
         };
     }
 
-    private User findUser(String email) {
-        return userRepository.findById(email)
+    private User findUser(String userId) {
+        return userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
     }
 

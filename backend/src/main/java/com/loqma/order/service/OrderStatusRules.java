@@ -17,7 +17,8 @@ public final class OrderStatusRules {
         ALLOWED.put(PLACED,    EnumSet.of(ACCEPTED, REJECTED, CANCELLED));
         ALLOWED.put(ACCEPTED,  EnumSet.of(PREPARING, CANCELLED));
         ALLOWED.put(PREPARING, EnumSet.of(READY));
-        ALLOWED.put(READY,     EnumSet.of(PICKED_UP));
+        // READY -> PREPARING is the owner's "Undo" after Mark Ready, only while no driver has the order
+        ALLOWED.put(READY,     EnumSet.of(PICKED_UP, PREPARING));
         ALLOWED.put(PICKED_UP, EnumSet.of(DELIVERED));
         ALLOWED.put(DELIVERED, EnumSet.noneOf(OrderStatus.class));
         ALLOWED.put(REJECTED,  EnumSet.noneOf(OrderStatus.class));
