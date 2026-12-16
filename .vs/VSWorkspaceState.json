@@ -1,0 +1,19 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\backend",
+    "\\backend\\src",
+    "\\backend\\src\\main",
+    "\\backend\\src\\main\\java",
+    "\\backend\\src\\main\\java\\com",
+    "\\backend\\src\\main\\java\\com\\loqma",
+    "\\backend\\src\\main\\java\\com\\loqma\\admin",
+    "\\backend\\src\\main\\java\\com\\loqma\\admin\\service",
+    "\\backend\\src\\main\\resources",
+    "\\frontend",
+    "\\frontend\\pages",
+    "\\frontend\\pages\\admin"
+  ],
+  "SelectedNode": "\\backend\\src\\main\\java\\com\\loqma\\admin\\service\\CouponService.java",
+  "PreviewInSolutionExplorer": false
+}

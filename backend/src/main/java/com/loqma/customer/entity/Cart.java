@@ -7,6 +7,7 @@ import lombok.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "carts")
@@ -18,9 +19,9 @@ import java.util.List;
 public class Cart {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(length = 36, nullable = false)
-    private String id;
+    @Builder.Default
+    private String id = UUID.randomUUID().toString();
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false, unique = true)
@@ -65,4 +66,12 @@ public class Cart {
     @Column(name = "minimum_order_amount", nullable = false)
     @Builder.Default
     private Double minimumOrderAmount = 0.0;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer itemCount = 0;
+
+    public void setItemCountDelta(int delta) {
+        itemCount += delta;
+    }
 }
