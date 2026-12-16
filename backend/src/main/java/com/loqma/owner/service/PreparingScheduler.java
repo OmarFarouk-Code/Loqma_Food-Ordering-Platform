@@ -27,13 +27,6 @@ public class PreparingScheduler {
     @Transactional
     public void moveAcceptedToPreparing() {
         LocalDateTime cutoff = LocalDateTime.now().minusSeconds(delaySeconds);
-<<<<<<< HEAD
-        for (Order o : orderRepository.findByStatusAndAcceptedAtBefore(OrderStatus.ACCEPTED, cutoff)) {
-            o.setStatus(OrderStatus.PREPARING);
-            o.setPreparingAt(LocalDateTime.now());
-            orderRepository.save(o);
-            notifier.statusChanged(o);
-=======
         List<String> ids = orderRepository.findByStatusAndAcceptedAtBefore(OrderStatus.ACCEPTED, cutoff)
                 .stream().map(Order::getId).toList();
         for (String id : ids) {
@@ -41,7 +34,6 @@ public class PreparingScheduler {
             if (orderRepository.startPreparing(id, LocalDateTime.now()) == 1) {
                 orderRepository.findById(id).ifPresent(notifier::statusChanged);
             }
->>>>>>> 41be145085c21b3dffec73807ff698ee0ffce141
         }
     }
 }

@@ -272,22 +272,14 @@ public class CartService {
     }
 
     private double unitPrice(MenuItem menuItem, ItemSize size, List<ItemExtra> extras) {
-<<<<<<< HEAD
-        double price = size == null ? menuItem.getBasePrice() : size.getPrice();
-=======
         Double listedPrice = size == null ? menuItem.getBasePrice() : size.getPrice();
         double price = listedPrice == null ? 0.0 : listedPrice;
->>>>>>> 41be145085c21b3dffec73807ff698ee0ffce141
         double discountPercent = menuItem.getDiscountPercent() == null
                 ? 0
                 : Math.max(0, Math.min(100, menuItem.getDiscountPercent()));
         price *= 1 - discountPercent / 100;
         if (extras != null) {
-<<<<<<< HEAD
-            price += extras.stream().mapToDouble(ItemExtra::getPrice).sum();
-=======
             price += extras.stream().mapToDouble(e -> e.getPrice() == null ? 0.0 : e.getPrice()).sum();
->>>>>>> 41be145085c21b3dffec73807ff698ee0ffce141
         }
         return round2(price);
     }

@@ -161,17 +161,6 @@ List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderSta
         Order o = findOwned(id);
         requireStatus(o, "marked ready", OrderStatus.ACCEPTED, OrderStatus.PREPARING);
 
-<<<<<<< HEAD
-        o.setStatus(OrderStatus.READY);
-        LocalDateTime now = LocalDateTime.now();
-        if (o.getPreparingAt() == null) {
-            o.setPreparingAt(now);
-        }
-        o.setReadyAt(now);
-        orderRepository.save(o);
-        notifier.statusChanged(o);
-        return toCard(o, outOfStockNames(o.getRestaurant().getId()));
-=======
         LocalDateTime now = LocalDateTime.now();
         // An accepted order goes through PREPARING on its way to READY, as OrderStatusRules requires.
         // The scheduler may have done that step already, so 0 rows here is fine.
@@ -184,7 +173,6 @@ List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderSta
         Order updated = reload(id);
         notifier.statusChanged(updated);
         return toCard(updated, outOfStockNames(updated.getRestaurant().getId()));
->>>>>>> 41be145085c21b3dffec73807ff698ee0ffce141
     }
 
     /** The Undo after Mark Ready. Only possible while no driver has taken the order. */
@@ -196,16 +184,6 @@ List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderSta
             throw new ConflictException("A driver has already accepted this order");
         }
 
-<<<<<<< HEAD
-        o.setStatus(OrderStatus.PREPARING);
-        if (o.getPreparingAt() == null) {
-            o.setPreparingAt(LocalDateTime.now());
-        }
-        o.setReadyAt(null);
-        orderRepository.save(o);
-        notifier.statusChanged(o);
-        return toCard(o, outOfStockNames(o.getRestaurant().getId()));
-=======
         // Conditional update: if a driver claims the order at the same moment, the claim wins.
         if (orderRepository.undoReady(id, LocalDateTime.now()) == 0) {
             throw new ConflictException("A driver has already accepted this order");
@@ -218,7 +196,6 @@ List.of(OrderStatus.ACCEPTED, OrderStatus.PREPARING, OrderStatus.READY, OrderSta
     private Order reload(String id) {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
->>>>>>> 41be145085c21b3dffec73807ff698ee0ffce141
     }
 
     // ---------- helpers ----------
