@@ -39,6 +39,7 @@ class CartServiceOwnershipTest {
     @Mock private MenuItemRepository menuItemRepository;
     @Mock private UserRepository userRepository;
     @Mock private CurrentCustomerProvider currentCustomer;
+    @Mock private RestaurantAvailability availability;
 
     private CartService service;
     private Cart aliceCart;
@@ -46,11 +47,13 @@ class CartServiceOwnershipTest {
     @BeforeEach
     void setUp() {
         service = new CartService(cartItemRepository, cartRepository, couponRepository,
-                menuItemRepository, userRepository, currentCustomer);
+                menuItemRepository, userRepository, availability, currentCustomer);
         Customer alice = new Customer();
         alice.setId("alice");
         aliceCart = Cart.builder().id("cart-alice").customer(alice).build();
         lenient().when(cartRepository.findById("cart-alice")).thenReturn(Optional.of(aliceCart));
+        lenient().when(availability.isApproved(any())).thenReturn(true);
+        lenient().when(availability.isOpenNow(any())).thenReturn(true);
     }
 
     @Test

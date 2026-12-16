@@ -175,23 +175,6 @@ public class CustomerRestaurantService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Customer not found: " + customerId));
 
-        List<Restaurant> restaurants = customer.getFavoriteRestaurants();
-        List<String> ids = restaurants.stream().map(Restaurant::getId).toList();
-        Set<String> idsWithDeals = ids.isEmpty()
-                ? Set.of()
-                : new HashSet<>(menuItemRepository.findRestaurantIdsWithDeals(ids));
-
-        return restaurants.stream()
-                .map(r -> toSummary(r, idsWithDeals.contains(r.getId()), true, null, null))
-                .toList();
-    }
-    @Transactional(readOnly = true)
-    public List<RestaurantSummaryDto> listFavorites() {
-        String customerId = currentCustomer.getCurrentCustomerId();
-        Customer customer = favoriteRepository.findWithFavoritesById(customerId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Customer not found: " + customerId));
-
         List<Restaurant> restaurants = customer.getFavoriteRestaurants().stream()
                 .filter(availability::isApproved)
                 .toList();

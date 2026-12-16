@@ -45,7 +45,8 @@ public class CartService {
 
     private final RestaurantAvailability availability;
 
-    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository, RestaurantAvailability availability) {
+    public CartService(CartItemRepository cartItemRepository, CartRepository cartRepository, CouponRepository couponRepository, MenuItemRepository menuItemRepository, UserRepository userRepository, RestaurantAvailability availability, CurrentCustomerProvider currentCustomer) {
+        this.currentCustomer = currentCustomer;
         this.availability = availability;
         this.cartItemRepository = cartItemRepository;
         this.cartRepository = cartRepository;

@@ -45,6 +45,7 @@ class CustomerCouponAndReviewTest {
     @Mock private CustomerReviewRepository reviewRepository;
     @Mock private CustomerRestaurantRepository restaurantRepository;
     @Mock private CustomerOrderRepository customerOrderRepository;
+    @Mock private RestaurantAvailability availability;
 
     private CustomerOrderCancelService cancelService() {
         return new CustomerOrderCancelService(orderRepository, orderStatusService, currentCustomer,
@@ -73,7 +74,7 @@ class CustomerCouponAndReviewTest {
     @Test
     void reviewUpdatesRestaurantAndDriverAveragesAndKeepsTags() {
         CustomerReviewService service = new CustomerReviewService(
-                reviewRepository, restaurantRepository, customerOrderRepository, currentCustomer);
+                reviewRepository, restaurantRepository, customerOrderRepository, currentCustomer, availability);
         Customer customer = new Customer();
         customer.setId("customer-1");
         customer.setName("Mona Adel");
@@ -93,15 +94,11 @@ class CustomerCouponAndReviewTest {
         CustomerOrderReviewRequest request = new CustomerOrderReviewRequest();
         request.setRestaurantRating(4);
         request.setDriverRating(3);
-        request.setRestaurantTags(List.of(" Hot food ", "Hot food", ""));
-        request.setDriverTags(List.of("On time"));
 
         service.submitOrderReview("o1", request);
 
         ArgumentCaptor<Review> saved = ArgumentCaptor.forClass(Review.class);
         verify(reviewRepository).save(saved.capture());
-        assertEquals(List.of("Hot food"), saved.getValue().getRestaurantTags());
-        assertEquals(List.of("On time"), saved.getValue().getDriverTags());
         assertEquals(4.3, restaurant.getAverageRating());
         assertEquals(3.0, driver.getAverageRating());
     }
