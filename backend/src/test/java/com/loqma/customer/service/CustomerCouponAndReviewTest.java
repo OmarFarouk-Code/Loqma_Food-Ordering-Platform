@@ -45,6 +45,7 @@ class CustomerCouponAndReviewTest {
     @Mock private CustomerReviewRepository reviewRepository;
     @Mock private CustomerRestaurantRepository restaurantRepository;
     @Mock private CustomerOrderRepository customerOrderRepository;
+    @Mock private RestaurantAvailability availability;
 
     private CustomerOrderCancelService cancelService() {
         return new CustomerOrderCancelService(orderRepository, orderStatusService, currentCustomer,
@@ -73,7 +74,7 @@ class CustomerCouponAndReviewTest {
     @Test
     void reviewUpdatesRestaurantAndDriverAveragesAndKeepsTags() {
         CustomerReviewService service = new CustomerReviewService(
-                reviewRepository, restaurantRepository, customerOrderRepository, currentCustomer);
+                reviewRepository, restaurantRepository, customerOrderRepository, currentCustomer, availability);
         Customer customer = new Customer();
         customer.setId("customer-1");
         customer.setName("Mona Adel");

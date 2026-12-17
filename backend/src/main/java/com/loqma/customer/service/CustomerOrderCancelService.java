@@ -106,6 +106,9 @@ public class CustomerOrderCancelService {
             }
         }
 
+        releaseCoupon(orderId);
+        // No notification here: orderStatusService.moveToStatus already sent the CANCELLED one
+
         return CancelOrderResponse.builder()
                 .orderId(saved.getId())
                 .orderNumber(saved.getOrderNumber())

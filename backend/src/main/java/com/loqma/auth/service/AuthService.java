@@ -391,7 +391,9 @@ public class AuthService {
         "phone", u.getPhone(),
         "role", u.getRole().name(), "status", u.getStatus().name());
     }
+    @Transactional
     public void updateProfile(String userId, UpdateProfileRequest request) {
+        if (request == null) throw bad("Profile details are required");
         User u = userRepository.findById(userId).orElseThrow(this::invalidCredentials);
 
         String name = request.name() == null ? "" : request.name().trim();
@@ -403,7 +405,7 @@ public class AuthService {
         }
 
         String phone = request.phone() == null ? "" : request.phone().replaceAll("[\\s-]", "");
-        if (!phone.matches("^\\+?[0-9]{10,15}$")) {
+        if (!PHONE.matcher(phone).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid phone number");
         }
         if (!phone.equals(u.getPhone()) && userRepository.existsByPhone(phone)) {
@@ -412,9 +414,17 @@ public class AuthService {
 
         u.setName(name);
         u.setPhone(phone);
-        userRepository.save(u);
+        try {
+            // Flush here so a concurrent duplicate phone surfaces as 409 instead of a 500 at commit
+            userRepository.saveAndFlush(u);
+        } catch (DataIntegrityViolationException e) {
+            throw conflict("Phone number already in use");
+        }
     }
+
+    @Transactional
     public void changePassword(String userId, UpdatePasswordRequest request) {
+        if (request == null) throw bad("Current password is incorrect");
         User user = userRepository.findById(userId).orElseThrow(this::invalidCredentials);
 
         if (request.currentPassword() == null
@@ -431,6 +441,8 @@ public class AuthService {
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
+        // JwtAuthFilter rejects login tokens issued before this, which logs out every existing session
+        user.setPasswordChangedAt(Instant.now());
         userRepository.save(user);
     }
 }

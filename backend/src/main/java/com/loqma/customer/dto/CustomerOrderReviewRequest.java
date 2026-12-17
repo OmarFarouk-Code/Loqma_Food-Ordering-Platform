@@ -8,6 +8,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,4 +29,11 @@ public class CustomerOrderReviewRequest {
 
     @Size(max = 1000)
     private String driverComment;
+
+    /** Optional quick tags, e.g. "Hot food", "Friendly". */
+    @Size(max = 10)
+    private List<@Size(max = 40) String> restaurantTags;
+
+    @Size(max = 10)
+    private List<@Size(max = 40) String> driverTags;
 }

@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -65,10 +66,30 @@ public class CustomerReviewService {
                 .driverRating(request.getDriverRating())
                 .restaurantComment(trimToNull(request.getRestaurantComment()))
                 .driverComment(trimToNull(request.getDriverComment()))
+                .restaurantTags(cleanTags(request.getRestaurantTags()))
+                .driverTags(order.getDriver() == null ? new ArrayList<>() : cleanTags(request.getDriverTags()))
                 .createdAt(LocalDateTime.now())
                 .build();
-        reviewRepository.save(review);
+        reviewRepository.save(review); // the average queries below flush it first (JPA auto-flush)
         refreshRating(order.getRestaurant());
+        // Driver ratings screens read this stored column, so keep it in step with the reviews
+        if (order.getDriver() != null) {
+            Double driverAverage = reviewRepository.findDriverAverageRating(order.getDriver().getId());
+            if (driverAverage != null) {
+                order.getDriver().setAverageRating(roundRating(driverAverage));
+            }
+        }
+    }
+
+    private static List<String> cleanTags(List<String> tags) {
+        if (tags == null) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(tags.stream()
+                .filter(t -> t != null && !t.isBlank())
+                .map(String::trim)
+                .distinct()
+                .toList());
     }
 
     /** Brings every stored rating in line with the reviews that actually exist. */
