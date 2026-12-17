@@ -252,7 +252,7 @@ flowchart LR
 - **Delivery range check** between the restaurant and the customer's pinned location
 - **Rewards engine** with earn, redeem and refund-on-cancel rules
 - **Layered backend** per module: `controller → service → repository → entity`, with DTOs at the edge
-- **Unit tests** (JUnit 5 and Mockito) for core business rules
+
 
 ---
 
