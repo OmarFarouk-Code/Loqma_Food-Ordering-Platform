@@ -454,19 +454,32 @@ function setupMoreReviews(restaurantId) {
 }
 
 async function getCart() {
-  const res = await fetch(`${baseUrl}/api/carts/user/${localStorage.getItem("loqma_id")}/receipt`, {
+  const userId = localStorage.getItem("loqma_id");
+  const token = localStorage.getItem("loqma_token");
+  if (!userId || !token) {
+    cart = null;
+    return;
+  }
+
+  const res = await fetch(`${baseUrl}/api/carts/user/${encodeURIComponent(userId)}/receipt`, {
     method: "GET",
+    headers: authHeaders(),
   });
 
-  cart = await res.json();
+  if (!res.ok) {
+    cart = null;
+    if (res.status === 401 || res.status === 403) return;
+    throw new Error(`${res.status} ${res.statusText}`);
+  }
 
+  cart = await res.json();
   updateCartRedirect();
 }
 
 function updateCartItemCount() {
   const cartBarCount = document.getElementById("cart-bar-count");
   if (cartBarCount) {
-    cartBarCount.innerText = cart.itemCount ? cart.itemCount : "0";
+    cartBarCount.innerText = cart?.itemCount ? cart.itemCount : "0";
   }
   if (window.LoqmaNavbar && window.LoqmaNavbar.refreshCartBadge) {
     window.LoqmaNavbar.refreshCartBadge();
@@ -474,11 +487,15 @@ function updateCartItemCount() {
 }
 
 function updateCartPrice() {
-  document.getElementById("cart-bar-total").innerText = `EGP ${currencyFormatter.format(cart.subtotal ? cart.subtotal : 0)}`;
+  document.getElementById("cart-bar-total").innerText = `EGP ${currencyFormatter.format(cart?.subtotal ? cart.subtotal : 0)}`;
 }
 
 async function updateDataFromCart() {
-  await getCart();
+  try {
+    await getCart();
+  } catch (error) {
+    console.error("[Loqma] Could not load cart:", error);
+  }
   updateCartItemCount();
   updateCartPrice();
   applyOutOfRangeState();
@@ -486,8 +503,11 @@ async function updateDataFromCart() {
 }
 
 function updateCartRedirect() {
-  document.getElementById("cart-bar").href = `cart.html?id=${cart.id}`;
-  document.getElementById("cart-icon").href = `cart.html?id=${cart.id}`;
+  if (!cart?.id) return;
+  const cartBar = document.getElementById("cart-bar");
+  const cartIcon = document.getElementById("cart-icon");
+  if (cartBar) cartBar.href = `cart.html?id=${encodeURIComponent(cart.id)}`;
+  if (cartIcon) cartIcon.href = `cart.html?id=${encodeURIComponent(cart.id)}`;
 }
 
 const currencyFormatter = new Intl.NumberFormat("en-EG", {
@@ -499,7 +519,12 @@ async function clearCart() {
   if (!cart?.id) return;
   const response = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cart.id)}/items`, {
     method: "DELETE",
+    headers: authHeaders(),
   });
+  if (response.status === 401 || response.status === 403) {
+    if (typeof Auth !== "undefined" && Auth.expireSession) Auth.expireSession();
+    throw new Error("Please log in to update your cart.");
+  }
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
   await updateDataFromCart();
 }
@@ -548,8 +573,23 @@ function watchButtons() {
     }
 
     try {
+      if (!localStorage.getItem("loqma_token") || !localStorage.getItem("loqma_id")) {
+        if (typeof Auth !== "undefined" && Auth.expireSession) {
+          Auth.expireSession();
+          return;
+        }
+        throw new Error("Please log in to add items to your cart.");
+      }
+
       if (!Array.isArray(cart?.items)) {
         await updateDataFromCart();
+      }
+      if (!cart?.id) {
+        if (typeof Auth !== "undefined" && Auth.expireSession) {
+          Auth.expireSession();
+          return;
+        }
+        throw new Error("Please log in to add items to your cart.");
       }
 
       const matchingItems = (cart?.items ?? []).filter((item) => item.menuItemId === menuItemId);
@@ -692,8 +732,23 @@ function updateItemOptionsTotal() {
 }
 
 async function addConfiguredItem(menuItemId, selectedSizeId, selectedExtraIds, optionsModal) {
+  if (!localStorage.getItem("loqma_token") || !localStorage.getItem("loqma_id")) {
+    if (typeof Auth !== "undefined" && Auth.expireSession) {
+      Auth.expireSession();
+      return false;
+    }
+    throw new Error("Please log in to add items to your cart.");
+  }
+
   if (!Array.isArray(cart?.items)) {
     await updateDataFromCart();
+  }
+  if (!cart?.id) {
+    if (typeof Auth !== "undefined" && Auth.expireSession) {
+      Auth.expireSession();
+      return false;
+    }
+    throw new Error("Please log in to add items to your cart.");
   }
 
   if (!cart.items.length || (await fromSameRestaurant(menuItemId, cart.items[0].menuItemId))) {
@@ -753,7 +808,7 @@ async function addItem(menuItemId, selectedSizeId = null, selectedExtraIds = [])
 
   const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cart.id)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({
       menuItemId,
       quantity: 1,
@@ -762,6 +817,10 @@ async function addItem(menuItemId, selectedSizeId = null, selectedExtraIds = [])
     }),
   });
 
+  if (res.status === 401 || res.status === 403) {
+    if (typeof Auth !== "undefined" && Auth.expireSession) Auth.expireSession();
+    throw new Error("Please log in to add items to your cart.");
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message || "Could not add this item. Please try again.");
@@ -773,8 +832,13 @@ async function addItem(menuItemId, selectedSizeId = null, selectedExtraIds = [])
 async function removeItem(cartItemId) {
   const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cartItemId)}`, {
     method: "DELETE",
+    headers: authHeaders(),
   });
 
+  if (res.status === 401 || res.status === 403) {
+    if (typeof Auth !== "undefined" && Auth.expireSession) Auth.expireSession();
+    throw new Error("Please log in to update your cart.");
+  }
   if (!res.ok) {
     throw new Error(`${res.status} ${res.statusText}`);
   }
@@ -785,10 +849,14 @@ async function removeItem(cartItemId) {
 async function changeQuantity(cartItemId, quantity) {
   const res = await fetch(`${baseUrl}/api/carts/${encodeURIComponent(cartItemId)}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(quantity),
   });
 
+  if (res.status === 401 || res.status === 403) {
+    if (typeof Auth !== "undefined" && Auth.expireSession) Auth.expireSession();
+    throw new Error("Please log in to update your cart.");
+  }
   if (!res.ok) {
     throw new Error(`${res.status} ${res.statusText}`);
   }

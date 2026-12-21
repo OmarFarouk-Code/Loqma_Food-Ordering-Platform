@@ -26,11 +26,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 const cartUrl = `${API_BASE_URL}/api/carts`;
 let cart, restaurantId;
 
+function authHeaders() {
+  const token = localStorage.getItem("loqma_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function fetchCart() {
   const userId = localStorage.getItem("loqma_id");
-  if (!userId) throw new Error("Not logged in");
+  const token = localStorage.getItem("loqma_token");
+  if (!userId || !token) throw new Error("Not logged in");
 
-  const res = await fetch(`${cartUrl}/user/${encodeURIComponent(userId)}/receipt`);
+  const res = await fetch(`${cartUrl}/user/${encodeURIComponent(userId)}/receipt`, {
+    headers: authHeaders(),
+  });
   if (!res.ok) {
     throw new Error(`${res.status} ${res.statusText}`);
   }
@@ -101,7 +109,7 @@ async function changeQuantity(itemId, delta) {
 
   const res = await fetch(`${cartUrl}/${encodeURIComponent(itemId)}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(newQuantity),
   });
 
@@ -109,18 +117,20 @@ async function changeQuantity(itemId, delta) {
     throw new Error(`${res.status} ${res.statusText}`);
   }
 
-  updateCartBadge();
-  reloadCart();
+  await reloadCart();
 }
 
 async function deleteItem(itemId) {
-  const res = await fetch(`${cartUrl}/${itemId}`, {
+  const res = await fetch(`${cartUrl}/${encodeURIComponent(itemId)}`, {
     method: "DELETE",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
   });
 
-  updateCartBadge();
-  reloadCart();
+  if (!res.ok) {
+    throw new Error(`${res.status} ${res.statusText}`);
+  }
+
+  await reloadCart();
 }
 
 async function reloadCart() {
@@ -234,9 +244,13 @@ async function displayRetaurantDetails() {
     return;
   }
 
-  let res = await fetch(`${cartUrl}/items/restaurant?itemId=${cart.items[0].id}`, {
+  let res = await fetch(`${cartUrl}/items/restaurant?itemId=${encodeURIComponent(cart.items[0].id)}`, {
     method: "GET",
+    headers: authHeaders(),
   });
+  if (!res.ok) {
+    throw new Error(`${res.status} ${res.statusText}`);
+  }
   const restaurant = await res.json();
 
   restaurantSection.innerHTML = `
